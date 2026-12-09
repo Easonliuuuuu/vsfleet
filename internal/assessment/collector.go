@@ -175,6 +175,10 @@ func (c *Collector) Capture(ctx context.Context, opts CaptureOptions) (Run, erro
 			}
 		}
 	}()
+	// Saving results and finishing the run are bookkeeping that must outlive a
+	// cancelled caller, such as a capture stopped by SIGTERM: what was
+	// collected, and why the rest failed, is still recorded.
+	saveCtx := context.WithoutCancel(ctx)
 	var group errgroup.Group
 	group.SetLimit(session.DefaultConcurrency)
 	for _, cc := range opts.Contexts {
@@ -183,7 +187,7 @@ func (c *Collector) Capture(ctx context.Context, opts CaptureOptions) (Run, erro
 				opts.Progress(ContextProgress{Context: cc.Name, Status: "connecting"})
 			}
 			result := c.captureContext(ctx, cc, opts.BrowseDatastores, opts.IncludeLicenses, opts.FileInventory)
-			if err := c.Store.SaveContextWithLease(ctx, run.ID, result, now(), lease); err != nil {
+			if err := c.Store.SaveContextWithLease(saveCtx, run.ID, result, now(), lease); err != nil {
 				result.Status = "failed"
 				result.Error = fmt.Sprintf("save capture: %v", err)
 			}
@@ -198,7 +202,7 @@ func (c *Collector) Capture(ctx context.Context, opts CaptureOptions) (Run, erro
 		})
 	}
 	_ = group.Wait()
-	run, err = c.Store.FinishRunWithLease(ctx, run.ID, now(), lease)
+	run, err = c.Store.FinishRunWithLease(saveCtx, run.ID, now(), lease)
 	stopLease()
 	leaseWG.Wait()
 	return run, err

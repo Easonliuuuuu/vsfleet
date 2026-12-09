@@ -66,6 +66,20 @@ type Session struct {
 	// loggedOut records an operator's logout. Until an explicit Login, a
 	// Connect for this context refuses rather than quietly logging back in.
 	loggedOut bool
+	// inflight is the login in progress, which concurrent callers wait for
+	// instead of each logging in: every extra login is a vCenter session
+	// nothing would ever log out of.
+	inflight *attempt
+}
+
+// attempt is one login that callers for the same session share.
+type attempt struct {
+	done chan struct{}
+	err  error
+	// abandoned reports that the login failed because the caller that started
+	// it gave up, not because of the vCenter; a waiter still willing to wait
+	// starts a login of its own instead of inheriting that failure.
+	abandoned bool
 }
 
 // ErrLoggedOut is what Connect returns for a context the operator logged out
@@ -135,6 +149,9 @@ func (s *Session) adopt(cc *config.Context) *vsphere.Client {
 	s.Context = cc
 	stale := s.client
 	s.client = nil
+	// A login still in flight is to the old connection; its result is
+	// discarded when it lands.
+	s.inflight = nil
 	s.state = Disconnected
 	s.err = nil
 	s.latency = 0
@@ -400,32 +417,47 @@ func (m *Manager) Logout(ctx context.Context, cc *config.Context) error {
 // returned session was already connected and no login happened.
 func (m *Manager) connect(ctx context.Context, cc *config.Context, explicit bool) (s *Session, reused bool, err error) {
 	s = m.session(cc)
-	s.mu.Lock()
-	if s.loggedOut && !explicit {
+	var a *attempt
+	for {
+		s.mu.Lock()
+		if s.loggedOut && !explicit {
+			s.mu.Unlock()
+			return s, false, fmt.Errorf("context %q: %w; select it or reload to log in again", cc.Name, ErrLoggedOut)
+		}
+		s.loggedOut = false
+		// Adopt the caller's context first: it is the current configuration,
+		// and the one the session must describe from here on even if nothing
+		// else about it changed.
+		if stale := s.adopt(cc); stale != nil {
+			// Log out of the vCenter this name used to mean, without holding
+			// the session lock and without letting a route that has gone away
+			// delay the new connection — the session is already detached from
+			// it.
+			m.closeLater(ctx, stale)
+		}
+		if s.state == Connected && s.client != nil {
+			s.mu.Unlock()
+			return s, true, nil
+		}
+		wait := s.inflight
+		if wait == nil {
+			break
+		}
+		// Another caller is already logging in to this context: share its
+		// login rather than opening a second vCenter session.
 		s.mu.Unlock()
-		return s, false, fmt.Errorf("context %q: %w; select it or reload to log in again", cc.Name, ErrLoggedOut)
+		select {
+		case <-wait.done:
+		case <-ctx.Done():
+			return s, false, ctx.Err()
+		}
+		if wait.err != nil && !wait.abandoned {
+			return s, false, wait.err
+		}
+		// It succeeded, or its caller gave up: look again.
 	}
-	s.loggedOut = false
-	// Adopt the caller's context first: it is the current configuration, and
-	// the one the session must describe from here on even if nothing else
-	// about it changed.
-	stale := s.adopt(cc)
-	if stale != nil {
-		// Log out of the vCenter this name used to mean, without holding the
-		// session lock and without letting a route that has gone away delay
-		// the new connection — the session is already detached from it. The
-		// logout is a courtesy to the old server, bounded so that a proxy that
-		// no longer answers costs a goroutine for a while rather than forever.
-		go func() {
-			lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.timeout())
-			defer cancel()
-			_ = stale.Close(lctx)
-		}()
-	}
-	if s.state == Connected && s.client != nil {
-		s.mu.Unlock()
-		return s, true, nil
-	}
+	a = &attempt{done: make(chan struct{})}
+	s.inflight = a
 	s.state = Connecting
 	s.err = nil
 	s.lastTry = time.Now()
@@ -439,17 +471,26 @@ func (m *Manager) connect(ctx context.Context, cc *config.Context, explicit bool
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	current := s.inflight == a
+	if current {
+		s.inflight = nil
+	}
+	defer func() {
+		a.err = err
+		a.abandoned = err != nil && ctx.Err() != nil
+		close(a.done)
+	}()
 	if s.loggedOut {
 		// The operator logged out while this login was in flight; the logout
 		// is the later request, so it wins.
-		if client != nil {
-			go func() {
-				lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.timeout())
-				defer cancel()
-				_ = client.Close(lctx)
-			}()
-		}
+		m.closeLater(ctx, client)
 		return s, false, fmt.Errorf("context %q: %w", cc.Name, ErrLoggedOut)
+	}
+	if !current {
+		// The context was edited to mean another connection while this login
+		// was in flight, so the session no longer describes what it reached.
+		m.closeLater(ctx, client)
+		return s, false, fmt.Errorf("context %q changed while logging in", cc.Name)
 	}
 	if err != nil {
 		s.state = Failed
@@ -462,6 +503,20 @@ func (m *Manager) connect(ctx context.Context, cc *config.Context, explicit bool
 	s.latency = client.Latency
 	s.lastOK = time.Now()
 	return s, false, nil
+}
+
+// closeLater logs out of a client nothing uses any more, in the background
+// and bounded, so that a vCenter or proxy that no longer answers costs a
+// goroutine for a while rather than delaying the caller or leaking forever.
+func (m *Manager) closeLater(ctx context.Context, client *vsphere.Client) {
+	if client == nil {
+		return
+	}
+	go func() {
+		lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.timeout())
+		defer cancel()
+		_ = client.Close(lctx)
+	}()
 }
 
 // ConnectAll connects to every given context concurrently. Failures are

@@ -70,6 +70,10 @@ type Session struct {
 	// instead of each logging in: every extra login is a vCenter session
 	// nothing would ever log out of.
 	inflight *attempt
+	// discarded records that Forget or Close removed the session from its
+	// manager. Nothing will log out of a client stored on it afterwards, so a
+	// login that lands here is closed instead.
+	discarded bool
 }
 
 // attempt is one login that callers for the same session share.
@@ -420,6 +424,13 @@ func (m *Manager) connect(ctx context.Context, cc *config.Context, explicit bool
 	var a *attempt
 	for {
 		s.mu.Lock()
+		if s.discarded {
+			// Forgotten or closed since it was looked up: use the session the
+			// manager tracks now.
+			s.mu.Unlock()
+			s = m.session(cc)
+			continue
+		}
 		if s.loggedOut && !explicit {
 			s.mu.Unlock()
 			return s, false, fmt.Errorf("context %q: %w; select it or reload to log in again", cc.Name, ErrLoggedOut)
@@ -480,6 +491,12 @@ func (m *Manager) connect(ctx context.Context, cc *config.Context, explicit bool
 		a.abandoned = err != nil && ctx.Err() != nil
 		close(a.done)
 	}()
+	if s.discarded {
+		// Forget or Close ran while this login was in flight, and nothing
+		// would ever log out of a client stored on the session now.
+		m.closeLater(ctx, client)
+		return s, false, fmt.Errorf("context %q was closed while logging in", cc.Name)
+	}
 	if s.loggedOut {
 		// The operator logged out while this login was in flight; the logout
 		// is the later request, so it wins.
@@ -608,6 +625,8 @@ func (m *Manager) Forget(ctx context.Context, name string) error {
 	client := s.client
 	s.client = nil
 	s.state = Disconnected
+	s.inflight = nil
+	s.discarded = true
 	s.mu.Unlock()
 	if client == nil {
 		return nil
@@ -635,6 +654,8 @@ func (m *Manager) Close(ctx context.Context) error {
 		client := s.client
 		s.client = nil
 		s.state = Disconnected
+		s.inflight = nil
+		s.discarded = true
 		s.mu.Unlock()
 		if client == nil {
 			continue

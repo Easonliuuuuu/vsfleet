@@ -27,7 +27,8 @@ release when the deployment has changed.
 - **TUI goldens:** review the diff, then rerun with `--update-goldens`; see
   [render contracts](../../docs/testbed.md#render-contracts).
 - **Fuzz:** commit the failing input under the package's
-  `testdata/fuzz/<Target>/` so it becomes a regression seed.
+  `testdata/fuzz/<Target>/` so it becomes a regression seed. A run that stops
+  with `context deadline exceeded` and writes no input passes with a warning.
 
 Failure artifacts (PTY transcripts, vcsim logs, scan reports, Kubernetes
 logs) are attached to the run.

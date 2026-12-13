@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Estate assessment · Capture {{.Summary.Run.ID}} · vsfleet</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#20211f, #e6e5e0);
+  --muted: light-dark(#575955, #b9bab5);
+  --rule: light-dark(#d4d5cf, #41423f);
+  --link: light-dark(#225283, #a9cdf4);
+  --warning: light-dark(#844512, #f1bb87);
+}
+@media screen {
+  :root:has(#light:checked) { color-scheme: light }
+  :root:has(#dark:checked) { color-scheme: dark }
+}
+body {
+  max-width: 920px;
+  margin: auto;
+  padding: 24px clamp(16px, 5vw, 64px);
+  background: light-dark(#fefefc, #1b1c1b);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+header, footer, fieldset { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px }
+header, footer { font-size: 13px; color: var(--muted) }
+header { border-bottom: 2px solid var(--ink); padding-bottom: 10px }
+header b { font: bold 18px monospace; color: var(--ink) }
+fieldset { margin: 0 0 0 auto; border: 0; padding: 0 }
+label, input, summary { cursor: pointer }
+input { accent-color: var(--link); vertical-align: middle; margin: 0 5px 2px 0 }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px }
+h1, h2 { font-family: Georgia, "Liberation Serif", serif; line-height: 1.15 }
+h1 { margin: 28px 0 10px; font-size: clamp(32px, 5vw, 46px); letter-spacing: -.025em }
+h2 { margin: 26px 0 8px; font-size: 25px }
+p { margin: 4px 0; color: var(--muted) }
+a { color: var(--link); text-underline-offset: 3px }
+a:hover, summary:hover { text-decoration-thickness: 2px; color: var(--ink) }
+aside { margin-top: 16px; font-size: 14px }
+aside strong, .warning { color: var(--warning) }
+.critical { color: light-dark(#a42626, #ffaaa7) }
+.info, small { color: var(--muted) }
+.index { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7% }
+dl { margin: 0 }
+dl div, nav a { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); padding: 5px 0 }
+dd, nav b { margin: 0; font-weight: 600; color: var(--ink) }
+section { scroll-margin: 16px }
+summary { padding: 9px 0; border-top: 1px solid var(--rule) }
+summary strong { text-transform: capitalize }
+summary b { float: right; margin-left: 12px }
+summary small { display: block; margin-left: 1.3em; font-size: 14px }
+details:first-of-type { margin-top: 12px }
+.table-wrap { overflow-x: auto }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; text-align: left }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top }
+th { border-color: var(--ink); font-size: 13px }
+th:first-child, td:first-child { padding-left: 0 }
+th:last-child, td:last-child { padding-right: 0 }
+#capacity :is(th, td):nth-child(n+3) { text-align: right }
+td small { display: block }
+ul { padding-left: 20px; margin: 8px 0 }
+footer { justify-content: space-between; border-top: 1px solid var(--ink); margin-top: 28px; padding: 12px 0 }
+.print { display: none }
+@media screen and (max-width: 640px) {
+  .index { grid-template-columns: 1fr }
+  #capacity table { min-width: 500px }
+  fieldset { margin-left: 0 }
+}
+@media print {
+  @page { margin: 15mm }
+  :root { color-scheme: light }
+  body { padding: 0; background: white; font-size: 10pt }
+  fieldset, details table, footer { display: none }
+  .print { display: block; font-size: 9pt }
+  h1 { margin-top: 14px; font-size: 23pt }
+  h2 { margin-top: 14px; font-size: 15pt }
+  summary { list-style: none; padding: 4px 0 }
+  summary small, aside { font-size: 9pt; margin-left: 0 }
+  .table-wrap { overflow: visible }
+  table, th, td { font-size: 9pt; padding: 5px 0 }
+  h2, h2 + p, thead { break-after: avoid }
+  tr, li, .index, summary { break-inside: avoid }
+  a { color: inherit; text-decoration: none }
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <b>vsfleet</b>
+  {{if .Sample}}<strong>SYNTHETIC SAMPLE</strong>{{end}}
+  <fieldset aria-label="Color theme">
+    <label><input type="radio" name="theme" id="system" checked>System</label>
+    <label><input type="radio" name="theme" id="light">Light</label>
+    <label><input type="radio" name="theme" id="dark">Dark</label>
+  </fieldset>
+</header>
+<main>
+<h1>Estate assessment</h1>
+<p>Capture #{{.Summary.Run.ID}} · {{.Summary.Run.StartedAt.UTC.Format "02 Jan 2006 · 15:04 UTC"}} · {{.Summary.Run.Status}}{{if and (not .Masked) .Summary.Run.Source}} · {{.Summary.Run.Source}}{{end}}</p>
+<p>{{len .Contexts}} of {{.Summary.Run.RequestedContexts}} contexts selected{{range $i,$c:=.Contexts}}{{if $i}}, {{else}} — {{end}}<code>{{$c}}</code>{{end}}</p>
+{{if .Masked}}<p><strong>Pseudonymized</strong> · Names are replaced and free text is omitted. Counts and relationships remain sensitive.</p>{{end}}
+{{if .Sizing}}<p><strong>Sizing summary</strong> · Snapshot details and health findings excluded.</p>{{end}}
+{{if or .Gaps .Unresolved (ne .Summary.Run.Status "complete") (not .Contexts)}}
+<aside>
+  <strong>Incomplete evidence.</strong> Counts include recorded objects only.
+  <a href="#coverage">Review {{len .Gaps}} collection gaps{{if not .Sizing}} and {{len .Unresolved}} limited checks{{end}}</a>.
+  {{if .Gaps}}<p>{{index .Gaps 0}}</p>{{end}}
+</aside>
+{{end}}
+<div class="index">
+  <div>
+    <h2>Inventory</h2>
+    <dl>
+      <div><dt>Virtual machines</dt><dd>{{count .Summary.VMCount}}</dd></div>
+      <div><dt>Hosts</dt><dd>{{count .Summary.HostCount}}</dd></div>
+      <div><dt>Clusters</dt><dd>{{count .Summary.ClusterCount}}</dd></div>
+      <div><dt>Datastores</dt><dd>{{count .Summary.DatastoreCount}}</dd></div>
+      {{if not .Sizing}}<div><dt>Snapshots</dt><dd>{{count .Summary.SnapshotTotal}}</dd></div>{{end}}
+    </dl>
+  </div>
+  {{if .Sections}}
+  <nav aria-label="Findings">
+    <h2>Findings</h2>
+    {{range .Sections}}<a href="#{{.ID}}">{{.Title}} <b>{{count .Count}}</b></a>{{end}}
+  </nav>
+  {{end}}
+</div>
+{{if .Sections}}<p class="print">Open the HTML file for individual objects and evidence.</p>{{end}}
+<section id="capacity">
+<h2>Cluster capacity</h2>
+{{if .Clusters}}
+<div class="table-wrap" role="region" aria-label="Cluster capacity table" tabindex="0">
+<table><thead><tr><th>Cluster</th><th>Context</th><th>Hosts</th><th>CPU (MHz)</th><th>Memory (MB)</th></tr></thead>
+<tbody>{{range .Clusters}}<tr><td>{{.Name}}</td><td>{{.Context}}</td><td>{{if .Hosts}}{{count .Hosts}}{{else}}—{{end}}</td><td>{{if .CPU}}{{capacity .CPU}}{{else}}—{{end}}</td><td>{{if .Memory}}{{capacity .Memory}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table>
+</div>
+{{else}}<p>No cluster capacity recorded.</p>{{end}}
+</section>
+{{range .Sections}}
+<section id="{{.ID}}">
+<h2>{{.Title}}</h2><p>{{.Detail}}</p>
+{{if .Groups}}{{range .Groups}}
+<details>
+<summary><b>{{count (len .Findings)}}</b><strong class="{{.Severity}}">{{.Severity}}</strong> · {{.Rule}}<small>{{.Description}}</small></summary>
+<table><thead><tr><th>Object</th><th>Context</th>{{if not $.Masked}}<th style="width:50%">Evidence</th>{{end}}</tr></thead>
+<tbody>{{range .Findings}}<tr><td>{{.Object.Name}}<small>{{.Object.Kind}}</small></td><td>{{.Object.Context}}</td>{{if not $.Masked}}<td>{{.Message}}</td>{{end}}</tr>{{end}}</tbody></table>
+</details>{{end}}
+{{else}}<p>No findings in the available evidence.</p>{{end}}
+</section>{{end}}
+<section id="coverage">
+<h2>Collection coverage</h2>
+<ul>{{range .Gaps}}<li>{{.}}</li>{{else}}<li>No recorded collection failures.</li>{{end}}</ul>
+{{if .Unresolved}}<h2>Checks with limited evidence</h2>
+<ul>{{range .Unresolved}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</section>
+</main>
+<footer><span>vsfleet · Offline assessment · Capture #{{.Summary.Run.ID}}</span><a href="#top">Back to summary</a></footer>
+</body>
+</html>

@@ -253,16 +253,34 @@ func writeXLSXTo(w io.Writer, runID int64, write func(io.Writer) error) (exportR
 }
 
 func newExportReportCommand(a *App) *cobra.Command {
-	var run, file string
-	var force bool
+	var run, file, format string
+	var force, sample bool
+	var share shareFlags
 	cmd := &cobra.Command{Use: "report", Short: "Write the \"describe capture\" report of a stored capture", Long: strings.TrimSpace(`
 Write the report "vsfleet describe capture" shows: the capture's status,
 object counts, coverage per context and collection, performance
-collections and warnings. -o json writes the same report as JSON.`), Example: `  # The most recent capture's report, to a file
+collections and warnings. -o json writes the same report as JSON.
+--format html creates a printable offline capture report with linked findings.
+Treat inventory names and finding details as sensitive.`), Example: `  # The most recent capture's report, to a file
   vsfleet export report --file capture.txt
+
+  # Generate a synthetic example without connecting to vCenter
+  vsfleet export report --format html --demo --file sample.html
 
   # A labelled capture's report as JSON, for an archive or a ticket
   vsfleet export report --run nightly -o json --file nightly.json`, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		if format == "html" {
+			if a.json() {
+				return fmt.Errorf("--format html cannot be combined with -o json")
+			}
+			return exportHTML(cmd, a, run, file, force, sample, share)
+		}
+		if format != "" {
+			return fmt.Errorf("unsupported report format %q (supported: html)", format)
+		}
+		if sample || share.enabled() || share.pseudonymize || share.linkExports || share.keyFile != "" {
+			return fmt.Errorf("only --format html supports --demo and sharing flags")
+		}
 		objects, _, err := captureDescriber{}.resolve(cmd.Context(), a, []string{run})
 		if err != nil {
 			return err
@@ -284,6 +302,10 @@ collections and warnings. -o json writes the same report as JSON.`), Example: ` 
 		return nil
 	}}
 	addExportRunFlag(cmd, &run)
+	cmd.Flags().StringVar(&format, "format", "", "use html for a printable capture report")
+	cmd.Flags().BoolVar(&sample, "demo", false, "use synthetic captures in memory (--format html only)")
+	cmd.Flags().StringVar(&share.profile, "profile", "", "HTML sharing profile: full-inventory or sizing-summary")
+	share.addTokens(cmd)
 	cmd.Flags().StringVar(&file, "file", "", "write the report to this file instead of stdout")
 	cmd.Flags().BoolVar(&force, "force", false, "replace an existing --file")
 	return cmd

@@ -17,6 +17,19 @@ Without `--file` the workbook goes to stdout, never to a terminal. An
 existing destination needs `--force`. The same capture always produces the
 same bytes.
 
+## Printable HTML assessment
+
+Open the file offline. Expand a rule for evidence or print the summary.
+
+```sh
+vsfleet export report --format html --run nightly --file report.html
+vsfleet export report --format html --demo --file sample.html
+```
+
+Reports can expose names, paths and errors. Use `--profile sizing-summary`
+to omit findings and snapshot counts. Names remain visible unless you
+[enable pseudonymization](sharing.md#pseudonymize-values).
+
 ## Worksheets
 
 The `rvtools` profile writes these 25 RVTools worksheets:

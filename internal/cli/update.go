@@ -186,6 +186,10 @@ func isTerminalReader(r io.Reader) bool {
 // interface and "update" handle releases themselves, the demo promises to
 // dial nothing, and completion output is read by a shell, not a person.
 func quietCommand(cmd *cobra.Command) bool {
+	// The standalone HTML export also runs with an entirely offline demo.
+	if cmd.Name() == "report" && (cmd.Flags().Changed("format") || cmd.Flags().Changed("demo")) {
+		return true
+	}
 	if cmd == cmd.Root() {
 		return true
 	}

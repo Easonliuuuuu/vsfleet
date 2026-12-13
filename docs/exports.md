@@ -19,51 +19,16 @@ same bytes.
 
 ## Printable HTML assessment
 
-Create a self-contained report and open the file in a browser. Try the
-synthetic estate first, then select a stored capture by ID, label or date.
-Omit `--run` for the latest capture. Use `-n` to limit the contexts.
+Open the file offline. Expand a rule for evidence or print the summary.
 
 ```sh
+vsfleet export report --format html --run nightly --file report.html
 vsfleet export report --format html --demo --file sample.html
-vsfleet export report --format html --run nightly --file assessment.html
 ```
 
-Choose **System**, **Light** or **Dark** at the top of the report. System
-follows your device preference. The file stores no preference and always
-prints on a light background.
-
-The demo uses only in-memory sample captures. Its latest capture includes an
-unreachable site. Follow the coverage link to see which collections failed
-and which checks lacked evidence. Totals count recorded objects. A zero
-count cannot rule out problems in an unobserved site.
-
-The report uses the [default health checks](health.md) and
-[migration readiness rules](planning.md#migration-readiness). Select a
-finding category and expand a rule to see the affected objects. Printing
-summarizes each rule by severity and count, even when expanded. Keep the HTML
-file for the individual findings. The report needs no server, scripts or
-external assets.
-
-Treat the file as sensitive. Names, paths, finding messages and collection
-errors can identify infrastructure. To share a reduced report, use
-`--profile sizing-summary` for inventory counts, cluster capacity and
-coverage gaps. It omits snapshot counts, findings and error text.
-`--profile full-inventory` keeps the ordinary HTML sections. Neither profile
-hides names by itself.
-
-```sh
-vsfleet export report --format html --profile full-inventory --pseudonymize \
-  --pseudonymize-key-file ~/.config/vsfleet/share.key --file review.html
-```
-
-With either profile, [pseudonymization](sharing.md#pseudonymize-values)
-replaces context and object names with keyed tokens and omits free-form
-messages. Dates, counts, capacities, relationships and rule names remain
-visible. Review the file before sharing it.
-
-Without `--file`, HTML goes to stdout. Replacing a file requires `--force`.
-For the original text or JSON summary, omit `--format html` and use
-`vsfleet export report` or `vsfleet export report -o json`.
+Reports can expose names, paths and errors. Use `--profile sizing-summary`
+to omit findings and snapshot counts. Names remain visible unless you
+[enable pseudonymization](sharing.md#pseudonymize-values).
 
 ## Worksheets
 

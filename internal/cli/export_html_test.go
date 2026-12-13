@@ -34,7 +34,7 @@ func TestExportHTML(t *testing.T) {
 	t.Run("selected capture and incomplete coverage", func(t *testing.T) {
 		out := export(t)
 		for _, want := range []string{
-			"<!doctype html>", "02 Jan 2026", "1</b>Virtual machines", "1</b>Clusters",
+			"<!doctype html>", "02 Jan 2026", "Virtual machines</dt><dd>1</dd>", "Clusters</dt><dd>1</dd>",
 			"private&lt;cluster&gt;", "32,000", "65,536", "Incomplete evidence",
 			"offline · vm · failed", "prod · datastore · failed", "access denied &lt;script&gt;",
 			`href="#migration"`, `id="migration"`, "@media print", "default-src 'none'",
@@ -98,7 +98,7 @@ func TestExportHTMLDemo(t *testing.T) {
 	if _, err := os.Stat(db); !os.IsNotExist(err) {
 		t.Error("demo touched history")
 	}
-	for _, s := range []string{"SYNTHETIC SAMPLE", "1,204</b>Virtual machines", "dr-site", "snapshot-age", "datastore-inaccessible", "cdrom-connected", "<details>"} {
+	for _, s := range []string{"SYNTHETIC SAMPLE", "Virtual machines</dt><dd>1,204</dd>", "dr-site", "snapshot-age", "datastore-inaccessible", "cdrom-connected", "<details>"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q", s)
 		}

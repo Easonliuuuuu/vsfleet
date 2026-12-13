@@ -78,7 +78,10 @@ func WriteHTML(w io.Writer, summary assessment.AssessmentReport, data assessment
 	if !page.Sizing {
 		page.addFindings(health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()}), name)
 	}
-	t, err := template.New("assessment").Parse(assessmentHTML)
+	t, err := template.New("assessment").Funcs(template.FuncMap{
+		"count":    groupedInteger[int],
+		"capacity": groupedInteger[int64],
+	}).Parse(assessmentHTML)
 	if err != nil {
 		return fmt.Errorf("parse HTML report: %w", err)
 	}
@@ -86,6 +89,15 @@ func WriteHTML(w io.Writer, summary assessment.AssessmentReport, data assessment
 		return fmt.Errorf("render HTML report: %w", err)
 	}
 	return nil
+}
+
+// Keep long capacities readable in both the browser and printed copies.
+func groupedInteger[T int | int64](value T) string {
+	digits := fmt.Sprint(value)
+	for i := len(digits) - 3; i > 0 && digits[i-1] != '-'; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	return digits
 }
 
 func (p *htmlReport) addFindings(h health.Report, name func(string, string) string) {

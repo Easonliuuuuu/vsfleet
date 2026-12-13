@@ -35,9 +35,11 @@ func TestExportHTML(t *testing.T) {
 		out := export(t)
 		for _, want := range []string{
 			"<!doctype html>", "02 Jan 2026", "1</b>Virtual machines", "1</b>Clusters",
-			"private&lt;cluster&gt;", "32000", "65536", "Incomplete evidence",
+			"private&lt;cluster&gt;", "32,000", "65,536", "Incomplete evidence",
 			"offline · vm · failed", "prod · datastore · failed", "access denied &lt;script&gt;",
 			`href="#migration"`, `id="migration"`, "@media print", "default-src 'none'",
+			`aria-label="Color theme"`, `id="system" checked`, `id="light"`, `id="dark"`,
+			"color-scheme: light dark", ":has(#light:checked)", ":has(#dark:checked)",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("missing %q", want)
@@ -96,7 +98,7 @@ func TestExportHTMLDemo(t *testing.T) {
 	if _, err := os.Stat(db); !os.IsNotExist(err) {
 		t.Error("demo touched history")
 	}
-	for _, s := range []string{"SYNTHETIC SAMPLE", "dr-site", "snapshot-age", "datastore-inaccessible", "cdrom-connected", "<details>"} {
+	for _, s := range []string{"SYNTHETIC SAMPLE", "1,204</b>Virtual machines", "dr-site", "snapshot-age", "datastore-inaccessible", "cdrom-connected", "<details>"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q", s)
 		}
@@ -117,7 +119,6 @@ func TestExportHTMLDemo(t *testing.T) {
 	if !strings.Contains(masked, "snapshot-age") || !strings.Contains(masked, "vm-") {
 		t.Error("masked report lost finding evidence")
 	}
-
 }
 
 func TestExportHTMLRejectsConflicts(t *testing.T) {

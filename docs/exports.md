@@ -28,6 +28,10 @@ vsfleet export report --format html --demo --file sample.html
 vsfleet export report --format html --run nightly --file assessment.html
 ```
 
+Choose **System**, **Light** or **Dark** at the top of the report. System
+follows your device preference. The file stores no preference and always
+prints on a light background.
+
 The demo uses only in-memory sample captures. Its latest capture includes an
 unreachable site. Follow the coverage link to see which collections failed
 and which checks lacked evidence. Totals count recorded objects. A zero

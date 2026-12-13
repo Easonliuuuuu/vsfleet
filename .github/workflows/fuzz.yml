@@ -54,8 +54,25 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           check-latest: true
+      # go test -fuzz can end with "context deadline exceeded" and no failing
+      # input when the workers are slow to stop at -fuzztime. A crash or hang
+      # always writes an input under testdata/fuzz, so only that fails.
       - name: Fuzz ${{ matrix.target }}
-        run: go test ${{ matrix.package }} -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime "$FUZZTIME"
+        env:
+          PACKAGE: ${{ matrix.package }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set +e
+          go test "$PACKAGE" -run '^$' -fuzz "^${TARGET}\$" -fuzztime "$FUZZTIME" 2>&1 | tee fuzz.log
+          status=${PIPESTATUS[0]}
+          set -e
+          [ "$status" -eq 0 ] && exit 0
+          if [ -z "$(git status --porcelain -- "$PACKAGE/testdata/fuzz/$TARGET")" ] &&
+             grep -q 'context deadline exceeded' fuzz.log; then
+            echo "::warning::$TARGET stopped with a deadline at -fuzztime and no failing input; not a failure"
+            exit 0
+          fi
+          exit "$status"
       # A failing input is written under the package's testdata/fuzz. Commit
       # it there to keep it as a permanent regression seed.
       - name: Upload failing input

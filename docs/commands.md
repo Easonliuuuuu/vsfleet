@@ -234,7 +234,7 @@ vsfleet analyze churn --from 2026-01-01
 | --- | --- |
 | `export rvtools` | Write an RVTools-compatible workbook, or CSV per tab with `--format csv --file DIR`; see [exports](exports.md) |
 | `export rvtools --profile NAME [--pseudonymize]` | Write a scoped workbook for sharing; see [sharing](sharing.md) |
-| `export report` | Write the `describe capture` report |
+| `export report` | Write the `describe capture` report or a [printable HTML assessment](exports.md#printable-html-assessment) with `--format html` |
 | `export metadata [--definition FILE]` | Write tags and custom attributes, or a saved report; see [metadata](metadata.md) |
 | `db backup FILE`, `db restore FILE --force` | Back up or replace the capture database |
 | `db doctor` | Check the database; exits 1 on a warning |

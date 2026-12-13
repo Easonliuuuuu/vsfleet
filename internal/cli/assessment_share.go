@@ -15,8 +15,7 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/report"
 )
 
-// shareFlags are the opt-in flags of `export rvtools` that select a named
-// scoped sharing profile. Without --profile the ordinary export is unchanged.
+// shareFlags selects a sharing profile for workbook and HTML exports.
 type shareFlags struct {
 	profile      string
 	pseudonymize bool
@@ -28,10 +27,15 @@ type shareFlags struct {
 func (f *shareFlags) add(cmd *cobra.Command) {
 	fl := cmd.Flags()
 	fl.StringVar(&f.profile, "profile", "", "scoped sharing profile: "+strings.Join(report.ShareProfileNames(), " or ")+" (default: the ordinary RVTools-compatible export)")
+	f.addTokens(cmd)
+	fl.BoolVar(&f.preview, "preview", false, "print the contexts, worksheets, row counts and sensitive field classes a --profile export would contain, and write nothing")
+}
+
+func (f *shareFlags) addTokens(cmd *cobra.Command) {
+	fl := cmd.Flags()
 	fl.BoolVar(&f.pseudonymize, "pseudonymize", false, "replace names, addresses, paths and identifiers with keyed deterministic tokens (requires --profile and --pseudonymize-key-file)")
 	fl.StringVar(&f.keyFile, "pseudonymize-key-file", "", "file holding the pseudonymization secret (at least 16 bytes, mode 0600); use - to read it from standard input")
 	fl.BoolVar(&f.linkExports, "link-exports", false, "make pseudonyms stable across exports of the same estate made with the same key (default: bound to this run)")
-	fl.BoolVar(&f.preview, "preview", false, "print the contexts, worksheets, row counts and sensitive field classes a --profile export would contain, and write nothing")
 }
 
 func (f *shareFlags) enabled() bool { return f.profile != "" }
@@ -43,7 +47,7 @@ func (f *shareFlags) validate(format string) error {
 		}
 		return nil
 	}
-	if format != "rvtools" {
+	if format != "rvtools" && format != "html" {
 		return fmt.Errorf("--profile writes an XLSX workbook; --format %s is not supported with a profile", format)
 	}
 	switch {

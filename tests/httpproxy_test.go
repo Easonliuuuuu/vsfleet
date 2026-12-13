@@ -37,6 +37,19 @@ type httpProxyServer struct {
 	listener net.Listener
 	mu       sync.Mutex
 	requests []connectRequest
+	// held, when non-nil, keeps every new tunnel from opening until it is
+	// closed: a connection that is still on its way.
+	held chan struct{}
+}
+
+// Hold keeps new tunnels from opening until the returned release is called.
+func (s *httpProxyServer) Hold() (release func()) {
+	held := make(chan struct{})
+	s.mu.Lock()
+	s.held = held
+	s.mu.Unlock()
+	var once sync.Once
+	return func() { once.Do(func() { close(held) }) }
 }
 
 func startHTTPProxy(t *testing.T, requireAuth string, tlsConfig *tls.Config) *httpProxyServer {
@@ -91,7 +104,11 @@ func (s *httpProxyServer) handle(conn net.Conn) error {
 	auth := req.Header.Get("Proxy-Authorization")
 	s.mu.Lock()
 	s.requests = append(s.requests, connectRequest{Target: req.Host, Auth: auth})
+	held := s.held
 	s.mu.Unlock()
+	if held != nil {
+		<-held
+	}
 
 	if s.RequireAuth != "" && auth != s.RequireAuth {
 		_, err := conn.Write([]byte("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n"))

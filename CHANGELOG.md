@@ -21,6 +21,20 @@
 * **vsphere:** pass the connection test with the built-in ReadOnly role instead of requiring `Sessions.ValidateSession` ([#189](https://github.com/Easonliuuuuu/vsfleet/issues/189))
 * **decommission:** rename the clean verdict from `ready` to `no-blockers` so it never reads as authorization to delete ([#98](https://github.com/Easonliuuuuu/vsfleet/issues/98))
 
+## [0.7.2](https://github.com/Easonliuuuuu/vsfleet/compare/v0.7.1...v0.7.2) (2026-12-16)
+
+
+### Features
+
+* **assessment:** export printable HTML reports with light and dark themes ([#644](https://github.com/Easonliuuuuu/vsfleet/issues/644)) ([e8b87fb](https://github.com/Easonliuuuuu/vsfleet/commit/e8b87fb953053cdc117f3d33c1888de72a03cccf))
+
+
+### Bug Fixes
+
+* **assessment:** keep a cancelled capture's results and finish the run ([#630](https://github.com/Easonliuuuuu/vsfleet/issues/630)) ([be83ce0](https://github.com/Easonliuuuuu/vsfleet/commit/be83ce01a419dac4100e927292938db69d8b73e3)), closes [#617](https://github.com/Easonliuuuuu/vsfleet/issues/617)
+* **vsphere:** log out of a login that lands after its session was forgotten ([#637](https://github.com/Easonliuuuuu/vsfleet/issues/637)) ([0ff279a](https://github.com/Easonliuuuuu/vsfleet/commit/0ff279a0625a64c07ef8ddad412b03b0b64f6bdf))
+* **vsphere:** share one login between concurrent connects to a context ([#631](https://github.com/Easonliuuuuu/vsfleet/issues/631)) ([fad7224](https://github.com/Easonliuuuuu/vsfleet/commit/fad7224a3af1e1d19369f5316c446a38533d2671)), closes [#616](https://github.com/Easonliuuuuu/vsfleet/issues/616)
+
 ## [0.7.1](https://github.com/Easonliuuuuu/vsfleet/compare/v0.7.0...v0.7.1) (2026-11-23)
 
 

@@ -86,6 +86,10 @@ The interactive TUI needs the native binary; see the [Containers guide](https://
 
 ### 1. Test drive without a vCenter
 
+[Open a sample HTML report](https://easonliuuuuu.github.io/vsfleet/sample.html)
+to explore migration blockers, storage risks and missing coverage in a
+synthetic estate. Expand any finding to see the affected objects.
+
 ```sh
 vsfleet --version
 vsfleet demo

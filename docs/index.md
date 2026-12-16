@@ -16,6 +16,10 @@ healthy results when another vCenter fails.
 
 ## Start here
 
+[Open a sample HTML report](https://easonliuuuuu.github.io/vsfleet/sample.html)
+to explore migration blockers, storage risks and missing coverage in a
+synthetic estate. Expand any finding to see the affected objects.
+
 [Install vsfleet](getting-started.md#install), then try the sample estate:
 
 ```sh

@@ -1,0 +1,14 @@
+version = "0.7.2"
+
+[[highlight]]
+title = "Print or share an offline HTML report"
+try = "vsfleet export report --format html --file vc.html"
+detail = "Open vc.html in a browser to review cluster capacity, storage risks, old snapshots and migration blockers. Expand a rule to inspect affected objects. Add --demo to try it with synthetic data."
+
+[[fix]]
+title = "Cancelled captures keep collected results"
+detail = "If you stop a capture, you can review the results already collected and see which parts of the estate are missing."
+
+[[fix]]
+title = "Concurrent connections share a login"
+detail = "Requests to the same context reuse a login. If you disconnect while a login is still in progress, vsfleet closes the late session."

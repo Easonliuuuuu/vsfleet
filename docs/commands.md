@@ -234,6 +234,7 @@ vsfleet analyze churn --from 2026-01-01
 | --- | --- |
 | `export rvtools` | Write an RVTools-compatible workbook, or CSV per tab with `--format csv --file DIR`; see [exports](exports.md) |
 | `export rvtools --profile NAME [--pseudonymize]` | Write a scoped workbook for sharing; see [sharing](sharing.md) |
+| `export digest` | Write a [Markdown digest](recipes.md#scheduled-health-and-drift-digest) of active findings and changes since `--base` |
 | `export report` | Write the `describe capture` report or a [printable HTML assessment](exports.md#printable-html-assessment) with `--format html` |
 | `export metadata [--definition FILE]` | Write tags and custom attributes, or a saved report; see [metadata](metadata.md) |
 | `db backup FILE`, `db restore FILE --force` | Back up or replace the capture database |
@@ -256,7 +257,7 @@ The database is `--db`, else `VSFLEET_DB`, else
 |---|---|
 | `0` | The command did what was asked |
 | `1` | vsfleet could not do its job: bad configuration, unreachable estate, unreadable database |
-| `2` | The estate did not pass a gate: `capture diff --fail-on`, or an `analyze --fail-on-*` |
+| `2` | A policy failed in `capture diff`, `export digest` or `analyze` |
 | `3` | `capture run --fail-on-partial` stored some contexts but not all |
 
 ## Persistent flags

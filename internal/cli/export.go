@@ -22,10 +22,10 @@ import (
 func newExportCommand(a *App) *cobra.Command {
 	cmd := requireSubcommand(&cobra.Command{
 		Use:   "export",
-		Short: "Write a stored capture as an RVTools workbook, a report or metadata",
+		Short: "Write a stored capture as a workbook, report, digest or metadata",
 		Long: strings.TrimSpace(`
 Write a stored capture out: as an RVTools-compatible workbook, as the
-"describe capture" report, or as its tags and custom attributes.
+"describe capture" report, a Markdown health and drift digest, or its tags and custom attributes.
 
 Every export reads the capture --run names (an ID, a label, latest, previous
 or a date; latest by default) and writes to stdout unless --file is given.
@@ -39,7 +39,7 @@ or a date; latest by default) and writes to stdout unless --file is given.
   # Every tag and custom attribute, as CSV
   vsfleet export metadata --format csv > metadata.csv`,
 	})
-	cmd.AddCommand(newExportRVToolsCommand(a), newExportReportCommand(a), newExportMetadataCommand(a))
+	cmd.AddCommand(newExportRVToolsCommand(a), newExportReportCommand(a), newExportDigestCommand(a), newExportMetadataCommand(a))
 	return cmd
 }
 

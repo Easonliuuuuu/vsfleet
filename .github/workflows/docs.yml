@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "internal/report/assessment.html"
+      - "internal/report/html.go"
+      - "internal/demo/**"
       - "README.md"
       - "scripts/check-release-pins.sh"
       - "mkdocs.yml"
@@ -13,6 +16,9 @@ on:
   pull_request:
     paths:
       - "docs/**"
+      - "internal/report/assessment.html"
+      - "internal/report/html.go"
+      - "internal/demo/**"
       - "README.md"
       - "scripts/check-release-pins.sh"
       - "mkdocs.yml"
@@ -49,6 +55,17 @@ jobs:
 
       - name: Build documentation strictly
         run: mkdocs build --strict
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          check-latest: true
+
+      - name: Generate the offline sample from synthetic captures
+        run: |
+          go run ./cmd/vsfleet export report --format html --demo --file site/sample.html
+          grep -q 'SYNTHETIC SAMPLE' site/sample.html
+          chmod 644 site/sample.html
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -102,6 +102,53 @@ esac
 
 Without the flag, a partial capture exits 0.
 
+### Scheduled health and drift digest
+
+Compare the latest capture with its most recent comparable baseline, or
+select both captures. The Markdown goes to stdout unless you pass `--file`.
+
+```sh
+vsfleet export digest
+vsfleet export digest --base 41 --run 42 -n prod --file daily.md
+```
+
+Each context lists active critical findings and warnings from the target
+separately from changes between captures. Each group shows up to three
+examples. A missing site is a coverage gap. A first capture shows health
+alone. Review object names before sending the digest outside your team.
+
+Run this script under the same account as your unattended capture. It uses
+`jq` to select the capture it just stored, including partial results.
+
+```sh
+#!/bin/sh
+# /usr/local/bin/vsfleet-daily
+set -eu
+umask 077
+capture=$(vsfleet capture run -A -o json)
+id=$(printf '%s' "$capture" | jq -er '.id')
+digest=$(mktemp)
+trap 'rm -f "$digest"' EXIT
+status=0
+vsfleet export digest --run "$id" --require-complete --fail-on vanished > "$digest" || status=$?
+case "$status" in
+  0|2) cat "$digest" ;;
+esac
+exit "$status"
+```
+
+Schedule it with cron, for example `0 7 * * * /usr/local/bin/vsfleet-daily`.
+For webhook delivery, replace `cat "$digest"` with
+`/usr/local/bin/send-webhook < "$digest"`. Supply your own helper that reads
+Markdown on stdin and gets the webhook URL from a secret store. vsfleet
+never sends the digest.
+
+The digest exits `0` on success and `1` for input or output errors. It writes
+the report before exiting `2` if a [diff policy](assessments.md#compare-runs)
+fails or a requested comparison lacks a baseline. Use `--require-complete`
+to fail on incomplete comparisons. Health findings alone do not trip a
+drift policy.
+
 ### Capacity projection gate
 
 Check both percentage and absolute free-space floors. This example writes

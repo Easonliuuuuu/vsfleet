@@ -71,6 +71,7 @@ type mode int
 
 const (
 	modeBrowse mode = iota
+	modeDashboard
 	modeDetail
 	modeVAppDetail
 	modeVAppVMDetail
@@ -566,7 +567,7 @@ type Observation struct {
 // Observe returns semantic state for deterministic tests and diagnostics.
 func (m *Model) Observe() Observation {
 	mode := map[mode]string{
-		modeBrowse: "browse", modeDetail: "detail", modeVAppDetail: "vapp-detail",
+		modeDashboard: "dashboard", modeBrowse: "browse", modeDetail: "detail", modeVAppDetail: "vapp-detail",
 		modeVAppVMDetail: "vapp-vm-detail", modeDoctor: "doctor", modeHelp: "help",
 		modeForm: "form", modeConfirmDelete: "confirm-delete", modeContexts: "contexts",
 		modeSearch: "search", modeChanges: "history", modeChangeDetail: "history-detail",
@@ -650,7 +651,8 @@ type Model struct {
 	// ctxCursor is the row the contexts screen is on, which is only the same
 	// as selected until you start moving around in there without choosing
 	// anything.
-	ctxCursor int
+	ctxCursor                 int
+	contextsFrom, historyFrom mode
 	// returnTo is the screen the form or the delete confirmation was opened
 	// from, so cancelling lands back where you were rather than on the table.
 	returnTo mode
@@ -2360,6 +2362,8 @@ func (m *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch m.mode {
+	case modeDashboard:
+		return m.handleDashboardKey(msg)
 	case modeDetail:
 		return m.handleDetailKey(msg)
 	case modeVAppDetail:
@@ -2651,6 +2655,9 @@ func (m *Model) handleBrowseKey(msg tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch {
+	case key.Matches(msg, m.keys.Dashboard):
+		m.mode = modeDashboard
+		m.ctxCursor = m.selected
 	case key.Matches(msg, m.keys.Kind):
 		m.selectKindByNumber(msg.String())
 	case key.Matches(msg, m.keys.Contexts):
@@ -2751,6 +2758,7 @@ func (m *Model) selectKindByNumber(s string) {
 // place a context is switched, added, edited or removed, which is what keeps
 // the browse screen down to eight keys.
 func (m *Model) openContexts() {
+	m.contextsFrom = m.mode
 	m.ctxCursor = clamp(m.selected, 0, max(0, len(m.states)-1))
 	m.mode = modeContexts
 }
@@ -2759,7 +2767,7 @@ func (m *Model) openContexts() {
 func (m *Model) handleContextsKey(msg tea.KeyMsg) tea.Cmd {
 	switch {
 	case key.Matches(msg, m.keys.Back):
-		m.mode = modeBrowse
+		m.mode = m.contextsFrom
 	case key.Matches(msg, m.keys.Up):
 		m.moveContext(-1)
 	case key.Matches(msg, m.keys.Down):
@@ -2774,7 +2782,7 @@ func (m *Model) handleContextsKey(msg tea.KeyMsg) tea.Cmd {
 		m.allScope = true
 		m.cursor, m.offset = 0, 0
 		m.setMessage("", false)
-		m.mode = modeBrowse
+		m.mode = m.contextsFrom
 		return m.enterScope()
 	case key.Matches(msg, m.keys.Reload):
 		if st := m.contextAt(m.ctxCursor); st != nil {
@@ -2852,7 +2860,7 @@ func (m *Model) useContext() tea.Cmd {
 	m.allScope = false
 	m.cursor, m.offset = 0, 0
 	m.setMessage("", false)
-	m.mode = modeBrowse
+	m.mode = m.contextsFrom
 	// Enter on a context is an explicit request to use it, including permission
 	// to ask for a password when its automatic startup attempt stopped there.
 	return tea.Batch(m.ensureSelectedLoaded(false)...)

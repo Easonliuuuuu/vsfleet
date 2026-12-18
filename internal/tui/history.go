@@ -21,6 +21,7 @@ import (
 )
 
 func (m *Model) enterChanges() tea.Cmd {
+	m.historyFrom = m.mode
 	m.mode = modeChanges
 	m.historyPane = historyPaneChanges
 	m.filter.Placeholder = "filter changes"
@@ -50,12 +51,12 @@ func (m *Model) enterChanges() tea.Cmd {
 	)
 }
 
-// exitHistoryToBrowse returns to the browse table from anywhere in the History
+// exitHistory returns to the previous screen from anywhere in the History
 // hub, restoring every piece of browse-owned filter state that entering History
 // changed. Every History-exit path routes through here so a pane added later
 // cannot forget a field.
-func (m *Model) exitHistoryToBrowse() tea.Cmd {
-	m.mode = modeBrowse
+func (m *Model) exitHistory() tea.Cmd {
+	m.mode = m.historyFrom
 	m.historyPane = historyPaneChanges
 	m.filter.Placeholder = filterPlaceholder
 	return nil
@@ -429,7 +430,7 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 			// pane rather than only from Changes.
 			return m.captureCommand()
 		case key.Matches(msg, m.keys.Back):
-			return m.exitHistoryToBrowse()
+			return m.exitHistory()
 		case key.Matches(msg, m.keys.Up):
 			if m.historyPane == historyPaneRuns {
 				m.runCursor = clamp(m.runCursor-1, 0, max(0, len(m.runs)-1))
@@ -477,7 +478,7 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 		m.switchHistoryPane(historyPaneTrends)
 		return nil
 	case key.Matches(msg, m.keys.History), key.Matches(msg, m.keys.Back):
-		return m.exitHistoryToBrowse()
+		return m.exitHistory()
 	case key.Matches(msg, m.keys.Timeline):
 		if len(rows) == 0 || m.changeCursor >= len(rows) {
 			return nil

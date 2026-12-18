@@ -167,7 +167,26 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 
 	goldensChecked := false
 	switch name {
-	case "overview", "partial-failure", "add-context-no-secret":
+	case "overview":
+		if err := press(m, "0"); err != nil {
+			return Result{}, err
+		}
+		for _, size := range walkSizes {
+			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return Result{}, err
+			}
+			view := m.View()
+			if err := boundedFrame(view, size[0], size[1]); err != nil {
+				return Result{}, fmt.Errorf("fleet dashboard: %w", err)
+			}
+			if !strings.Contains(view, "Capacity by vCenter") || !strings.Contains(view, "unavailable") {
+				return Result{}, fmt.Errorf("dashboard lost the failed vCenter: %s", view)
+			}
+		}
+		if err := press(m, "esc"); err != nil {
+			return Result{}, err
+		}
+	case "partial-failure", "add-context-no-secret":
 		// Initial inventory and the visible failed context are the contract.
 	case "credential-source-missing":
 		// The failure line is the screen an operator meets after the

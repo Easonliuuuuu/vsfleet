@@ -63,6 +63,7 @@ type keyMap struct {
 	// peak CPU. It is "s" like Sort, which the workspace never handles.
 	VAppSort    key.Binding
 	Doctor      key.Binding
+	Dashboard   key.Binding
 	History     key.Binding
 	Capture     key.Binding
 	Base        key.Binding
@@ -223,6 +224,7 @@ func defaultKeys() keyMap {
 		PerfPage:       key.NewBinding(key.WithKeys("0", "1", "2", "3", "4"), key.WithHelp("0-4", "chart page")),
 		VAppSort:       key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "sort")),
 		Doctor:         key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "diagnose")),
+		Dashboard:      key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "dashboard")),
 		History:        key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "history")),
 		Capture:        key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "capture")),
 		Base:           key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "baseline")),
@@ -319,7 +321,7 @@ func (k keyMap) helpSections(demo bool) []helpSection {
 		// columns at the section crossing the halfway mark, closes the left
 		// column on it. Below Connection, the left column grows by the
 		// Datastores section's height and "diagnose" falls off a 30 row terminal.
-		{"History", []key.Binding{k.History}},
+		{"History", []key.Binding{k.Dashboard, k.History}},
 		{"Connection", []key.Binding{k.Reload, k.ReloadAll, k.Doctor}},
 		{"Table", []key.Binding{k.SortKeys, k.NetKeys}},
 		// f and y act on a datastore, not on a kind, so they get a section of
@@ -567,6 +569,12 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		return []key.Binding{k.UseContext, k.AllScopeBrief, k.NewContext, k.EditContext, k.DeleteContext, k.LogoutContext, k.Doctor, k.Back, k.Help, k.Quit}
 	case modeSearch:
 		return []key.Binding{k.Open, k.Filter, described(k.Sort, "s", "sort: name/status"), k.Reload, k.Back, k.Help, k.Quit}
+	case modeDashboard:
+		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
+		if m.allScope {
+			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}
+		}
+		return append(hints, k.Back, k.Help, k.Quit)
 	case modeChanges:
 		// Capture is only offered when the service can actually run one; a
 		// store-only history (the demo) drops the "n" hint rather than

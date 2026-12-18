@@ -691,6 +691,9 @@ type Model struct {
 	historyCapacity       *assessment.CapacityTrend
 	historyCapacityReport *assessment.CapacityReport
 	historyHealth         *health.Report
+	healthGeneration      uint64
+	healthCapturedAt      time.Time
+	healthMissed          []string
 	historyHealthErr      error
 	// historyTrendsErr and historyTrendsEmpty belong to the Trends pane. Trends and Changes
 	// read different evidence under the same scope, so one pane having nothing
@@ -1745,7 +1748,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case historyHealthMsg:
-		m.historyHealthErr = msg.err
+		if msg.generation != m.healthGeneration {
+			return m, nil
+		}
+		m.healthCapturedAt, m.healthMissed = msg.capturedAt, msg.missed
+		m.historyHealthErr = m.historyScopeError(msg.err, "stored assessments")
 		if msg.err == nil {
 			m.historyHealth = &msg.report
 		} else {
@@ -1781,7 +1788,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setMessage(fmt.Sprintf("assessment %d saved (%s)", msg.run.ID, msg.run.Status), msg.run.Status == assessment.RunPartial)
-		return m, tea.Batch(loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), loadHistoryHealthCmd(m.ctx, m.assessment, 0, health.Options{Thresholds: health.DefaultThresholds()}))
+		return m, tea.Batch(loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
 	case historyTimelineMsg:
 		return m, m.applyHistoryTimeline(msg)
 	case vmEventsMsg:

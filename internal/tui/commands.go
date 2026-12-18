@@ -127,8 +127,11 @@ type historyTrendsMsg struct {
 }
 
 type historyHealthMsg struct {
-	report health.Report
-	err    error
+	generation uint64
+	capturedAt time.Time
+	missed     []string
+	report     health.Report
+	err        error
 }
 
 // historyCoverageMsg carries which vCenters each run reached. It is loaded
@@ -284,24 +287,35 @@ func trendEmptyExplanation(ctx context.Context, service *assessment.Service, sco
 	return lines
 }
 
-func loadHistoryHealthCmd(ctx context.Context, service *assessment.Service, runID int64, opts health.Options) tea.Cmd {
+// Resolve the capture and filter its evidence before evaluating any rules.
+// A later scope change or capture refresh supersedes an in-flight report.
+func (m *Model) loadHistoryHealthCmd() tea.Cmd {
+	m.healthGeneration++
+	generation, ctx, service, scope := m.healthGeneration, m.ctx, m.assessment, m.historyScope()
 	return func() tea.Msg {
+		msg := historyHealthMsg{generation: generation}
 		if service == nil || service.Store == nil {
-			return historyHealthMsg{err: fmt.Errorf("historical assessments are unavailable")}
+			msg.err = fmt.Errorf("historical assessments are unavailable")
+			return msg
 		}
-		if runID == 0 {
-			var err error
-			runID, err = service.Store.ResolveRun(ctx, "latest")
-			if err != nil {
-				return historyHealthMsg{err: err}
+		runID, err := service.Store.ResolveRunForContexts(ctx, "latest", scope)
+		if err != nil {
+			msg.err = err
+			return msg
+		}
+		data, err := service.Store.LoadExportDataForContexts(ctx, runID, scope)
+		if err != nil {
+			msg.err = err
+			return msg
+		}
+		msg.capturedAt = data.Run.StartedAt
+		for _, c := range data.Contexts {
+			if c.VMStatus != "success" {
+				msg.missed = append(msg.missed, c.Name)
 			}
 		}
-		data, err := service.Store.LoadExportData(ctx, runID)
-		if err != nil {
-			return historyHealthMsg{err: err}
-		}
-		report := health.Evaluate(data, opts)
-		return historyHealthMsg{report: report}
+		msg.report = health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()})
+		return msg
 	}
 }
 

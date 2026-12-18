@@ -139,7 +139,10 @@ Health. `n` takes a capture of the current scope in the background.
   growing stale snapshots, then CPU, memory, storage, and VM counts across up
   to 30 runs.
 - **Runs** lists captures with their coverage, duration, label, pin and note.
-- **Health** shows the latest migration verdict and findings, worst first.
+- **Health** shows the migration verdict and findings for the selected vCenter,
+  worst first. It uses the latest capture that recorded that vCenter and shows
+  its start time in UTC. In all-vCenters mode it checks every vCenter in the
+  latest capture.
   `Enter` opens a finding, `/` filters. Use
   [`vsfleet analyze health`](health.md) to tune thresholds.
 

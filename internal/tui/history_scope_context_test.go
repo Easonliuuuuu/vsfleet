@@ -95,6 +95,12 @@ func TestHistoryScopesToTheSelectedVCenter(t *testing.T) {
 	// has nothing to report and Trends counts only prod's single VM.
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
+	if m.historyHealth == nil || m.historyHealth.Coverage.Contexts != 1 {
+		t.Fatalf("prod Health must cover just one vCenter: %+v", m.historyHealth)
+	}
+	if header := strings.Join(m.viewHistoryHealth(), "\n"); !strings.Contains(header, "prod ·") || !strings.Contains(header, "2026-01-01") {
+		t.Fatalf("missing Health scope or capture date:\n%s", header)
+	}
 	if rows := m.scopeRows(); len(rows) != 0 {
 		t.Fatalf("prod-scoped Changes reported another vCenter's changes: %+v", rows)
 	}
@@ -134,6 +140,9 @@ func TestHistoryAllContextsScopePoolsTheEstate(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{AllContexts: true, Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
 
+	if m.historyHealth == nil || m.historyHealth.Coverage.Contexts != 2 {
+		t.Fatalf("all-context Health must cover both vCenters: %+v", m.historyHealth)
+	}
 	if rows := m.scopeRows(); len(rows) != 1 || rows[0].object != "cust-doomed" {
 		t.Fatalf("estate-wide Changes lost the vanished VM: %+v", rows)
 	}
@@ -184,6 +193,9 @@ func TestHistoryExplainsAVCenterWithNothingStored(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "customer-a", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
 
+	if m.historyHealth != nil || !strings.Contains(strings.Join(m.viewHistoryHealth(), "\n"), "no stored assessments for customer-a") {
+		t.Fatalf("Health should explain the missing capture: %v", m.historyHealthErr)
+	}
 	if m.historyErr == nil || !strings.Contains(m.historyErr.Error(), "customer-a") {
 		t.Fatalf("Changes did not explain the empty scope by name: %v", m.historyErr)
 	}
@@ -267,6 +279,9 @@ func TestScopedChangesDefaultsToRunsThatReachedTheContext(t *testing.T) {
 	if m.historyErr != nil {
 		t.Fatalf("scoped Changes errored instead of using prod's own runs: %v", m.historyErr)
 	}
+	if m.historyHealth == nil || m.historyHealth.RunID != ids[1] {
+		t.Fatalf("Health should use prod's latest capture %d, got %+v", ids[1], m.historyHealth)
+	}
 	if m.baseRun != ids[0] || m.targetRun != ids[1] {
 		t.Fatalf("span = %d→%d, want prod's newest pair %d→%d", m.baseRun, m.targetRun, ids[0], ids[1])
 	}
@@ -275,5 +290,15 @@ func TestScopedChangesDefaultsToRunsThatReachedTheContext(t *testing.T) {
 	}
 	if out := strings.Join(m.viewChanges(), "\n"); strings.Contains(out, "#0") || strings.Contains(out, "01 Jan 08:06") {
 		t.Fatalf("Changes rendered a zero-value end:\n%s", out)
+	}
+}
+
+func TestHealthIgnoresLateFleetReport(t *testing.T) {
+	m := newTestModel(t, twoHealthy(), Options{Current: "prod", AllContexts: true, Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	pending := m.loadHistoryHealthCmd()
+	press(t, m, "a", "H")
+	m.Update(pending())
+	if m.historyHealth == nil || m.historyHealth.Coverage.Contexts != 1 {
+		t.Fatalf("late fleet report replaced scoped Health: %v", m.historyHealthErr)
 	}
 }

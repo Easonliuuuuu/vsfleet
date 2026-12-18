@@ -558,7 +558,7 @@ func TestTimelineHeaderWidthSafeAtMinimumTerminalWidth(t *testing.T) {
 
 func TestHistoryHealthPaneLoadsLatestAssessment(t *testing.T) {
 	store := oneVMDiffStore(t)
-	m := newTestModel(t, twoHealthy(), Options{Assessment: &assessment.Service{Store: store}})
+	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H", "tab", "tab", "tab")
 	if m.historyPane != historyPaneHealth || m.historyHealth == nil {
 		t.Fatalf("health pane did not load: pane=%d report=%+v err=%v", m.historyPane, m.historyHealth, m.historyHealthErr)

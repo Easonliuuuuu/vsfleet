@@ -17,7 +17,6 @@ import (
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
-	"github.com/easonliuuuuu/vsfleet/internal/health"
 	"github.com/easonliuuuuu/vsfleet/internal/humanize"
 )
 
@@ -47,7 +46,7 @@ func (m *Model) enterChanges() tea.Cmd {
 	return tea.Batch(
 		loadHistoryRunsCmd(m.ctx, m.assessment),
 		loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()),
-		loadHistoryHealthCmd(m.ctx, m.assessment, 0, health.Options{Thresholds: health.DefaultThresholds()}),
+		m.loadHistoryHealthCmd(),
 	)
 }
 

@@ -47,6 +47,11 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod", AllContexts: all, Assessment: service})
 		press(t, m, "H")
 		last = m
+		m.historyPane = historyPaneHealth
+		healthView := ansi.Strip(strings.Join(m.viewHistoryHealth(), "\n"))
+		if m.historyHealth == nil || strings.Contains(healthView, "not collected: dr-site") != all {
+			t.Fatalf("all=%v unexpected Health coverage:\n%s", all, healthView)
+		}
 		m.historyPane = historyPaneTrends
 		for _, width := range []int{60, 80, 100, 140} {
 			m.Update(tea.WindowSizeMsg{Width: width, Height: 24})

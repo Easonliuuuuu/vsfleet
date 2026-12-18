@@ -266,7 +266,7 @@ func TestHealthFilterNarrowsTheFindings(t *testing.T) {
 // above the findings (issue #476).
 func TestHealthCoverageSitsBesideTheSummary(t *testing.T) {
 	m := healthPaneModel(t, 100, 30)
-	m.historyCoverage = map[int64]map[string]string{12: {"prod-vc": "success", "dr-site": "failed"}}
+	m.healthMissed = []string{"dr-site"}
 	m.historyHealth.Rules = []health.RuleStatus{{Rule: "datastore-zombie-vmdk", Status: "not-evaluated", Result: "unknown", Reason: "orphan coverage is incomplete"}}
 	lines := strings.Split(ansi.Strip(m.View()), "\n")
 	coverage, header := -1, -1

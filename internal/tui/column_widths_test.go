@@ -245,11 +245,12 @@ func TestHealthFindingsUseTheSharedColumnGap(t *testing.T) {
 	}
 }
 
-// Issue #303: the Health subtitle is 69 columns wide and was drawn untruncated.
+// Issue #303: a long Health subtitle must stay inside the terminal.
 func TestHealthSubtitleFitsTheWidth(t *testing.T) {
 	for _, width := range columnWidthSizes {
 		m := healthPaneModel(t, width, 24)
-		line := lineContaining(t, ansi.Strip(m.View()), "all vCenters")
+		m.states[m.selected].cc.Name = "prod-" + strings.Repeat("west", 30)
+		line := lineContaining(t, ansi.Strip(m.View()), "prod-west")
 		if w := ansi.StringWidth(line); w > width {
 			t.Errorf("%d columns: subtitle is %d wide: %q", width, w, line)
 		}

@@ -43,10 +43,11 @@ const healthDetailLabelWidth = 11
 
 func (m *Model) viewHistoryHealth() []string {
 	t := m.theme
-	// Health is not scoped: its rules run over the whole stored assessment, so
-	// the header says so rather than letting it be read as the selected
-	// vCenter's verdict.
-	head := []string{t.title.Render("Health"), "", truncate(t.dim.Render("  all vCenters · read-only findings from the latest stored assessment"), m.width)}
+	subtitle := "  " + m.historyScopeLabel()
+	if m.historyHealth != nil && !m.healthCapturedAt.IsZero() {
+		subtitle += " · capture started " + m.healthCapturedAt.UTC().Format("2006-01-02 15:04 UTC")
+	}
+	head := []string{t.title.Render("Health"), "", truncate(t.dim.Render(subtitle), m.width)}
 	if m.historyHealthErr != nil {
 		return append(head, "  "+t.warn.Render(m.historyHealthErr.Error()))
 	}
@@ -143,7 +144,7 @@ func (m *Model) healthRows() []health.Finding {
 // partly, evaluate. The rules themselves are listed under the findings.
 func (m *Model) healthCoverageLine() string {
 	var parts []string
-	if missed := m.uncollectedVCenters(); len(missed) > 0 {
+	if missed := m.healthMissed; len(missed) > 0 {
 		parts = append(parts, "not collected: "+strings.Join(missed, ", "))
 	}
 	notEvaluated, partly := 0, 0
@@ -168,19 +169,6 @@ func (m *Model) healthCoverageLine() string {
 		line += " — listed after the findings"
 	}
 	return line
-}
-
-// uncollectedVCenters is every vCenter the assessment Health reads tried and
-// failed to collect.
-func (m *Model) uncollectedVCenters() []string {
-	var missed []string
-	for name, status := range m.historyCoverage[m.historyHealth.RunID] {
-		if status != "success" {
-			missed = append(missed, name)
-		}
-	}
-	sort.Strings(missed)
-	return missed
 }
 
 // healthRuleNotes says which rules were not, or only partly, evaluated, and

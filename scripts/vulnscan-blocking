@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Merge the blocking findings from every scripts/vulnscan summary in
+# RESULTS_DIR into one Markdown table, one row per advisory and version,
+# listing the scans that found it, less an optional PREFIX on their names.
+# Prints nothing when no scan blocked.
+#
+#   scripts/vulnscan-blocking RESULTS_DIR [PREFIX]
+set -euo pipefail
+
+results="${1:?usage: vulnscan-blocking RESULTS_DIR [PREFIX]}"
+prefix="${2:-}"
+shopt -s nullglob
+summaries=("$results"/*.md)
+[[ ${#summaries[@]} -gt 0 ]] || exit 0
+
+awk -v prefix="$prefix" '
+  FNR == 1 {
+    scan = $0
+    sub(/^## /, "", scan)
+    sub(/: (passed|FAILED)$/, "", scan)
+    if (prefix != "" && index(scan, prefix) == 1) scan = substr(scan, length(prefix) + 1)
+    section = ""
+    next
+  }
+  /^### / { section = substr($0, 5); next }
+  section != "Blocking findings" || !/^\| / || /^\| (Advisory|---) / { next }
+  {
+    row = substr($0, 3, length($0) - 4)
+    split(row, cell, / \| /)
+    key = cell[1] " | " cell[2] " | " cell[3] " | " cell[4]
+    if (!(key in found)) { order[++rows] = key; found[key] = scan }
+    else if (index(", " found[key] ", ", ", " scan ", ") == 0) { found[key] = found[key] ", " scan }
+  }
+  END {
+    if (rows == 0) exit
+    print "| Advisory | Artifact | Version | Fixed in | Found in |"
+    print "| --- | --- | --- | --- | --- |"
+    for (i = 1; i <= rows; i++) print "| " order[i] " | " found[order[i]] " |"
+  }
+' "${summaries[@]}"

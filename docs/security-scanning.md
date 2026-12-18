@@ -19,6 +19,9 @@ stale, or when an exception is invalid or expired.
 If the release scan fails, the tag and release exist but nothing is
 published. Fix the finding on `main`; the next release supersedes it.
 
+The daily rescan of the published release does not fail on a finding. It
+keeps an issue open listing the findings until a release without them ships.
+
 ## Fixing a finding
 
 1. **Go standard library:** rerun once the fixed Go patch is out; CI always

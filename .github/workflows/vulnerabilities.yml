@@ -71,6 +71,9 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.scan.outputs.tag }}
+      blocking: ${{ steps.scan.outputs.blocking }}
     env:
       IMAGE: ghcr.io/easonliuuuuu/vsfleet
       GH_TOKEN: ${{ github.token }}
@@ -105,19 +108,34 @@ jobs:
           for archive in *.zip; do unzip -q "$archive" -d "${archive%.zip}"; done
 
       # Every scan runs even when an earlier one fails, so one run reports
-      # everything that needs fixing.
+      # everything that needs fixing. A finding in a published release is
+      # fixed on main and ships with the next release, so it goes to the
+      # tracking issue below instead of failing the run. A scan that could
+      # not run still fails it.
       - name: Scan release binaries and image
+        id: scan
         run: |
-          failed=0
+          broken=0
+          scan() {
+            local status=0
+            scripts/vulnscan "$@" || status=$?
+            [[ $status -le 1 ]] || broken=1
+          }
           for bin in "${RUNNER_TEMP}"/release/vsfleet_*/vsfleet "${RUNNER_TEMP}"/release/vsfleet_*/vsfleet.exe; do
             [[ -e "$bin" ]] || continue
             target="$(basename "$(dirname "$bin")")"
-            scripts/vulnscan govulncheck "${TAG} ${target#vsfleet_*_}" "$RESULTS" -mode binary "$bin" || failed=1
+            scan govulncheck "${TAG} ${target#vsfleet_*_}" "$RESULTS" -mode binary "$bin"
           done
           for platform in linux/amd64 linux/arm64; do
-            scripts/vulnscan grype "${TAG} image ${platform}" "$RESULTS" "registry:${IMAGE}@${DIGEST}" --platform "$platform" || failed=1
+            scan grype "${TAG} image ${platform}" "$RESULTS" "registry:${IMAGE}@${DIGEST}" --platform "$platform"
           done
-          exit "$failed"
+          {
+            printf 'tag=%s\n' "$TAG"
+            printf 'blocking<<BLOCKING_EOF\n'
+            scripts/vulnscan-blocking "$RESULTS" "${TAG} "
+            printf 'BLOCKING_EOF\n'
+          } >> "$GITHUB_OUTPUT"
+          exit "$broken"
 
       - name: Keep scan results
         if: always()
@@ -130,6 +148,9 @@ jobs:
 
   # One open issue tracks a failing daily scan: opened on the first failure,
   # commented on while it keeps failing, closed by the next clean run.
+  # Findings in the published release have their own issue, whose body is
+  # the current list: commented on only when the list changes, closed once a
+  # complete scan finds nothing.
   notify:
     name: Track daily scan failures
     needs: [go-source, published]
@@ -143,7 +164,8 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
-      - run: |
+      - name: Track scan failures
+        run: |
           issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "[.[] | select(.title == env.TITLE)][0].number // empty")"
           if [[ "$FAILED" == true ]]; then
@@ -157,4 +179,32 @@ jobs:
             fi
           elif [[ -n "$issue" ]]; then
             gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The daily scan passed again: ${RUN_URL}"
+          fi
+
+      - name: Track findings in the published release
+        env:
+          TITLE: Published release has vulnerability findings
+          TAG: ${{ needs.published.outputs.tag }}
+          BLOCKING: ${{ needs.published.outputs.blocking }}
+          COMPLETE: ${{ needs.published.result == 'success' }}
+        run: |
+          issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")"
+          if [[ -n "$BLOCKING" ]]; then
+            body="The published release ${TAG} has vulnerability findings that would block a release. Fix them on \`main\`; they clear when the next release ships.
+
+          ${BLOCKING}
+
+          Last checked: ${RUN_URL}"
+            if [[ -z "$issue" ]]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label deps --body "$body"
+            else
+              old="$(gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+              gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+              if [[ "$old" != *"$BLOCKING"* ]]; then
+                gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "The findings changed: ${RUN_URL}"
+              fi
+            fi
+          elif [[ -n "$issue" && "$COMPLETE" == true ]]; then
+            gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The published release has no blocking findings: ${RUN_URL}"
           fi

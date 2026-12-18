@@ -571,6 +571,12 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		return []key.Binding{k.Open, k.Filter, described(k.Sort, "s", "sort: name/status"), k.Reload, k.Back, k.Help, k.Quit}
 	case modeDashboard:
 		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
+		if _, ok := m.backend.(hostHistoryBackend); ok {
+			hints = append([]key.Binding{k.NextPaneBrief}, hints...)
+			if m.dashboardCharts() {
+				hints = append([]key.Binding{k.PerfRange}, hints...)
+			}
+		}
 		if m.allScope {
 			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}
 		}

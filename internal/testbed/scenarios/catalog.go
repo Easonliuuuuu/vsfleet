@@ -298,6 +298,9 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 			return Result{}, err
 		}
 	case "resize":
+		if err := walkPerformance(m); err != nil {
+			return Result{}, err
+		}
 		for _, size := range [][2]int{{60, 20}, {100, 30}, {140, 40}} {
 			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
 				return Result{}, fmt.Errorf("resize %dx%d: %w", size[0], size[1], err)
@@ -541,6 +544,41 @@ func walkClusterWorkspace(m *tui.Model) error {
 		return fmt.Errorf("open compute-b: %w", err)
 	}
 	return nil
+}
+
+// walkPerformance checks the selected site's charts before returning to inventory.
+func walkPerformance(m *tui.Model) error {
+	if err := press(m, "0"); err != nil {
+		return err
+	}
+	for i, label := range []string{"1h", "24h", "7d", "30d"} {
+		if i > 0 {
+			if err := press(m, ">"); err != nil {
+				return err
+			}
+		}
+		for _, size := range walkSizes {
+			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return err
+			}
+			view := ansi.Strip(m.View())
+			if err := boundedFrame(view, size[0], size[1]); err != nil {
+				return fmt.Errorf("performance %s: %w", label, err)
+			}
+			for _, want := range []string{"[Performance]", label, "CPU", "Memory", "peak", "avg"} {
+				if !strings.Contains(view, want) {
+					return fmt.Errorf("performance missing %s: %s", want, view)
+				}
+			}
+		}
+	}
+	if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+		return err
+	}
+	if !strings.Contains(m.View(), "[Capacity]") {
+		return fmt.Errorf("tab did not switch to capacity")
+	}
+	return press(m, "esc")
 }
 
 // walkSizes are the golden sizes and the common 80x24 between them.

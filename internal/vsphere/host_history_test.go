@@ -1,0 +1,89 @@
+package vsphere
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"testing"
+	"time"
+
+	"github.com/vmware/govmomi/vim25/types"
+)
+
+type timedHostPerf struct{ *fakePerf }
+
+func (f timedHostPerf) query(ctx context.Context, specs []types.PerfQuerySpec) ([]types.BasePerfEntityMetricBase, error) {
+	response, err := f.fakePerf.query(ctx, specs)
+	for _, base := range response {
+		entity := base.(*types.PerfEntityMetric)
+		// One host skipped the oldest sample and reports slightly earlier.
+		offsets := []int{2, 1, 0}
+		if entity.Entity.Value == "large" {
+			offsets = []int{1, 0}
+		}
+		for _, offset := range offsets {
+			at := perfNow.Add(-time.Duration(offset) * 5 * time.Minute)
+			if entity.Entity.Value == "large" {
+				at = at.Add(-time.Second)
+			}
+			entity.SampleInfo = append(entity.SampleInfo, types.PerfSampleInfo{Timestamp: at, Interval: 300})
+		}
+	}
+	return response, err
+}
+
+func TestHostHistoryAlignedWeights(t *testing.T) {
+	f := newFakePerf()
+	f.data = func(id string, key int32, n int) []int64 {
+		if id == "large" {
+			return []int64{2000, 0}
+		}
+		if key == f.keys["cpu.usage.average"] {
+			return []int64{-1, 9000, 0}
+		}
+		return []int64{4000, 8000, -1}
+	}
+	hosts := []HistoryHost{{"small", 1, 2}, {"large", 9, 2}, {"small", 1, 2}}
+	got, err := collectHostHistory(t.Context(), timedHostPerf{f}, hosts, 15*time.Minute, 300, perfNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Hosts != 2 || !math.IsNaN(got.CPU.Values[0]) || got.CPU.Values[1] != 27 || got.CPU.Values[2] != 0 || got.CPU.Partial != 0 {
+		t.Fatalf("CPU: %+v", got)
+	}
+	if got.Memory.Values[0] != 40 || got.Memory.Values[1] != 50 || got.Memory.Values[2] != 0 || got.Memory.Partial != 2 {
+		t.Fatalf("memory: %+v", got)
+	}
+}
+
+func TestHostHistoryBounds(t *testing.T) {
+	f := newFakePerf()
+	f.data = constant(1000)
+	f.fault = func(specs []types.PerfQuerySpec) error {
+		if len(specs)*2 > DefaultMaxQueryMetrics {
+			t.Fatal("oversized request")
+		}
+		for _, s := range specs {
+			if s.Entity.Type != "HostSystem" || len(s.MetricId) != 2 || s.MetricId[0].Instance != "" || s.MetricId[1].Instance != "" || s.IntervalId != 300 || s.MaxSample != 288 {
+				t.Fatalf("spec: %+v", s)
+			}
+		}
+		return nil
+	}
+	hosts := make([]HistoryHost, 33)
+	for i := range hosts {
+		hosts[i] = HistoryHost{fmt.Sprint(i), 1, 1}
+	}
+	if _, err := collectHostHistory(t.Context(), f, hosts, 24*time.Hour, 300, perfNow); err != nil || f.requests != 2 {
+		t.Fatalf("requests %d, error %v", f.requests, err)
+	}
+	if _, err := collectHostHistory(t.Context(), f, hosts, 24*time.Hour, 20, perfNow); err == nil || f.requests != 2 {
+		t.Fatal("accepted excessive window")
+	}
+	sentinel := errors.New("synthetic query failure")
+	f.fault = func([]types.PerfQuerySpec) error { return sentinel }
+	if _, err := collectHostHistory(t.Context(), f, hosts, 24*time.Hour, 300, perfNow); !errors.Is(err, sentinel) {
+		t.Fatal(err)
+	}
+}

@@ -410,3 +410,13 @@ func (b *sessionBackend) RemoveContext(ctx context.Context, name string, alsoCre
 func (b *sessionBackend) DiscoverThumbprint(ctx context.Context, cc *config.Context) (sha256, sha1, subject string, notAfter time.Time, err error) {
 	return vsphere.FetchThumbprint(ctx, cc, b.opts)
 }
+
+type hostHistoryBackend interface {
+	HostPerfHistory(context.Context, *config.Context, []vsphere.HistoryHost, time.Duration, int, time.Time) (vsphere.HostHistory, error)
+}
+
+func (b *sessionBackend) HostPerfHistory(ctx context.Context, cc *config.Context, hosts []vsphere.HistoryHost, window time.Duration, interval int, now time.Time) (vsphere.HostHistory, error) {
+	return liveQuery(ctx, b, cc, func(client *vsphere.Client, opCtx context.Context) (vsphere.HostHistory, error) {
+		return client.HostPerfHistory(opCtx, hosts, window, interval, now)
+	})
+}

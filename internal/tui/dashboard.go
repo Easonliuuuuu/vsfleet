@@ -91,6 +91,9 @@ func (m *Model) viewDashboard() []string {
 		return m.dashboardFleet()
 	}
 	st := m.current()
+	if m.dashboardCharts() {
+		return m.dashboardPerformance(st)
+	}
 	status := dashboardStatus(st)
 	if st.inv == nil {
 		return []string{t.title.Render("Capacity"), "", t.dim.Render("  " + status + " · r reload")}
@@ -98,7 +101,11 @@ func (m *Model) viewDashboard() []string {
 	if status == "" {
 		status = "loaded inventory"
 	}
-	lines := []string{t.title.Render("Capacity") + "  " + t.dim.Render(status)}
+	title := "Capacity"
+	if _, ok := m.backend.(hostHistoryBackend); ok {
+		title = "Performance  [Capacity]"
+	}
+	lines := []string{t.title.Render(title) + "  " + t.dim.Render(status)}
 	var counts []string
 	for _, k := range []vsphere.Kind{vsphere.KindCluster, vsphere.KindHost, vsphere.KindVM, vsphere.KindDatastore} {
 		n := "— " + tabTitle(k)
@@ -210,6 +217,14 @@ func (m *Model) dashboardFleet() []string {
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
 	switch {
+	case !m.allScope && (key.Matches(msg, k.NextPane) || key.Matches(msg, k.PrevPane)):
+		m.dashboard.capacity = !m.dashboard.capacity
+	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
+		m.dashboard.index = max(0, m.dashboard.index-1)
+	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):
+		m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
+	case key.Matches(msg, k.Reload) && m.canReadDashboardPerf():
+		return m.ensureDashboardPerf(true)
 	case key.Matches(msg, k.Back), key.Matches(msg, k.Dashboard):
 		m.mode = modeBrowse
 	case key.Matches(msg, k.Kind):

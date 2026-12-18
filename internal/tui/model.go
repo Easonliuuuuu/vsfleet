@@ -653,6 +653,7 @@ type Model struct {
 	// anything.
 	ctxCursor                 int
 	contextsFrom, historyFrom mode
+	dashboard                 dashboardPerf
 	// returnTo is the screen the form or the delete confirmation was opened
 	// from, so cancelling lands back where you were rather than on the table.
 	returnTo mode
@@ -1608,7 +1609,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.applyBeginInventory(msg)
 
 	case groupMsg:
-		return m, tea.Batch(m.applyGroup(msg), m.ensureNetTopology(false))
+		return m, tea.Batch(m.applyGroup(msg), m.ensureNetTopology(false), m.ensureDashboardPerf(false))
 
 	case netTopoMsg:
 		m.applyNetTopo(msg)
@@ -1623,6 +1624,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dsListingMsg:
 		return m, m.applyDSListing(msg)
 
+	case dashboardPerfMsg:
+		return m, m.applyDashboardPerf(msg)
+	case dashboardTick:
+		if uint64(msg) == m.dashboard.generation && m.dashboard.armed {
+			m.dashboard.armed = false
+			return m, m.ensureDashboardPerf(true)
+		}
+		return m, nil
 	case vmPerfMsg:
 		m.applyVMPerf(msg)
 		return m, nil
@@ -1838,7 +1847,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
-		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false))
+		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false))
 	}
 	return m, nil
 }

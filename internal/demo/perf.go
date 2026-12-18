@@ -173,3 +173,21 @@ func demoSample(m perf.Metric, p demoProfile, vm vsphere.VM, interval int, seed 
 	}
 	return 0
 }
+
+// HostPerfHistory draws repeatable daily load and a short CPU burst.
+func (b *Backend) HostPerfHistory(_ context.Context, cc *config.Context, hosts []vsphere.HistoryHost, window time.Duration, interval int, now time.Time) (vsphere.HostHistory, error) {
+	if interval <= 0 || window <= 0 || int(window.Seconds())/interval > vsphere.DefaultPerfMaxSamples {
+		return vsphere.HostHistory{}, fmt.Errorf("invalid demo history range")
+	}
+	n := int(window.Seconds()) / interval
+	out := vsphere.HostHistory{Hosts: len(hosts)}
+	phase := frac(cc.Name, "host-load") * 2 * math.Pi
+	for i := 0; i < n; i++ {
+		hours := now.Add(-time.Duration(n-1-i) * time.Duration(interval) * time.Second).Sub(demoNow).Hours()
+		day := math.Cos(hours*math.Pi/12 + phase)
+		cpu := 40 + 18*day + 7*math.Sin(hours*13) + 28*math.Exp(-math.Pow((hours+0.35)*14, 2))
+		out.CPU.Values = append(out.CPU.Values, cpu)
+		out.Memory.Values = append(out.Memory.Values, 65+10*day+3*math.Sin(hours*6))
+	}
+	return out, nil
+}

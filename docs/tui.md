@@ -7,7 +7,7 @@ Press `?` on any screen for its keys.
 
 | Key | Action |
 |---|---|
-| `0` | Open the capacity dashboard |
+| `0` | Open the vCenter dashboard |
 | `1`–`7` | VMs, templates, hosts, clusters, datastores, networks, vApps |
 | `h` / `l`, `←` / `→` | Previous/next resource tab |
 | `k` / `j`, `↑` / `↓` | Previous/next row |
@@ -43,10 +43,28 @@ Other screens have their own pages: [VM dashboard](tui-vm.md),
 [detail actions and SSH](tui-actions.md), [datastore browser](tui-storage.md),
 and [networks and clusters](tui-network.md).
 
-## Capacity dashboard
+## vCenter dashboard
 
-Press `0` to see the selected vCenter’s CPU, memory and storage use from
-loaded inventory. No assessment is required. Coverage shows how many hosts
+Press `0` with a vCenter selected. Use `Tab` to switch between Performance
+and Capacity. Neither page requires a stored capture.
+
+**Performance** charts CPU and memory utilization. Use `<` and `>` to
+switch between 1h, 24h, 7d and 30d. Press `r` to refresh the charts.
+While open, they refresh every 20 seconds, 5 minutes, 10 minutes and
+10 minutes respectively, unless background refresh is disabled.
+
+The dashboard reads host CPU and memory percentages from vCenter in
+batches. Each interval weights reporting hosts by their current CPU or
+memory capacity, including standalone hosts. This uses today's inventory,
+so it cannot reconstruct earlier host membership or hardware changes.
+Partial intervals include only reporting hosts. Empty intervals are gaps.
+The last reading can predate the query time. Averages and peaks summarize
+available interval averages when there is enough coverage. A failed refresh
+keeps the previous charts and read time.
+
+<a id="capacity-dashboard"></a>
+
+**Capacity** shows CPU, memory and storage use from loaded inventory. Coverage shows how many hosts
 or datastores contributed to each total. CPU and memory include connected
 hosts, including standalone hosts, with usable readings. Storage counts
 each accessible datastore once, even when several hosts share it.
@@ -55,7 +73,7 @@ a failed refresh.
 
 Press `a` to compare vCenters. Unloaded sites stay visible. Select a row
 and press `Enter` to open that vCenter, or use `c` to choose a context.
-Use `r` to reload the selected vCenter or `R` to reload all. From the
+On Capacity, use `r` to reload the selected vCenter or `R` to reload all. From the
 dashboard, `H` opens [stored Trends](#history-workspace) and `Esc` returns.
 Press `1`–`7` for a resource tab or `Esc` for the previous tab.
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
 
@@ -57,6 +58,9 @@ func (m *Model) View() string {
 	// priority ahead of m.mode instead of being one more case inside it.
 	case m.credPrompt != nil:
 		body = strings.Join(m.viewCredPrompt(), "\n")
+	case m.mode == modeDashboard:
+		second = m.viewTabs(m.width)
+		body = strings.Join(m.viewDashboard(), "\n")
 	case m.mode == modeDetail:
 		body = strings.Join(m.viewDetail(), "\n")
 	case m.mode == modeVAppDetail:
@@ -440,7 +444,7 @@ func (m *Model) viewTabs(w int) string {
 	density, gap := tabCompact, tabGapCompact
 	for _, d := range []tabDensity{tabFull, tabShort, tabBare, tabCompact} {
 		for _, g := range []int{tabGap, tabGapTight, tabGapCompact} {
-			if tabsWidth(m.tabLabels(d), g) <= w {
+			if tabsWidth(m.tabLabels(d), g)+len("0 Dashboard")+g <= w {
 				density, gap = d, g
 				goto found
 			}
@@ -451,7 +455,7 @@ found:
 	parts := make([]string, 0, len(labels))
 	for i, label := range labels {
 		style := t.tabOff
-		if vsphere.AllKinds[i] == m.kind {
+		if m.mode != modeDashboard && vsphere.AllKinds[i] == m.kind {
 			style = t.tabOn
 		}
 		if strings.HasSuffix(label, "!") {
@@ -461,6 +465,16 @@ found:
 			continue
 		}
 		parts = append(parts, style.Render(label))
+	}
+	style := t.tabOff
+	if m.mode == modeDashboard {
+		style = t.tabOn
+	}
+	for _, label := range []string{"0 Dashboard", "0 Dash", "0"} {
+		if tabsWidth(labels, gap)+len(label)+gap <= w {
+			parts = append([]string{style.Render(label)}, parts...)
+			break
+		}
 	}
 	return truncate(strings.Repeat(" ", tabIndent)+strings.Join(parts, strings.Repeat(" ", gap)), w)
 }
@@ -1238,6 +1252,15 @@ func (m *Model) helpLines() []string {
 	}
 	if m.helpFrom == modeHistoryTimeline || m.helpFrom == modeHistoryTimelineDetail {
 		sections, title = m.keys.timelineHelpSections(), "Keys · VM timeline"
+	}
+	if m.helpFrom == modeDashboard {
+		k := m.keys
+		title = "Keys · Dashboard"
+		sections = []helpSection{
+			{"Capacity", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back}},
+			{"Fleet", []key.Binding{k.Up, k.Down, k.Open}},
+			{"Connection", []key.Binding{k.Reload, k.ReloadAll, k.Quit}},
+		}
 	}
 	if m.helpFrom == modeChanges {
 		// Opened from the history hub: show that pane's keys in place of the

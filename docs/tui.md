@@ -7,6 +7,7 @@ Press `?` on any screen for its keys.
 
 | Key | Action |
 |---|---|
+| `0` | Open the capacity dashboard |
 | `1`–`7` | VMs, templates, hosts, clusters, datastores, networks, vApps |
 | `h` / `l`, `←` / `→` | Previous/next resource tab |
 | `k` / `j`, `↑` / `↓` | Previous/next row |
@@ -41,6 +42,22 @@ The selected row is marked `▸`, so it stays visible under `NO_COLOR`.
 Other screens have their own pages: [VM dashboard](tui-vm.md),
 [detail actions and SSH](tui-actions.md), [datastore browser](tui-storage.md),
 and [networks and clusters](tui-network.md).
+
+## Capacity dashboard
+
+Press `0` to see the selected vCenter’s CPU, memory and storage use from
+loaded inventory. No assessment is required. Coverage shows how many hosts
+or datastores contributed to each total. CPU and memory include connected
+hosts, including standalone hosts, with usable readings. Storage counts
+each accessible datastore once, even when several hosts share it.
+A dash means no usable data. Check the last successful read times after
+a failed refresh.
+
+Press `a` to compare vCenters. Unloaded sites stay visible. Select a row
+and press `Enter` to open that vCenter, or use `c` to choose a context.
+Use `r` to reload the selected vCenter or `R` to reload all. From the
+dashboard, `H` opens [stored Trends](#history-workspace) and `Esc` returns.
+Press `1`–`7` for a resource tab or `Esc` for the previous tab.
 
 ## Filtering and searching
 

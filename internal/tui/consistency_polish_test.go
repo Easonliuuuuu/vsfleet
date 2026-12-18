@@ -252,7 +252,7 @@ func TestKindBarStartsOverTheNameColumn(t *testing.T) {
 		m.width, m.height = width, 24
 		lines := strings.Split(ansi.Strip(m.View()), "\n")
 		tabs, head := lines[1], lineContaining(t, strings.Join(lines, "\n"), "NAME")
-		if got, want := colOf(tabs, "1 "), colOf(head, "NAME"); got != want {
+		if got, want := colOf(tabs, "0 Dashboard"), colOf(head, "NAME"); got != want {
 			t.Errorf("%d columns: kind bar starts at column %d, NAME at %d:\n%s\n%s", width, got, want, tabs, head)
 		}
 		if w := ansi.StringWidth(tabs); w > width {

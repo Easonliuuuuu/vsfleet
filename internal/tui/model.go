@@ -1535,6 +1535,9 @@ func (m *Model) currentRow() (row, bool) {
 // continue using currentRow so opening a member never changes the resource
 // selection underneath it.
 func (m *Model) detailRow() (row, bool) {
+	if m.mode == modeDetail && m.detailFrom == modeDashboard {
+		return m.dashboardClusterRow()
+	}
 	if m.mode == modeSwitchPGDetail {
 		if m.swPG == nil {
 			return row{}, false
@@ -3080,12 +3083,12 @@ func (m *Model) handleDetailKey(msg tea.KeyMsg) tea.Cmd {
 	if m.actions != nil {
 		return m.handleActionsKey(msg)
 	}
-	if r, ok := m.currentRow(); ok && r.cluster != nil {
+	if r, ok := m.detailRow(); ok && r.cluster != nil {
 		if cmd, handled := m.handleClusterKey(msg, r); handled {
 			return cmd
 		}
 	}
-	if r, ok := m.currentRow(); ok && r.kind == vsphere.KindHost && m.hostPagesOffered() {
+	if r, ok := m.detailRow(); ok && r.kind == vsphere.KindHost && m.hostPagesOffered() {
 		if cmd, handled := m.handleHostKey(msg, r); handled {
 			return cmd
 		}
@@ -3094,7 +3097,7 @@ func (m *Model) handleDetailKey(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, m.keys.Back):
 		m.mode = m.detailFrom
 	case key.Matches(msg, m.keys.Timeline):
-		row, ok := m.currentRow()
+		row, ok := m.detailRow()
 		if !ok || row.kind != vsphere.KindVM || m.assessment == nil {
 			return nil
 		}
@@ -3116,7 +3119,15 @@ func (m *Model) handleDetailKey(msg tea.KeyMsg) tea.Cmd {
 		if key.Matches(msg, m.keys.PrevTab) {
 			delta = -1
 		}
-		m.stepPastFolders(delta)
+		if m.detailFrom == modeDashboard {
+			m.dashboard.moveGroup(delta)
+			if _, ok := m.dashboardClusterRow(); !ok {
+				m.mode = modeDashboard
+				m.dashboard.expanded = true
+			}
+		} else {
+			m.stepPastFolders(delta)
+		}
 		m.detailCursor, m.detailY = 0, 0
 		return m.ensureVMPerf(false)
 	case key.Matches(msg, m.keys.PerfPage):

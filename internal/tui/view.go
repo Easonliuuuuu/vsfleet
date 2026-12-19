@@ -823,7 +823,7 @@ func lastFilled(cells []string) int {
 
 // viewDetail is one object, full width, every property the inventory carries.
 func (m *Model) viewDetail() []string {
-	r, ok := m.currentRow()
+	r, ok := m.detailRow()
 	if !ok {
 		return []string{m.theme.dim.Render("nothing selected")}
 	}

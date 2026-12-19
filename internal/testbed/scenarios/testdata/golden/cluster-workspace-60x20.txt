@@ -17,4 +17,4 @@ Resilience
 Hosts
   Hosts               12 total · 10 effective
 
-↑/k up  ↓/j down  enter open  0-2 page  esc back  ? help
+↑/k up  ↓/j down  enter open  0-3 page  esc back  ? help

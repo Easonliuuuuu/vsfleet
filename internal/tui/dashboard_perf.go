@@ -44,15 +44,14 @@ func (m *Model) dashboardCharts() bool {
 	return ok && m.mode == modeDashboard && !m.allScope && m.current() != nil && !m.dashboard.capacity
 }
 
-func (m *Model) canReadDashboardPerf() bool {
-	st := m.current()
-	return m.dashboardCharts() && !m.quitting && !st.loggedOut && !st.credentialsRequired() && st.inv != nil && st.kind(vsphere.KindHost).loaded
+func (m *Model) canReadDashboardPerf(st *contextState) bool {
+	return st != nil && !m.quitting && !st.loggedOut && !st.credentialsRequired() && st.inv != nil && st.kind(vsphere.KindHost).loaded
 }
 
 func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 	p := &m.dashboard
-	st := m.current()
-	if !m.canReadDashboardPerf() {
+	st := m.performanceState()
+	if !m.canReadDashboardPerf(st) {
 		if p.cancel != nil {
 			p.cancel()
 		}
@@ -73,7 +72,7 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 		if p.cc != st.cc {
 			selected, expanded = vsphere.ComputeGroup{}, false
 		}
-		*p = dashboardPerf{selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
+		*p = dashboardPerf{capacity: p.capacity, selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
 	}
 	if p.cancel != nil || (!force && (p.armed || p.err != nil)) {
 		return nil
@@ -125,7 +124,8 @@ func (m *Model) armDashboardTick(wait time.Duration) tea.Cmd {
 
 func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	p := &m.dashboard
-	if msg.generation != p.generation || !m.canReadDashboardPerf() || p.cc != m.current().cc {
+	st := m.performanceState()
+	if msg.generation != p.generation || !m.canReadDashboardPerf(st) || p.cc != st.cc {
 		return nil
 	}
 	p.cancel = nil
@@ -133,6 +133,9 @@ func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	if msg.err == nil {
 		p.data, p.asOf = msg.data, msg.asOf
 		if p.groupIndex() < 0 {
+			if m.mode == modeDetail && m.detailFrom == modeDashboard {
+				m.mode = modeDashboard
+			}
 			p.expanded = false
 			p.moveGroup(1)
 		}
@@ -140,7 +143,7 @@ func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	return m.armDashboardTick(p.rng.every())
 }
 
-func (m *Model) dashboardPerformance(st *contextState) []string {
+func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster) []string {
 	p, t := &m.dashboard, m.theme
 	rng := perfRanges[p.index]
 	source := rng.source
@@ -148,6 +151,9 @@ func (m *Model) dashboardPerformance(st *contextState) []string {
 		source = strings.TrimPrefix(source, "live · ")
 	}
 	lines := []string{t.title.Render("[Performance]  Capacity") + "    " + t.accent.Render(rng.label) + " · " + t.dim.Render(source)}
+	if cluster != nil {
+		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
+	}
 	switch {
 	case st.loggedOut || st.credentialsRequired():
 		lines = append(lines, "  Connect to read performance history")
@@ -169,7 +175,22 @@ func (m *Model) dashboardPerformance(st *contextState) []string {
 			cpu, mem := p.data.CPU, p.data.Memory
 			scope := "vCenter · " + countWord(p.data.Hosts, "host", "hosts")
 			reserve := 0
-			if idx := p.groupIndex(); p.expanded && idx >= 0 {
+			if cluster != nil {
+				idx := -1
+				for i, g := range p.data.Groups {
+					if matchesGroup(cluster, g.ComputeGroup) {
+						idx = i
+						break
+					}
+				}
+				if idx < 0 {
+					lines = append(lines, "  No matching hosts in this performance window · r reload")
+					break
+				}
+				g := p.data.Groups[idx]
+				cpu, mem = g.CPU, g.Memory
+				scope = countWord(g.Hosts, "host", "hosts") + " · " + countWord(g.VMs, "VM", "VMs")
+			} else if idx := p.groupIndex(); p.expanded && idx >= 0 {
 				g := p.data.Groups[idx]
 				cpu, mem = g.CPU, g.Memory
 				lines[0] = joinEnds(t.title.Render("Trends · "+groupName(g)), rng.label+" · "+source, m.width)
@@ -215,7 +236,7 @@ func (m *Model) dashboardPerformance(st *contextState) []string {
 					lines = append(lines, "")
 				}
 			}
-			if !p.expanded {
+			if cluster == nil && !p.expanded {
 				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines))...)
 			}
 		}

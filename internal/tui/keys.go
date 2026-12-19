@@ -257,7 +257,7 @@ func defaultKeys() keyMap {
 		Fold:         key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "fold switch")),
 		NetView:      key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "networks: tree/list")),
 		SwitchPage:   key.NewBinding(key.WithKeys("0", "1"), key.WithHelp("0/1", "page")),
-		ClusterPage:  key.NewBinding(key.WithKeys("0", "1", "2"), key.WithHelp("0-2", "page")),
+		ClusterPage:  key.NewBinding(key.WithKeys("0", "1", "2", "3"), key.WithHelp("0-2", "page")),
 		FoldHost:     key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "fold")),
 		HostPage:     key.NewBinding(key.WithKeys("0", "1"), key.WithHelp("0/1", "page")),
 		VLANMap:      key.NewBinding(key.WithKeys("v"), key.WithHelp("v", "VLAN map")),
@@ -498,13 +498,19 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 			return []key.Binding{k.Up, k.Down, k.RunAction, k.CancelAction}
 		}
 		if r, ok := m.detailRow(); ok && r.cluster != nil {
-			switch m.clusterState(r).page {
-			case 1:
-				return []key.Binding{k.Up, k.Down, k.FoldHost, k.Open, k.ClusterPage, k.Back, k.Help, k.Quit}
-			case 2:
-				return []key.Binding{k.Up, k.Down, k.ClusterPage, k.Back, k.Help, k.Quit}
+			pages := k.ClusterPage
+			if m.clusterTrendsOffered() {
+				pages = described(pages, "0-3", "page")
 			}
-			return []key.Binding{k.Up, k.Down, k.Open, k.ClusterPage, k.Back, k.Help, k.Quit}
+			switch m.clusterState(r).page {
+			case clusterTrendsPage:
+				return []key.Binding{pages, described(k.NextTab, "←/→", "cluster"), k.PerfRange, k.Reload, k.Back, k.Help, k.Quit}
+			case 1:
+				return []key.Binding{k.Up, k.Down, k.FoldHost, k.Open, pages, k.Back, k.Help, k.Quit}
+			case 2:
+				return []key.Binding{k.Up, k.Down, pages, k.Back, k.Help, k.Quit}
+			}
+			return []key.Binding{k.Up, k.Down, k.Open, pages, k.Back, k.Help, k.Quit}
 		}
 		if r, ok := m.detailRow(); ok && r.host() && m.hostPagesOffered() {
 			if m.hostState(r).page == 1 {

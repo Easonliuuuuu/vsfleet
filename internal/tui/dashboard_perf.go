@@ -17,18 +17,20 @@ import (
 // Keep only the current performance window. Changing range or vCenter invalidates
 // both the in-flight read and its scheduled refresh.
 type dashboardPerf struct {
-	capacity   bool
-	selected   vsphere.ComputeGroup
-	expanded   bool
-	index      int
-	cc         *config.Context
-	rng        perfRange
-	generation uint64
-	cancel     context.CancelFunc
-	armed      bool
-	data       vsphere.HostHistory
-	asOf       time.Time
-	err        error
+	capacity         bool
+	selected         vsphere.ComputeGroup
+	expanded         bool
+	index            int
+	cc               *config.Context
+	rng              perfRange
+	generation       uint64
+	cancel           context.CancelFunc
+	armed            bool
+	vmRead, hostRead time.Time
+	unplaced         int
+	data             vsphere.HostHistory
+	asOf             time.Time
+	err              error
 }
 
 type dashboardPerfMsg struct {
@@ -89,7 +91,7 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 	hosts := make([]vsphere.HistoryHost, 0, len(st.inv.Hosts))
 	for i := range st.inv.Hosts {
 		h := &st.inv.Hosts[i]
-		hosts = append(hosts, vsphere.HistoryHost{Group: computeGroup(h), VMs: h.VMCount, ID: h.ID, MHz: h.TotalCPU(), MemoryMB: h.MemoryMB})
+		hosts = append(hosts, vsphere.HistoryHost{Group: computeGroup(h), ID: h.ID, MHz: h.TotalCPU(), MemoryMB: h.MemoryMB})
 	}
 	p.generation++
 	p.armed = false
@@ -132,6 +134,7 @@ func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	p.err = msg.err
 	if msg.err == nil {
 		p.data, p.asOf = msg.data, msg.asOf
+		p.vmRead, p.hostRead = time.Time{}, time.Time{}
 		if p.groupIndex() < 0 {
 			if m.mode == modeDetail && m.detailFrom == modeDashboard {
 				m.mode = modeDashboard
@@ -176,8 +179,13 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 			lines = append(lines, "  Reading host performance…")
 		}
 		if !p.asOf.IsZero() {
+			p.updateVMCounts(st)
 			cpu, mem := p.data.CPU, p.data.Memory
+			hosts := p.data.Hosts
 			scope := "vCenter · " + countWord(p.data.Hosts, "host", "hosts")
+			if p.unplaced > 0 {
+				scope += " · " + countWord(p.unplaced, "VM", "VMs") + " unplaced"
+			}
 			reserve := 0
 			if cluster != nil {
 				idx := -1
@@ -193,13 +201,15 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				}
 				g := p.data.Groups[idx]
 				cpu, mem = g.CPU, g.Memory
-				scope = countWord(g.Hosts, "host", "hosts") + " · " + countWord(g.VMs, "VM", "VMs")
+				hosts = g.Hosts
+				scope = groupScope(g)
 			} else if idx := p.groupIndex(); p.expanded && idx >= 0 {
 				g := p.data.Groups[idx]
 				cpu, mem = g.CPU, g.Memory
 				lines[0] = joinEnds(t.title.Render("Trends · "+groupName(g)), rng.label+" · "+source, m.width)
 				lines = append(lines, t.dim.Render("  "+g.Path))
-				scope = fmt.Sprintf("%d hosts · %d VMs", g.Hosts, g.VMs)
+				hosts = g.Hosts
+				scope = groupScope(g)
 				lines = append(lines, "  ←/→ change cluster · Esc comparison")
 			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
 				reserve = min(2+min(4, len(p.data.Groups)), max(3, m.bodyHeight()-len(insights)-len(lines)-9))
@@ -211,6 +221,10 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				name  string
 				usage vsphere.HostUsage
 			}{{"CPU", cpu}, {"Memory", mem}} {
+				if item.usage.CounterMissing {
+					lines = append(lines, item.name+" · counter unavailable on this vCenter")
+					continue
+				}
 				values := item.usage.Values
 				missing, last := 0, -1
 				for i, v := range values {
@@ -225,6 +239,16 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 					continue
 				}
 				title := item.name + "  last " + fmtPct(values[last])
+				if !item.usage.LatestAt.IsZero() {
+					layout := "15:04:05"
+					if rng.window > time.Hour {
+						layout = "Jan 02 15:04"
+					}
+					title += " · " + item.usage.LatestAt.Local().Format(layout)
+				}
+				if k := item.usage.LatestHosts; k > 0 && k < hosts {
+					title += fmt.Sprintf(" · %d/%d hosts", k, hosts)
+				}
 				stats := "insufficient samples"
 				if s, ok := statsOf(values); ok {
 					stats = "avg " + fmtPct(s.avg) + " · peak " + fmtPct(s.peak)
@@ -235,7 +259,7 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 					lines = append(lines, d.axis(len(values)))
 				}
 				if missing > 0 || item.usage.Partial > 0 {
-					lines = append(lines, t.warn.Render(fmt.Sprintf("  %d missing · %d partial intervals", missing, item.usage.Partial)))
+					lines = append(lines, t.warn.Render(fmt.Sprintf("  %d missing · %s", missing, countWord(item.usage.Partial, "partial interval", "partial intervals"))))
 				} else {
 					lines = append(lines, "")
 				}

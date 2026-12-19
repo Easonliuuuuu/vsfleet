@@ -92,3 +92,21 @@ func TestHostHistoryBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestHostHistoryLatestSampleAndMissingCounter(t *testing.T) {
+	f := newFakePerf()
+	delete(f.keys, "mem.usage.average")
+	f.data = func(id string, key int32, n int) []int64 {
+		if id == "large" {
+			return []int64{2000, -1}
+		}
+		return []int64{1000, 3000, 2500}
+	}
+	data, err := collectHostHistory(t.Context(), timedHostPerf{f}, []HistoryHost{{ID: "small", MHz: 1, MemoryMB: 1}, {ID: "large", MHz: 9, MemoryMB: 9}}, 15*time.Minute, 300, perfNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data.CPU.CounterMissing || !data.Memory.CounterMissing || data.CPU.LatestHosts != 1 || !data.CPU.LatestAt.Equal(perfNow) || data.CPU.Values[2] != 25 || !data.Groups[0].Memory.CounterMissing {
+		t.Fatalf("history: %+v", data)
+	}
+}

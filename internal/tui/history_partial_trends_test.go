@@ -158,3 +158,14 @@ func TestScopedTrendGapsAndRefresh(t *testing.T) {
 		t.Fatal("current response dropped")
 	}
 }
+
+func TestHistoryFillDateMeansZeroFreeSpace(t *testing.T) {
+	service := &assessment.Service{Store: twoContextStore(t)}
+	result := readHistoryTrends(t.Context(), service, []string{"prod"})
+	if result.err != nil || len(result.churn.Points) != 2 {
+		t.Fatalf("missing history: %v", result.err)
+	}
+	if got := result.capacityReport.Thresholds; got != (assessment.CapacityThresholds{}) {
+		t.Fatalf("fill date targets a nonzero free-space reserve: %+v", got)
+	}
+}

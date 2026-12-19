@@ -24,12 +24,13 @@ func TestCapacityHistoryWindow(t *testing.T) {
 		name, site               string
 		since, until, n, skipped int
 		confidence               ProjectionConfidence
+		earlier                  int // day of the newest earlier capture, or -1
 	}{
-		{"peer failed", "prod", 4, 10, 4, 0, ProjectionLow},
-		{"local gap", "prod", 0, 10, 5, 1, ProjectionLow},
-		{"one capture", "prod", 10, 10, 1, 0, ProjectionUnknown},
-		{"before window", "prod", 11, 14, 0, 0, ""},
-		{"failed site", "edge", 0, 10, 0, 6, ""},
+		{"peer failed", "prod", 4, 10, 4, 0, ProjectionLow, -1},
+		{"local gap", "prod", 0, 10, 5, 1, ProjectionLow, -1},
+		{"one capture", "prod", 10, 10, 1, 0, ProjectionUnknown, -1},
+		{"before window", "prod", 11, 14, 0, 0, "", 10},
+		{"failed site", "edge", 0, 10, 0, 6, "", -1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, err := service.CapacityHistory(t.Context(), tc.site, start.Add(time.Duration(tc.since)*day), start.Add(time.Duration(tc.until)*day))
@@ -38,6 +39,9 @@ func TestCapacityHistoryWindow(t *testing.T) {
 			}
 			if len(h.Samples) != tc.n || h.Skipped != tc.skipped {
 				t.Fatalf("samples %+v skipped %d", h.Samples, h.Skipped)
+			}
+			if want := start.Add(time.Duration(tc.earlier) * day); tc.earlier < 0 && !h.Earlier.IsZero() || tc.earlier >= 0 && !h.Earlier.Equal(want) {
+				t.Fatalf("earlier capture %v, want day %d", h.Earlier, tc.earlier)
 			}
 			if tc.n == 0 {
 				if len(h.Datastores) != 0 {

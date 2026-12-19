@@ -103,3 +103,32 @@ func TestDashboardCoverageAndLayout(t *testing.T) {
 		}
 	}
 }
+
+// Each page's keys sit under that page's heading, not general ones.
+func TestDashboardHelpGroupsKeysByPage(t *testing.T) {
+	b := &dashboardBackend{fakeBackend: twoHealthy()}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
+	m.backend = b
+	m.width, m.height = 80, 24
+	press(t, m, "0", "?")
+	view := ansi.Strip(m.View())
+	section := func(title string) string {
+		_, after, ok := strings.Cut(view, title)
+		if !ok {
+			t.Fatalf("no %s section:\n%s", title, view)
+		}
+		return after
+	}
+	for _, tt := range []struct{ title, want string }{
+		{"Capacity", "resource audit"},
+		{"Performance", "cluster trends"},
+		{"Navigation", "contexts"},
+	} {
+		if !strings.Contains(section(tt.title), tt.want) {
+			t.Errorf("%s section lacks %q:\n%s", tt.title, tt.want, view)
+		}
+	}
+	if n := len(strings.Split(view, "\n")); n != m.height {
+		t.Fatalf("help is %d lines at height %d:\n%s", n, m.height, view)
+	}
+}

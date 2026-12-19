@@ -41,12 +41,24 @@ func groupName(g vsphere.GroupHistory) string {
 	return g.Name
 }
 
-// The percentage is the newest bucket. Never substitute an older sample
-// for a missing one when comparing rows side by side.
-func (m *Model) groupMetric(u vsphere.HostUsage, w int) string {
+// latestReading is the newest bucket with any reading, or -1. vCenter
+// publishes samples late, so the final bucket of a window is often empty.
+func latestReading(values []float64) int {
+	for i := len(values) - 1; i >= 0; i-- {
+		if !math.IsNaN(values[i]) {
+			return i
+		}
+	}
+	return -1
+}
+
+// The percentage is bucket at, the one the vCenter chart's last reading
+// comes from, so every row compares the same interval. Never substitute an
+// older sample for a missing one when comparing rows side by side.
+func (m *Model) groupMetric(u vsphere.HostUsage, at, w int) string {
 	last := "—"
-	if n := len(u.Values); n > 0 && !math.IsNaN(u.Values[n-1]) {
-		last = fmtPct(u.Values[n-1])
+	if at >= 0 && at < len(u.Values) && !math.IsNaN(u.Values[at]) {
+		last = fmtPct(u.Values[at])
 	}
 	marker := " "
 	if u.Partial > 0 {
@@ -65,6 +77,11 @@ func (m *Model) dashboardGroups(height int) []string {
 		return nil
 	}
 	cursor := m.dashboard.groupIndex()
+	cpuAt, memAt := latestReading(m.dashboard.data.CPU.Values), latestReading(m.dashboard.data.Memory.Values)
+	partial := false
+	for _, g := range groups {
+		partial = partial || g.CPU.Partial > 0 || g.Memory.Partial > 0
+	}
 	spark := clamp((m.width-50)/2, 0, 20)
 	nameWidth := max(6, m.width-32-2*spark)
 	format := func(name, hosts, vms, cpu, mem string) string {
@@ -74,17 +91,72 @@ func (m *Model) dashboardGroups(height int) []string {
 	lines := []string{m.theme.header.Render("  " + header)}
 	if height >= 3 {
 		hint := fmt.Sprintf("  ↑↓ %d/%d · Enter trends", cursor+1, len(groups))
-		lines = append([]string{joinEnds(hint, m.theme.dim.Render("* partial coverage"), m.width)}, lines...)
+		legend := ""
+		if partial {
+			legend = m.theme.dim.Render("* partial coverage")
+		}
+		lines = append([]string{joinEnds(hint, legend, m.width)}, lines...)
 	}
 	rows := height - len(lines)
 	start := max(0, cursor-rows+1)
 	for i := start; i < min(len(groups), start+rows); i++ {
 		g := groups[i]
-		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), fmt.Sprint(g.VMs), m.groupMetric(g.CPU, spark), m.groupMetric(g.Memory, spark))
+		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), groupVMCount(g), m.groupMetric(g.CPU, cpuAt, spark), m.groupMetric(g.Memory, memAt, spark))
 		if i == cursor {
 			line = m.theme.focused.Render(line)
 		}
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// The HostSystem.vm list includes templates. Count actual VMs by their
+// runtime host reference so duplicate host names cannot mix clusters.
+// VM inventory can arrive after the performance query, or refresh separately.
+func (p *dashboardPerf) updateVMCounts(st *contextState) {
+	vm, hosts := st.kind(vsphere.KindVM), st.kind(vsphere.KindHost)
+	if !p.vmRead.IsZero() && p.vmRead.Equal(vm.loadedAt) && p.hostRead.Equal(hosts.loadedAt) {
+		return
+	}
+	p.unplaced = 0
+	byHost := map[string]vsphere.ComputeGroup{}
+	counts := map[vsphere.ComputeGroup]int{}
+	for i := range st.inv.Hosts {
+		h := &st.inv.Hosts[i]
+		if h.ID != "" {
+			byHost[h.ID] = computeGroup(h)
+		}
+	}
+	if vm.loaded {
+		for i := range st.inv.VMs {
+			v := &st.inv.VMs[i]
+			if v.IsTemplate {
+				continue
+			}
+			if group, ok := byHost[v.RuntimeHostID]; ok {
+				counts[group]++
+			} else {
+				p.unplaced++
+			}
+		}
+	}
+	for i := range p.data.Groups {
+		g := &p.data.Groups[i]
+		g.VMs = -1
+		if vm.loaded {
+			g.VMs = counts[g.ComputeGroup]
+		}
+	}
+	p.vmRead, p.hostRead = vm.loadedAt, hosts.loadedAt
+}
+
+func groupVMCount(g vsphere.GroupHistory) string {
+	if g.VMs < 0 {
+		return "—"
+	}
+	return fmt.Sprint(g.VMs)
+}
+
+func groupScope(g vsphere.GroupHistory) string {
+	return countWord(g.Hosts, "host", "hosts") + " · " + groupVMCount(g) + " " + plural("VM", g.VMs)
 }

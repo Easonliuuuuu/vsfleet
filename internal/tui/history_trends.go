@@ -90,7 +90,10 @@ func (m *Model) viewHistoryTrends() []string {
 func trendWindowLabel(points []assessment.ChurnPoint) string {
 	first, last := points[0].Run.StartedAt.Local(), points[len(points)-1].Run.StartedAt.Local()
 	if len(points) == 1 {
-		return "1 complete run · " + first.Format("2 Jan 2006")
+		return "1 complete run · " + first.Format("2 Jan 2006 15:04")
+	}
+	if last.Sub(first) < 24*time.Hour {
+		return fmt.Sprintf("%d complete runs · %s → %s", len(points), first.Format("2 Jan 15:04"), last.Format("2 Jan 2006 15:04"))
 	}
 	return fmt.Sprintf("%d complete runs · %s → %s (%s)", len(points), first.Format("2 Jan"), last.Format("2 Jan"), trendSpan(last.Sub(first)))
 }
@@ -114,11 +117,16 @@ func (m *Model) trendAttentionLines() []string {
 	t := m.theme
 	type item struct{ lead, detail string }
 	var items []item
+	forecasts, stores := 0, 0
 	if r := m.historyCapacityReport; r != nil {
+		stores = len(r.Datastores)
 		var soon []assessment.DatastoreCapacity
 		for _, ds := range r.Datastores {
-			if days := projectedDays(ds); days != nil && *days <= trendAttentionDays {
-				soon = append(soon, ds)
+			if days := projectedDays(ds); days != nil {
+				forecasts++
+				if *days <= trendAttentionDays {
+					soon = append(soon, ds)
+				}
 			}
 		}
 		sort.SliceStable(soon, func(i, j int) bool { return *projectedDays(soon[i]) < *projectedDays(soon[j]) })
@@ -149,6 +157,16 @@ func (m *Model) trendAttentionLines() []string {
 		}
 		if len(m.historySnapshots.Points) < 2 {
 			return append(out, t.dim.Render("  At least two usable captures are needed."), "")
+		}
+		if stores == 0 {
+			return append(out, t.dim.Render("  No datastore forecasts available."), "")
+		}
+		if forecasts < stores {
+			note := fmt.Sprintf("  Fill dates available for %d/%d datastores.", forecasts, stores)
+			if len(m.historySnapshots.Points) < 3 {
+				note = "  Fill forecasts need 3+ readings over at least a day."
+			}
+			return append(out, t.dim.Render(note), "")
 		}
 		msg := fmt.Sprintf("No datastore fills within %d days, and stale snapshots are not rising.", trendAttentionDays)
 		for i, line := range wrap(msg, m.width-6) {
@@ -299,9 +317,9 @@ func (m *Model) trendCapacitySection() *trendSection {
 	if len(compute) == 0 {
 		compute = estate["cluster"]
 	}
-	s := &trendSection{title: "CAPACITY NOW", heads: [3]string{"USED", "USED / TOTAL", ""}}
+	s := &trendSection{title: "LAST CAPTURE", heads: [3]string{"USED", "USED / TOTAL", ""}}
 	if m.trendCoverage.LatestSkipped {
-		s.title = "LAST KNOWN CAPACITY"
+		s.title = "LAST USABLE"
 	}
 	add := func(label string, pct *float64, amount, change string) {
 		r := trendRow{label: label, chart: m.trendBar(pct, &t.accent), cells: [3]string{percentCell(pct), amount, change}}

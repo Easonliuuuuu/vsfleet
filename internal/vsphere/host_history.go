@@ -43,6 +43,10 @@ type HostHistory struct {
 type HostUsage struct {
 	Values  []float64
 	Partial int
+	// LatestAt is the newest sample in the last populated interval.
+	LatestAt       time.Time
+	LatestHosts    int
+	CounterMissing bool
 }
 
 // HostPerfHistory reads only the two aggregate HostSystem counters.
@@ -53,6 +57,7 @@ func (c *Client) HostPerfHistory(ctx context.Context, hosts []HistoryHost, windo
 type hostBucket struct {
 	weighted, capacity float64
 	count              int
+	latest             time.Time
 }
 
 type groupBuckets struct {
@@ -65,17 +70,21 @@ func mergeBuckets(total, group []hostBucket) {
 		total[i].capacity += b.capacity
 		total[i].weighted += b.weighted
 		total[i].count += b.count
+		if b.latest.After(total[i].latest) {
+			total[i].latest = b.latest
+		}
 	}
 }
 
-func hostUsage(buckets []hostBucket, hosts int) HostUsage {
-	out := HostUsage{Values: make([]float64, len(buckets))}
+func hostUsage(buckets []hostBucket, hosts int, available bool) HostUsage {
+	out := HostUsage{CounterMissing: !available, Values: make([]float64, len(buckets))}
 	for i, b := range buckets {
 		if b.count == 0 {
 			out.Values[i] = math.NaN()
 			continue
 		}
 		out.Values[i] = b.weighted / b.capacity
+		out.LatestAt, out.LatestHosts = b.latest, b.count
 		if b.count < hosts {
 			out.Partial++
 		}
@@ -177,14 +186,16 @@ func collectHostHistory(ctx context.Context, api perfAPI, hosts []HistoryHost, w
 		return order[i].Name < order[j].Name
 	})
 	cpu, mem := make([]hostBucket, n), make([]hostBucket, n)
+	_, cpuOK := keys[perf.CPUUsage]
+	_, memOK := keys[perf.MemUsage]
 	out := HostHistory{Hosts: len(seen)}
 	for _, key := range order {
 		g := groups[key]
 		mergeBuckets(cpu, g.cpu)
 		mergeBuckets(mem, g.mem)
-		out.Groups = append(out.Groups, GroupHistory{ComputeGroup: key, Hosts: g.hosts, VMs: g.vms, CPU: hostUsage(g.cpu, g.hosts), Memory: hostUsage(g.mem, g.hosts)})
+		out.Groups = append(out.Groups, GroupHistory{ComputeGroup: key, Hosts: g.hosts, VMs: g.vms, CPU: hostUsage(g.cpu, g.hosts, cpuOK), Memory: hostUsage(g.mem, g.hosts, memOK)})
 	}
-	out.CPU, out.Memory = hostUsage(cpu, out.Hosts), hostUsage(mem, out.Hosts)
+	out.CPU, out.Memory = hostUsage(cpu, out.Hosts, cpuOK), hostUsage(mem, out.Hosts, memOK)
 	return out, nil
 }
 
@@ -209,5 +220,8 @@ func addHostSamples(buckets []hostBucket, info []types.PerfSampleInfo, values []
 		b.weighted += float64(values[i]) / 100 * float64(capacity)
 		b.capacity += float64(capacity)
 		b.count++
+		if info[i].Timestamp.After(b.latest) {
+			b.latest = info[i].Timestamp
+		}
 	}
 }

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -109,5 +110,32 @@ func TestDashboardInsightsIgnoreLateResult(t *testing.T) {
 	m.Update(old)
 	if m.insights.name != "customer-a" || !strings.Contains(m.insights.summary.changes, "1 VM ·") {
 		t.Fatal(m.insights)
+	}
+}
+
+// Old evidence must not pass for current: the age survives narrowing,
+// after the date and before the capture ID.
+func TestDashboardInsightsShowCaptureAge(t *testing.T) {
+	b := &dashboardBackend{fakeBackend: twoHealthy()}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
+	press(t, m, "0")
+	at := dashNow.AddDate(0, 0, -42)
+	m.insights.summary = dashboardSummary{
+		findings: "0 critical · 17 warnings · 0 info", healthSource: "#24 · " + at.Local().Format("02 Jan 2006"), healthAt: at,
+	}
+	for _, tt := range []struct {
+		width int
+		want  string
+	}{
+		{120, "#24 · " + at.Local().Format("02 Jan 2006") + " · 42 days ago"},
+		{64, "#24 · 42 days ago"},
+	} {
+		t.Run(fmt.Sprint(tt.width), func(t *testing.T) {
+			m.width, m.height = tt.width, 24
+			if view := ansi.Strip(m.View()); !strings.Contains(view, tt.want) {
+				t.Fatalf("missing %q:\n%s", tt.want, view)
+			}
+		})
 	}
 }

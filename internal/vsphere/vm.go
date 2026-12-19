@@ -223,6 +223,7 @@ func newVM(c *Client, idx *index, m *mo.VirtualMachine) VM {
 		PowerState:      string(m.Runtime.PowerState),
 		ConnectionState: string(m.Runtime.ConnectionState),
 		Host:            idx.name(m.Runtime.Host),
+		RuntimeHostID:   refValue(m.Runtime.Host),
 		Cluster:         idx.clusterOf(m.Runtime.Host),
 		Folder:          idx.folderPath(parent, loc.Datacenter),
 		Datastores:      idx.names(m.Datastore),

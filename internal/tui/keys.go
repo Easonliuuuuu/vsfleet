@@ -599,7 +599,10 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 			if m.capacityHistory.auditing {
 				return []key.Binding{described(k.Back, "esc", "capacity"), k.PerfRange, described(k.Down, "↑↓", "scroll"), k.Reload, k.Help, k.Quit}
 			}
-			hints = append([]key.Binding{action, k.PerfRange, described(k.Down, "↑↓", "scroll")}, hints...)
+			hints = append([]key.Binding{k.PerfRange, described(k.Down, "↑↓", "scroll")}, hints...)
+			if len(m.capacityHistory.data.Samples) > 0 {
+				hints = append([]key.Binding{action}, hints...)
+			}
 		}
 		if m.allScope {
 			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}

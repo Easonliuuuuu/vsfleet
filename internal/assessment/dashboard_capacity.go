@@ -15,13 +15,22 @@ import (
 // CapacityHistory is a single vCenter's observations, oldest first. Skipped
 // counts local coverage gaps, never observations of zero usage.
 type CapacityHistory struct {
-	Samples    []CapacitySample
-	Datastores []DatastoreCapacity
-	Skipped    int
+	Samples                   []CapacitySample
+	Datastores                []DatastoreCapacity
+	Skipped                   int
+	MatchedStores, SeenStores int
+	StoreGrowth               []StoreGrowth
+}
+
+type StoreGrowth struct {
+	Name  string
+	Bytes int64
 }
 
 type CapacitySample struct {
 	At                    time.Time
+	contextID             int64
+	StorageBytes          int64
 	VMs, Snapshots, Stale int
 }
 
@@ -30,7 +39,7 @@ type CapacitySample struct {
 // peer does not invalidate a successful local collection.
 func (s *Service) CapacityHistory(ctx context.Context, name string, since, until time.Time) (CapacityHistory, error) {
 	const query = `WITH samples AS (
- SELECT r.id, r.started_at, c.vcenter_id, c.vm_status, vc.status AS vm_collection, sc.status AS snapshots,
+ SELECT r.id, c.id AS context_id, r.started_at, c.vcenter_id, c.vm_status, vc.status AS vm_collection, sc.status AS snapshots,
  dc.status AS datastores, dc.id AS collection,
  count(DISTINCT v.id) AS vms, count(sn.id) AS total,
  count(CASE WHEN sn.create_time <= c.finished_at - ? THEN 1 END) AS stale
@@ -43,7 +52,7 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
  WHERE c.name=? COLLATE NOCASE AND r.started_at BETWEEN ? AND ? AND r.status IN (?,?,?)
  GROUP BY c.id
  )
- SELECT s.id,s.started_at,s.vcenter_id,s.vm_status,coalesce(s.vm_collection,s.vm_status),coalesce(s.snapshots,''),coalesce(s.datastores,''),
+ SELECT s.id,s.context_id,s.started_at,s.vcenter_id,s.vm_status,coalesce(s.vm_collection,s.vm_status),coalesce(s.snapshots,''),coalesce(s.datastores,''),
  s.vms,s.total,s.stale,ro.payload
  FROM samples s LEFT JOIN resource_observations ro ON ro.collection_id=s.collection
  ORDER BY s.started_at DESC,s.id DESC,ro.moref`
@@ -64,12 +73,13 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		capacity, free int64
 	}
 	series := map[string][]reading{}
+	seen := map[string]bool{}
 	for rows.Next() {
 		var id, at int64
 		var site, vm, collection, snap, ds string
 		var p CapacitySample
 		var payload []byte
-		if err := rows.Scan(&id, &at, &site, &vm, &collection, &snap, &ds, &p.VMs, &p.Snapshots, &p.Stale, &payload); err != nil {
+		if err := rows.Scan(&id, &p.contextID, &at, &site, &vm, &collection, &snap, &ds, &p.VMs, &p.Snapshots, &p.Stale, &payload); err != nil {
 			return CapacityHistory{}, fmt.Errorf("read capacity sample: %w", err)
 		}
 		p.At = time.UnixMilli(at).UTC()
@@ -99,7 +109,11 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		if err := json.Unmarshal(payload, &d); err != nil {
 			return CapacityHistory{}, fmt.Errorf("decode captured datastore: %w", err)
 		}
+		seen[d.ID] = true
 		if !d.Accessible || d.ID == "" || d.CapacityBytes <= 0 || d.FreeBytes == nil || *d.FreeBytes < 0 || *d.FreeBytes > d.CapacityBytes {
+			continue
+		}
+		if entries := series[d.ID]; len(entries) > 0 && entries[len(entries)-1].id == id {
 			continue
 		}
 		series[d.ID] = append(series[d.ID], reading{id, p.At, d.Name, d.CapacityBytes, *d.FreeBytes})
@@ -111,6 +125,7 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		return out, nil
 	}
 	slices.Reverse(out.Samples)
+	out.SeenStores = len(seen)
 	for id, readings := range series {
 		if readings[0].id != latest {
 			continue
@@ -119,6 +134,16 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 			return CapacityHistory{}, err
 		}
 		slices.Reverse(readings)
+		if len(readings) == len(out.Samples) {
+			out.MatchedStores++
+			first, last := readings[0], readings[len(readings)-1]
+			if delta := (last.capacity - last.free) - (first.capacity - first.free); delta > 0 {
+				out.StoreGrowth = append(out.StoreGrowth, StoreGrowth{last.name, delta})
+			}
+			for i, r := range readings {
+				out.Samples[i].StorageBytes += r.capacity - r.free
+			}
+		}
 		points := make([]capacityPoint, len(readings))
 		for i, r := range readings {
 			points[i].run.StartedAt = r.at
@@ -139,6 +164,13 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		}
 		out.Datastores = append(out.Datastores, d)
 	}
+	sort.Slice(out.StoreGrowth, func(i, j int) bool {
+		a, b := out.StoreGrowth[i], out.StoreGrowth[j]
+		if a.Bytes != b.Bytes {
+			return a.Bytes > b.Bytes
+		}
+		return a.Name < b.Name
+	})
 	sort.Slice(out.Datastores, func(i, j int) bool {
 		a, b := out.Datastores[i], out.Datastores[j]
 		x, y := a.Projection.CrossesAt, b.Projection.CrossesAt

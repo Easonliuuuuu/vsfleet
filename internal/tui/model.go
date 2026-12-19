@@ -1642,6 +1642,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		h := &m.capacityHistory
 		if h.generation == msg.generation && m.showsCapacityHistory() {
 			h.data, h.err, h.cancel = msg.data, msg.err, nil
+			h.audit = msg.audit
+			if !h.auditing {
+				h.offset, h.returnOffset = h.returnOffset, 0
+			}
 		}
 		return m, nil
 	case dashboardPerfMsg:

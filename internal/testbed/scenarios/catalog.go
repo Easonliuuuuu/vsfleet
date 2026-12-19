@@ -625,6 +625,41 @@ func walkPerformance(m *tui.Model) error {
 			}
 		}
 	}
+	if err := press(m, "enter"); err != nil {
+		return err
+	}
+	for _, size := range walkSizes {
+		if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+			return err
+		}
+		view := ansi.Strip(m.View())
+		if err := boundedFrame(view, size[0], size[1]); err != nil {
+			return err
+		}
+		for _, want := range []string{"Resource audit", "vCPU / core", "3.31×", "1.24×", "Configured RAM", "Storage used", "CLUSTER CHANGE", "35/36", "891 → 1000"} {
+			if !strings.Contains(view, want) {
+				return fmt.Errorf("missing audit %s: %s", want, view)
+			}
+		}
+		for range 15 {
+			if err := press(m, "j"); err != nil {
+				return err
+			}
+		}
+		growth := ansi.Strip(m.View())
+		if !strings.Contains(growth, "DATASTORE GROWTH") || !strings.Contains(growth, "san-tier1-03") {
+			return fmt.Errorf("missing storage contributors: %s", growth)
+		}
+		if err := press(m, "g"); err != nil {
+			return err
+		}
+	}
+	if err := press(m, "esc"); err != nil {
+		return err
+	}
+	if !strings.Contains(m.View(), "[Capacity]") {
+		return fmt.Errorf("audit did not return to capacity")
+	}
 	if err := press(m, "H"); err != nil {
 		return err
 	}

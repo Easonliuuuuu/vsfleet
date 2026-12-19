@@ -104,7 +104,25 @@ Use `<` and `>` to switch between 7 days, 30 days (default), 90 days and
 one year. This range is independent of Performance. Scroll with ↑/↓ or
 Page Up/Page Down. The dates show the first and last usable captures.
 
-Each sparkline follows capture order. VM counts include templates here.
+Press `Enter` on Capacity to open **Resource audit** for the same vCenter
+and range. Use `<` and `>` to change the range, scroll to see contributors,
+and press `Esc` to return to Capacity. The audit uses stored captures.
+Check the capture dates before comparing it with current inventory.
+
+- **Allocated / physical** compares the latest captured VM configuration
+  with installed host capacity. A ratio of 2.00× means two allocated vCPUs
+  per physical core or twice as much configured memory as physical RAM.
+  Check Performance for measured use.
+- **Capture history** charts VM count, allocated vCPUs, configured memory
+  and consumed storage. The storage coverage count shows how many
+  datastores had usable readings throughout the window.
+- **Cluster change** compares the first and last captures, with the largest
+  vCPU increases first. Moving a VM changes both clusters' totals.
+  **Datastore growth** ranks increases in used space over that interval.
+
+See [audit coverage](assessments.md#resource-audit) for counting rules.
+
+On the Capacity overview, each sparkline follows capture order. VM counts include templates here.
 Snapshots are stale at 30 days of age **at capture time**. A triangle
 flags rising stale counts and datastores already full or projected to
 fill within 30 days of the last capture. Datastores with the earliest

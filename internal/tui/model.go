@@ -654,6 +654,7 @@ type Model struct {
 	ctxCursor                 int
 	contextsFrom, historyFrom mode
 	dashboard                 dashboardPerf
+	insights                  dashboardInsights
 	capacityHistory           capacityHistoryState
 	// returnTo is the screen the form or the delete confirmation was opened
 	// from, so cancelling lands back where you were rather than on the table.
@@ -1630,6 +1631,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dsListingMsg:
 		return m, m.applyDSListing(msg)
 
+	case dashboardSummary:
+		if msg.generation == m.insights.generation {
+			m.insights.summary, m.insights.cancel = msg, nil
+		}
+		return m, nil
 	case capacityHistoryMsg:
 		h := &m.capacityHistory
 		if h.generation == msg.generation && m.showsCapacityHistory() {
@@ -1811,7 +1817,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setMessage(fmt.Sprintf("assessment %d saved (%s)", msg.run.ID, msg.run.Status), msg.run.Status == assessment.RunPartial)
-		return m, tea.Batch(m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
+		return m, tea.Batch(m.ensureDashboardInsights(true), m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
 	case historyTimelineMsg:
 		return m, m.applyHistoryTimeline(msg)
 	case vmEventsMsg:
@@ -1859,7 +1865,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
-		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false))
+		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false), m.ensureDashboardInsights(false))
 	}
 	return m, nil
 }

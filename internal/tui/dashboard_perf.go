@@ -154,6 +154,10 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 	if cluster != nil {
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}
+	var insights []string
+	if cluster == nil && !p.expanded {
+		insights = m.dashboardInsightLines()
+	}
 	switch {
 	case st.loggedOut || st.credentialsRequired():
 		lines = append(lines, "  Connect to read performance history")
@@ -198,11 +202,11 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				scope = fmt.Sprintf("%d hosts · %d VMs", g.Hosts, g.VMs)
 				lines = append(lines, "  ←/→ change cluster · Esc comparison")
 			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
-				reserve = 2 + min(4, len(p.data.Groups))
+				reserve = min(2+min(4, len(p.data.Groups)), max(3, m.bodyHeight()-len(insights)-len(lines)-9))
 			}
 			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}
-			height := clamp((m.bodyHeight()-len(lines)-6-reserve)/2, 0, chartRows)
+			height := clamp((m.bodyHeight()-len(lines)-6-reserve-len(insights))/2, 0, chartRows)
 			for _, item := range []struct {
 				name  string
 				usage vsphere.HostUsage
@@ -237,10 +241,11 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				}
 			}
 			if cluster == nil && !p.expanded {
-				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines))...)
+				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines)-len(insights))...)
 			}
 		}
 	}
+	lines = append(lines, insights...)
 	for i, line := range lines {
 		lines[i] = truncate(line, m.width)
 	}

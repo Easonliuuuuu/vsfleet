@@ -65,6 +65,8 @@ type keyMap struct {
 	Doctor      key.Binding
 	Dashboard   key.Binding
 	History     key.Binding
+	Findings    key.Binding
+	Changes     key.Binding
 	Capture     key.Binding
 	Base        key.Binding
 	Target      key.Binding
@@ -225,6 +227,8 @@ func defaultKeys() keyMap {
 		VAppSort:       key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "sort")),
 		Doctor:         key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "diagnose")),
 		Dashboard:      key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "dashboard")),
+		Findings:       key.NewBinding(key.WithKeys("F"), key.WithHelp("F", "findings")),
+		Changes:        key.NewBinding(key.WithKeys("D"), key.WithHelp("D", "changes")),
 		History:        key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "history")),
 		Capture:        key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "capture")),
 		Base:           key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "baseline")),

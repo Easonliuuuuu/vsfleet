@@ -84,10 +84,13 @@ func (m *Model) loadDefaultHistoryDiff() {
 // than on the newest runs overall. ok is false when fewer than two qualify;
 // covering is how many did.
 func (m *Model) scopedDefaultSpan() (base, target int64, count int, ok bool) {
-	scope := m.historyScope()
+	return defaultSpan(m.runs, m.historyCoverage, m.historyScope())
+}
+
+func defaultSpan(runs []assessment.Run, coverage map[int64]map[string]string, scope []string) (base, target int64, count int, ok bool) {
 	var covering []assessment.Run
-	for _, r := range m.runs {
-		reached := m.historyCoverage[r.ID]
+	for _, r := range runs {
+		reached := coverage[r.ID]
 		all := len(reached) > 0
 		for _, name := range scope {
 			if reached[name] != "success" {

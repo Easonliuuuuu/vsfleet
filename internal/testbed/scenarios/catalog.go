@@ -584,7 +584,7 @@ func walkPerformance(m *tui.Model) error {
 			if ansi.Strip(m.View()) != view {
 				return fmt.Errorf("cluster return changed comparison")
 			}
-			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg"} {
+			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg", "F Findings", "D Changes", "#4 → #5"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}

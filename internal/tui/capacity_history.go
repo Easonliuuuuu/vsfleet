@@ -18,15 +18,18 @@ var capacityWindows = []struct {
 }{{"7d", 0, 7}, {"30d", 0, 30}, {"90d", 0, 90}, {"1y", 1, 0}}
 
 type capacityHistoryState struct {
-	index, offset int
-	name          string
-	generation    uint64
-	cancel        context.CancelFunc
-	data          assessment.CapacityHistory
-	err           error
+	index, offset, returnOffset int
+	auditing                    bool
+	audit                       assessment.ResourceAudit
+	name                        string
+	generation                  uint64
+	cancel                      context.CancelFunc
+	data                        assessment.CapacityHistory
+	err                         error
 }
 
 type capacityHistoryMsg struct {
+	audit      assessment.ResourceAudit
 	generation uint64
 	data       assessment.CapacityHistory
 	err        error
@@ -50,7 +53,11 @@ func (m *Model) ensureCapacityHistory(force bool) tea.Cmd {
 	if h.cancel != nil {
 		h.cancel()
 	}
-	*h = capacityHistoryState{index: h.index, generation: h.generation + 1, name: name}
+	if name != h.name {
+		h.returnOffset = 0
+	}
+	audit := h.auditing && h.name == name && name != ""
+	*h = capacityHistoryState{auditing: audit, returnOffset: h.returnOffset, index: h.index, generation: h.generation + 1, name: name}
 	if name == "" {
 		return nil
 	}
@@ -62,14 +69,29 @@ func (m *Model) ensureCapacityHistory(force bool) tea.Cmd {
 	gen, service := h.generation, m.assessment
 	return func() tea.Msg {
 		defer cancel()
+		if audit {
+			a, err := service.ResourceAudit(ctx, name, since, now)
+			return capacityHistoryMsg{generation: gen, audit: a, data: a.History, err: err}
+		}
 		data, err := service.CapacityHistory(ctx, name, since, now)
-		return capacityHistoryMsg{gen, data, err}
+		return capacityHistoryMsg{generation: gen, data: data, err: err}
 	}
 }
 
 func (m *Model) capacityHistoryKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	h, k := &m.capacityHistory, m.keys
 	switch {
+	case !h.auditing && key.Matches(msg, k.Open):
+		h.auditing, h.returnOffset = true, h.offset
+		return m.ensureCapacityHistory(true), true
+	case h.auditing && key.Matches(msg, k.Back):
+		h.auditing = false
+		if h.cancel != nil || h.err != nil {
+			return m.ensureCapacityHistory(true), true
+		}
+		h.offset, h.returnOffset = h.returnOffset, 0
+		h.audit = assessment.ResourceAudit{}
+		return nil, true
 	case key.Matches(msg, k.ShorterRange, k.LongerRange):
 		delta := 1
 		if key.Matches(msg, k.ShorterRange) {
@@ -108,6 +130,9 @@ func (m *Model) capacityPage(lines []string) []string {
 			windows[i] = w.label
 		}
 		windows[h.index] = "[" + windows[h.index] + "]"
+		if h.auditing {
+			lines = []string{m.theme.title.Render("Capacity / Resource audit") + "  " + m.theme.dim.Render(h.name)}
+		}
 		lines[0] = joinEnds(lines[0], m.theme.accent.Render(strings.Join(windows, " ")), m.width)
 		lines = append(lines, m.capturedGrowth()...)
 	}
@@ -148,6 +173,9 @@ func (m *Model) capturedGrowth() []string {
 	lines := []string{t.header.Render(header)}
 	if header == title {
 		lines = append(lines, t.dim.Render("  "+span))
+	}
+	if h.auditing {
+		return append(lines, m.auditLines(h.audit)...)
 	}
 	var due int
 	for _, d := range h.data.Datastores {

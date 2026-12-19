@@ -76,3 +76,30 @@ func TestCapacityHistoryCoverage(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditNavigationAndMissingData(t *testing.T) {
+	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	press(t, m, "0", "enter")
+	view := func() string { return ansi.Strip(m.View()) }
+	if !strings.Contains(view(), "no usable captures") {
+		t.Fatal(view())
+	}
+	press(t, m, ">", ">")
+	if v := view(); !strings.Contains(v, "Resource audit") || !strings.Contains(v, "Physical host data incomplete") || strings.Contains(v, "×") {
+		t.Fatal(v)
+	}
+	press(t, m, "esc")
+	if v := view(); strings.Contains(v, "Resource audit") || !strings.Contains(v, "[1y]") {
+		t.Fatal(v)
+	}
+	press(t, m, "enter", "a")
+	if m.capacityHistory.auditing || len(m.capacityHistory.audit.Allocations) > 0 {
+		t.Fatal("scope retained audit")
+	}
+	if got := auditRatio(8, 4, false, auditMemory); got != "8M / 4M   2.00×" {
+		t.Fatal(got)
+	}
+	if got := auditRatio(8, 4, true, auditMemory); got != "—" {
+		t.Fatal(got)
+	}
+}

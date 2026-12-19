@@ -127,6 +127,24 @@ and match case-insensitively after trimming whitespace.
 
 Metadata and maintenance commands reject `--context`.
 
+### Resource audit
+
+The [Capacity dashboard](tui.md#capacity-dashboard) uses the same qualifying
+captures for its audit. Allocations include powered-off VMs and exclude
+templates. Cluster rows group by stored cluster name. VMs without one
+appear under Unclustered. A rename can shift totals between rows.
+
+Ratios use physical cores and installed RAM from all captured hosts,
+including standalone hosts and hosts in maintenance. Missing hardware
+readings suppress the affected ratio. Missing VM settings mark the
+affected history as incomplete. One capture gives totals without growth.
+
+Storage sums capacity minus free space once per datastore ID. Only
+datastores with accessible, valid readings in every qualifying capture
+contribute to the chart and growth ranking. A datastore added during
+the interval can therefore appear in the overview without contributing
+to audit growth.
+
 ### Capacity attribution and projection
 
 ```sh

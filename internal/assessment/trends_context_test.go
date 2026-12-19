@@ -358,3 +358,31 @@ func TestTrendSuccessfulEmptyCollectionKeepsZeroObservation(t *testing.T) {
 		t.Fatalf("empty successful collection dropped or mis-counted: %+v", trend.Points)
 	}
 }
+
+func TestScopedTrendWindowFiltersBeforeLimit(t *testing.T) {
+	store := newTrendTestStore(t)
+	service := &Service{Store: store}
+	ctx := context.Background()
+	prod := trendCtx{name: "prod", vcenter: "vc-1", vmStatus: "empty"}
+	peer := trendCtx{name: "other", vcenter: "vc-2", vmStatus: "failed"}
+	saveTrendRun(t, store, day(1), prod)
+	first := saveTrendRun(t, store, day(2), prod, peer)
+	saveTrendRun(t, store, day(3), trendCtx{name: "prod", vcenter: "vc-1", dsStatus: "not recorded"})
+	last := saveTrendRun(t, store, day(4), prod)
+	saveTrendRun(t, store, day(5), peer)
+	opts, coverage, err := service.ScopedTrendWindow(ctx, " PROD ", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if coverage != (TrendCoverage{Partial: 1, Skipped: 1}) {
+		t.Fatalf("coverage: %+v", coverage)
+	}
+	saveTrendRun(t, store, day(6), prod)
+	trend, err := service.ChurnTrend(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(trend.Points) != 2 || trend.Points[0].Run.ID != first.ID || trend.Points[1].Run.ID != last.ID || trend.Points[0].VMCount != 0 {
+		t.Fatalf("window changed: %+v", trend.Points)
+	}
+}

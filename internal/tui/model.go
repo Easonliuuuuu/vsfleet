@@ -703,6 +703,8 @@ type Model struct {
 	// historyTrendsErr and historyTrendsEmpty belong to the Trends pane. Trends and Changes
 	// read different evidence under the same scope, so one pane having nothing
 	// to show must not put an error banner over the other pane's answer.
+	trendsGeneration   uint64
+	trendCoverage      assessment.TrendCoverage
 	historyTrendsEmpty []string
 	historyTrendsErr   error
 	// historyCoverage is which vCenters each stored run actually reached,
@@ -1767,7 +1769,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.changeCursor, m.changeOffset = 0, 0
 		return m, nil
 	case historyTrendsMsg:
-		m.historyTrendsErr = m.historyScopeError(msg.err, "complete assessments")
+		if msg.generation != m.trendsGeneration {
+			return m, nil
+		}
+		m.trendCoverage = msg.coverage
+		m.historyTrendsErr = m.historyScopeError(msg.err, "stored assessments")
 		m.historyTrendsEmpty = msg.emptyExplanation
 		if msg.err == nil {
 			m.historyChurn = &msg.churn
@@ -1817,7 +1823,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setMessage(fmt.Sprintf("assessment %d saved (%s)", msg.run.ID, msg.run.Status), msg.run.Status == assessment.RunPartial)
-		return m, tea.Batch(m.ensureDashboardInsights(true), m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
+		return m, tea.Batch(m.ensureDashboardInsights(true), m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), m.loadHistoryTrendsCmd(), m.loadHistoryHealthCmd())
 	case historyTimelineMsg:
 		return m, m.applyHistoryTimeline(msg)
 	case vmEventsMsg:

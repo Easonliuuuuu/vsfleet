@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -118,6 +117,8 @@ type historyRunUpdatedMsg struct {
 }
 
 type historyTrendsMsg struct {
+	generation       uint64
+	coverage         assessment.TrendCoverage
 	churn            assessment.ChurnTrend
 	snapshots        assessment.SnapshotTrend
 	capacity         assessment.CapacityTrend
@@ -190,41 +191,54 @@ func loadHistoryTimelineCmd(ctx context.Context, service *assessment.Service, qu
 	}
 }
 
-// loadHistoryTrendsCmd reads the trend series for the vCenter(s) in scope. An
-// unscoped read would pool every stored vCenter into one line, so a single
-// selected vCenter would be shown someone else's VM count, and a run that
-// failed to reach it would read as a fleet-wide dip rather than as the missing
-// evidence it is.
-func loadHistoryTrendsCmd(ctx context.Context, service *assessment.Service, contexts []string) tea.Cmd {
+func (m *Model) loadHistoryTrendsCmd() tea.Cmd {
+	m.trendsGeneration++
+	m.historyChurn, m.historySnapshots, m.historyCapacity, m.historyCapacityReport = nil, nil, nil, nil
+	m.historyTrendsEmpty, m.historyTrendsErr = nil, nil
+	m.trendCoverage = assessment.TrendCoverage{}
+	generation, ctx, service, scope := m.trendsGeneration, m.ctx, m.assessment, m.historyScope()
 	return func() tea.Msg {
-		opts := assessment.TrendOptions{Limit: 30, Contexts: contexts}
-		churn, err := service.ChurnTrend(ctx, opts)
-		if err != nil {
-			if errors.Is(err, assessment.ErrUnknownStoredContext) {
-				return historyTrendsMsg{err: err, emptyExplanation: trendEmptyExplanation(ctx, service, contexts)}
-			}
-			return historyTrendsMsg{err: err}
-		}
-		if len(churn.Points) == 0 {
-			return historyTrendsMsg{churn: churn, emptyExplanation: trendEmptyExplanation(ctx, service, contexts)}
-		}
-		snapshots, err := service.SnapshotTrend(ctx, opts, 30*24*time.Hour)
-		if err != nil {
-			return historyTrendsMsg{err: err}
-		}
-		capacity, err := service.CapacityTrend(ctx, opts, []string{"host", "cluster", "datastore"})
-		if err != nil {
-			return historyTrendsMsg{err: err}
-		}
-		capacityReport, err := service.CapacityReport(ctx, opts, assessment.CapacityThresholds{FreePercent: 10})
-		return historyTrendsMsg{churn: churn, snapshots: snapshots, capacity: capacity, capacityReport: capacityReport, err: err}
+		msg := readHistoryTrends(ctx, service, scope)
+		msg.generation = generation
+		return msg
 	}
 }
 
-// trendEmptyExplanation reads stored coverage, not live connection state. A
-// healthy selected vCenter can still have no Trends because a different site
-// made every whole assessment partial.
-func trendEmptyExplanation(ctx context.Context, service *assessment.Service, scope []string) []string {
+func readHistoryTrends(ctx context.Context, service *assessment.Service, contexts []string) historyTrendsMsg {
+	var msg historyTrendsMsg
+	opts := assessment.TrendOptions{Limit: 30, Contexts: contexts}
+	if len(contexts) == 1 {
+		opts, msg.coverage, msg.err = service.ScopedTrendWindow(ctx, contexts[0], opts.Limit)
+		if msg.err != nil {
+			return msg
+		}
+	}
+	msg.churn, msg.err = service.ChurnTrend(ctx, opts)
+	if msg.err != nil {
+		return msg
+	}
+	if len(msg.churn.Points) == 0 {
+		if len(contexts) == 1 {
+			msg.emptyExplanation = []string{"No usable captures. Trends needs VM, snapshot, host, cluster and datastore coverage for this vCenter."}
+		} else {
+			msg.emptyExplanation = trendEmptyExplanation(ctx, service)
+		}
+		return msg
+	}
+	msg.snapshots, msg.err = service.SnapshotTrend(ctx, opts, 30*24*time.Hour)
+	if msg.err != nil {
+		return msg
+	}
+	msg.capacity, msg.err = service.CapacityTrend(ctx, opts, []string{"host", "cluster", "datastore"})
+	if msg.err != nil {
+		return msg
+	}
+	msg.capacityReport, msg.err = service.CapacityReport(ctx, opts, assessment.CapacityThresholds{FreePercent: 10})
+	return msg
+}
+
+// trendEmptyExplanation explains the fleet-wide complete-run rule.
+func trendEmptyExplanation(ctx context.Context, service *assessment.Service) []string {
 	runs, err := service.Runs(ctx)
 	if err != nil {
 		return nil
@@ -232,23 +246,12 @@ func trendEmptyExplanation(ctx context.Context, service *assessment.Service, sco
 	partial := 0
 	gaps := map[string]bool{}
 	for _, run := range runs {
+		if run.Status != assessment.RunPartial {
+			continue
+		}
 		contexts, err := service.ContextRuns(ctx, run.ID)
 		if err != nil {
 			return nil
-		}
-		inScope := len(scope) == 0
-		for _, c := range contexts {
-			for _, name := range scope {
-				if strings.EqualFold(c.Name, name) {
-					inScope = true
-				}
-			}
-		}
-		if !inScope {
-			continue
-		}
-		if run.Status != assessment.RunPartial {
-			continue
 		}
 		partial++
 		for _, c := range contexts {
@@ -264,7 +267,7 @@ func trendEmptyExplanation(ctx context.Context, service *assessment.Service, sco
 	if partial == len(runs) {
 		summary = fmt.Sprintf("All %d stored assessments are partial.", partial)
 	}
-	lines := []string{summary, "Trends counts a run only when it reached every vCenter it tried, even when Trends shows one vCenter."}
+	lines := []string{summary, "Fleet Trends requires complete coverage across the requested vCenters."}
 	var names []string
 	for name := range gaps {
 		names = append(names, name)

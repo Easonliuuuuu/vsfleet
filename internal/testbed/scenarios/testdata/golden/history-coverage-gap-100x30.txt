@@ -1,7 +1,7 @@
 vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   RUNS     #1   #2   #3   #4   #5    #4 → #5 · 28d · 2 runs
-  VMs       ▁    ▄    █    ·    ·    953 VMs in #3
+  VMs       ▁    ▂    ▃    ▆    █    1016 VMs in #5
   pick                     b    t    ←/→ move target · b/t pick end
   COVER    ● reached   ✕ not compared   · no record
   dr-site   ✕    ✕    ✕    ✕    ✕  

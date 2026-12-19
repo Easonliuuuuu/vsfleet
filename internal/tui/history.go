@@ -46,7 +46,7 @@ func (m *Model) enterChanges() tea.Cmd {
 	m.historyErr = nil
 	return tea.Batch(
 		loadHistoryRunsCmd(m.ctx, m.assessment),
-		loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()),
+		m.loadHistoryTrendsCmd(),
 		m.loadHistoryHealthCmd(),
 	)
 }

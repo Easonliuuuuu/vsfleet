@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"sort"
 	"time"
 
 	"github.com/easonliuuuuu/vsfleet/internal/config"
@@ -181,13 +182,43 @@ func (b *Backend) HostPerfHistory(_ context.Context, cc *config.Context, hosts [
 	}
 	n := int(window.Seconds()) / interval
 	out := vsphere.HostHistory{Hosts: len(hosts)}
-	phase := frac(cc.Name, "host-load") * 2 * math.Pi
-	for i := 0; i < n; i++ {
-		hours := now.Add(-time.Duration(n-1-i) * time.Duration(interval) * time.Second).Sub(demoNow).Hours()
-		day := math.Cos(hours*math.Pi/12 + phase)
-		cpu := 40 + 18*day + 7*math.Sin(hours*13) + 28*math.Exp(-math.Pow((hours+0.35)*14, 2))
-		out.CPU.Values = append(out.CPU.Values, cpu)
-		out.Memory.Values = append(out.Memory.Values, 65+10*day+3*math.Sin(hours*6))
+	type weights struct {
+		cpu, mem   float64
+		hosts, vms int
+	}
+	byGroup := map[vsphere.ComputeGroup]weights{}
+	var total weights
+	for _, h := range hosts {
+		w, ok := byGroup[h.Group]
+		if !ok {
+			out.Groups = append(out.Groups, vsphere.GroupHistory{ComputeGroup: h.Group})
+		}
+		w.hosts++
+		w.vms += h.VMs
+		w.cpu += float64(h.MHz)
+		w.mem += float64(h.MemoryMB)
+		total.cpu += float64(h.MHz)
+		total.mem += float64(h.MemoryMB)
+		byGroup[h.Group] = w
+	}
+	sort.Slice(out.Groups, func(i, j int) bool { return out.Groups[i].Name < out.Groups[j].Name })
+	out.CPU.Values = make([]float64, n)
+	out.Memory.Values = make([]float64, n)
+	for j := range out.Groups {
+		g := &out.Groups[j]
+		w := byGroup[g.ComputeGroup]
+		g.Hosts, g.VMs = w.hosts, w.vms
+		phase := frac(cc.Name, "host-load"+g.Name) * 2 * math.Pi
+		for i := 0; i < n; i++ {
+			hours := now.Add(-time.Duration(n-1-i) * time.Duration(interval) * time.Second).Sub(demoNow).Hours()
+			day := math.Cos(hours*math.Pi/12 + phase)
+			cpu := 40 + 18*day + 7*math.Sin(hours*13) + 28*math.Exp(-math.Pow((hours+0.35)*14, 2))
+			mem := 65 + 10*day + 3*math.Sin(hours*6)
+			g.CPU.Values = append(g.CPU.Values, cpu)
+			g.Memory.Values = append(g.Memory.Values, mem)
+			out.CPU.Values[i] += cpu * w.cpu / total.cpu
+			out.Memory.Values[i] += mem * w.mem / total.mem
+		}
 	}
 	return out, nil
 }

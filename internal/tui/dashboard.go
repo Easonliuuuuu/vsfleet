@@ -216,9 +216,27 @@ func (m *Model) dashboardFleet() []string {
 
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
+	p := &m.dashboard
+	if m.dashboardCharts() {
+		switch {
+		case p.expanded && key.Matches(msg, k.Back):
+			p.expanded = false
+			return nil
+		case key.Matches(msg, k.Up) || (p.expanded && key.Matches(msg, k.PrevTab)):
+			p.moveGroup(-1)
+			return nil
+		case key.Matches(msg, k.Down) || (p.expanded && key.Matches(msg, k.NextTab)):
+			p.moveGroup(1)
+			return nil
+		case key.Matches(msg, k.Open) && p.groupIndex() >= 0:
+			p.expanded = true
+			return nil
+		}
+	}
 	switch {
 	case !m.allScope && (key.Matches(msg, k.NextPane) || key.Matches(msg, k.PrevPane)):
-		m.dashboard.capacity = !m.dashboard.capacity
+		p.expanded = false
+		p.capacity = !p.capacity
 	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
 		m.dashboard.index = max(0, m.dashboard.index-1)
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):
@@ -233,6 +251,7 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, k.Contexts):
 		m.openContexts()
 	case key.Matches(msg, k.AllScope):
+		p.expanded = false
 		m.ctxCursor = m.selected
 		return m.handleBrowseKey(msg)
 	case key.Matches(msg, k.NextTab):

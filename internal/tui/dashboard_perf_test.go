@@ -17,14 +17,15 @@ import (
 
 type dashboardBackend struct {
 	*fakeBackend
-	reads []string
-	err   error
+	groups []vsphere.GroupHistory
+	reads  []string
+	err    error
 }
 
 func (b *dashboardBackend) Now() time.Time { return dashNow }
 func (b *dashboardBackend) HostPerfHistory(_ context.Context, cc *config.Context, hosts []vsphere.HistoryHost, window time.Duration, interval int, now time.Time) (vsphere.HostHistory, error) {
 	b.reads = append(b.reads, cc.Name)
-	data := vsphere.HostHistory{Hosts: len(hosts)}
+	data := vsphere.HostHistory{Groups: b.groups, Hosts: len(hosts)}
 	for i := 0; i < int(window.Seconds())/interval; i++ {
 		data.CPU.Values = append(data.CPU.Values, 25+float64(i%20))
 		data.Memory.Values = append(data.Memory.Values, 60)
@@ -143,5 +144,42 @@ func TestDashboardCancelsPendingRead(t *testing.T) {
 	m.Update(pending())
 	if !m.dashboard.asOf.IsZero() || m.dashboard.cancel != nil {
 		t.Fatal("closed chart accepted a late response")
+	}
+}
+
+func TestDashboardClusterComparison(t *testing.T) {
+	a := computeGroup(&vsphere.Host{Location: vsphere.Location{Path: "/east/host/web/h1"}, Name: "h1", Cluster: "web"})
+	b := computeGroup(&vsphere.Host{Location: vsphere.Location{Path: "/west/host/web/h2"}, Name: "h2", Cluster: "web"})
+	if a == b || a.Path != "/east/host/web" {
+		t.Fatalf("group identities %v %v", a, b)
+	}
+	backend := &dashboardBackend{fakeBackend: twoHealthy(), groups: []vsphere.GroupHistory{
+		{ComputeGroup: a, Hosts: 2, VMs: 18, CPU: vsphere.HostUsage{Values: []float64{50, math.NaN()}, Partial: 1}},
+		{ComputeGroup: b, Hosts: 1, VMs: 9, CPU: vsphere.HostUsage{Values: []float64{30, 70}}},
+		{ComputeGroup: computeGroup(&vsphere.Host{Name: "solo", Location: vsphere.Location{Path: "/solo"}}), Hosts: 1},
+	}}
+	m := newTestModel(t, backend.fakeBackend, Options{Current: "prod"})
+	m.backend = backend
+	m.width, m.height = 80, 24
+	press(t, m, "0")
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "—*") || !strings.Contains(view, "Host · solo") {
+		t.Fatal(view)
+	}
+	press(t, m, "down", "enter", ">")
+	if view := ansi.Strip(m.View()); !strings.Contains(view, b.Path) || !strings.Contains(view, "last 70.0%") || !strings.Contains(view, "24h") {
+		t.Fatal(view)
+	}
+	press(t, m, "left")
+	if !strings.Contains(m.View(), a.Path) {
+		t.Fatal(m.View())
+	}
+	press(t, m, "right", "esc")
+	if len(backend.reads) != 2 || m.dashboard.selected != b || !strings.Contains(m.View(), "2/3") || !strings.Contains(m.View(), "24h") {
+		t.Fatal(m.View(), backend.reads)
+	}
+	backend.groups = backend.groups[:1]
+	press(t, m, "enter", "r")
+	if m.dashboard.expanded || m.dashboard.selected != a {
+		t.Fatal("missing cluster silently replaced")
 	}
 }

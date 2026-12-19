@@ -44,10 +44,15 @@ func TestHostHistoryAlignedWeights(t *testing.T) {
 		}
 		return []int64{4000, 8000, -1}
 	}
-	hosts := []HistoryHost{{"small", 1, 2}, {"large", 9, 2}, {"small", 1, 2}}
+	small := HistoryHost{ID: "small", MHz: 1, MemoryMB: 2, Group: ComputeGroup{Name: "a"}, VMs: 3}
+	large := HistoryHost{ID: "large", MHz: 9, MemoryMB: 2, Group: ComputeGroup{Name: "b", Standalone: true}, VMs: 8}
+	hosts := []HistoryHost{large, small, small}
 	got, err := collectHostHistory(t.Context(), timedHostPerf{f}, hosts, 15*time.Minute, 300, perfNow)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(got.Groups) != 2 || got.Groups[0].VMs != 3 || got.Groups[0].CPU.Values[1] != 90 || got.Groups[0].Memory.Partial != 0 || !math.IsNaN(got.Groups[0].Memory.Values[2]) || !got.Groups[1].Standalone || got.Groups[1].CPU.Values[1] != 20 || f.requests != 1 {
+		t.Fatalf("groups: %+v", got.Groups)
 	}
 	if got.Hosts != 2 || !math.IsNaN(got.CPU.Values[0]) || got.CPU.Values[1] != 27 || got.CPU.Values[2] != 0 || got.CPU.Partial != 0 {
 		t.Fatalf("CPU: %+v", got)
@@ -73,7 +78,7 @@ func TestHostHistoryBounds(t *testing.T) {
 	}
 	hosts := make([]HistoryHost, 33)
 	for i := range hosts {
-		hosts[i] = HistoryHost{fmt.Sprint(i), 1, 1}
+		hosts[i] = HistoryHost{ID: fmt.Sprint(i), MHz: 1, MemoryMB: 1}
 	}
 	if _, err := collectHostHistory(t.Context(), f, hosts, 24*time.Hour, 300, perfNow); err != nil || f.requests != 2 {
 		t.Fatalf("requests %d, error %v", f.requests, err)

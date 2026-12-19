@@ -11,21 +11,21 @@ vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
   t target    september-audit      #5     Sun 06 Sep 00:00  partial   2/3 vCenters +28d
   prod-vc · 10 vanished   39 appeared   1 moved   1 modified   1 infra   29 snapshots
 
- IMPACT  OBJECT                       vCENTER        │ old-api-22                                                                           
-▸blocks  old-api-22                   prod-vc        │   context  prod-vc                                                                   
-▎blocks  old-batch-17                 prod-vc        │   kind     vm                                                                        
-▎blocks  old-crm-04                   prod-vc        │   change   vanished                                                                  
-▎blocks  old-jira-22                  prod-vc        │                                                                                      
-▎blocks  old-mysql-20                 prod-vc        │   State                                                                              
-▎blocks  old-queue-18                 prod-vc        │   as of        #4 · 2026-08-09 00:00                                                 
-▎blocks  old-vdi-eng-002              prod-vc        │   power        on                                                                    
-▎blocks  old-vdi-eng-042              prod-vc        │   host         esxi-a-09                                                             
-▎blocks  old-vdi-fin-023              prod-vc        │   cluster      compute-a                                                             
-▎blocks  old-vdi-ops-024              prod-vc        │   size         2 vCPU · 4G                                                           
+ CHANGE  OBJECT                       vCENTER        │ old-api-22                                                                           
+▸removed old-api-22                   prod-vc        │   context  prod-vc                                                                   
+▎removed old-batch-17                 prod-vc        │   kind     vm                                                                        
+▎removed old-crm-04                   prod-vc        │   change   vanished                                                                  
+▎removed old-jira-22                  prod-vc        │                                                                                      
+▎removed old-mysql-20                 prod-vc        │   State                                                                              
+▎removed old-queue-18                 prod-vc        │   as of        #4 · 2026-08-09 00:00                                                 
+▎removed old-vdi-eng-002              prod-vc        │   power        on                                                                    
+▎removed old-vdi-eng-042              prod-vc        │   host         esxi-a-09                                                             
+▎removed old-vdi-fin-023              prod-vc        │   cluster      compute-a                                                             
+▎removed old-vdi-ops-024              prod-vc        │   size         2 vCPU · 4G                                                           
 ▎sizing  web-05                       prod-vc        │   datastore    vsan-compute-a                                                        
-▎growth  39 VMs                       prod-vc        │   ip address   —                                                                     
-▎growth  esxi-b-10                    prod-vc        │   guest os     Ubuntu Linux (64-bit)                                                 
-▎churn   29 snapshots                 prod-vc        │   uuid         ee15de90-09a5-0e39-31c3-b2e903dffd93                                  
+▎added   39 VMs                       prod-vc        │   ip address   —                                                                     
+▎added   esxi-b-10                    prod-vc        │   guest os     Ubuntu Linux (64-bit)                                                 
+▎snap    29 snapshots                 prod-vc        │   uuid         ee15de90-09a5-0e39-31c3-b2e903dffd93                                  
                                                      │                                                                                      
                                                      │                                                                                      
                                                      │                                                                                      

@@ -34,7 +34,8 @@ func (m *Model) enterChanges() tea.Cmd {
 	m.scrubHandle = "t"
 	m.impactFilter = impactAll
 	m.historyCoverage = nil
-	m.historyHealth = nil
+	m.historyHealth, m.migrationHealth = nil, nil
+	m.showMigration = false
 	m.historyHealthErr = nil
 	m.historyTrendsErr = nil
 	m.historyTrendsEmpty = nil
@@ -93,7 +94,7 @@ func defaultSpan(runs []assessment.Run, coverage map[int64]map[string]string, sc
 		reached := coverage[r.ID]
 		all := len(reached) > 0
 		for _, name := range scope {
-			if reached[name] != "success" {
+			if !assessment.Successful(reached[name]) {
 				all = false
 				break
 			}
@@ -126,7 +127,10 @@ type historyRow struct{ label, context, change, detail, kind string }
 
 func (m *Model) viewChangesHeader() string {
 	t := m.theme
-	labels := []string{"Changes", "Trends", "Runs", "Health"}
+	labels := []string{"Changes", "Trends", "Captures", "Health"}
+	if m.showMigration {
+		labels[historyPaneHealth] = "Migration"
+	}
 	pane := m.historyPane
 	if pane < 0 || pane >= len(labels) {
 		pane = historyPaneChanges

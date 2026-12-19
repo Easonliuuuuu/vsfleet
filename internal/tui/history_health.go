@@ -17,7 +17,7 @@ import (
 // operator to the other one.
 func (m *Model) switchHistoryPane(pane int) {
 	if pane != m.historyPane && (m.historyPane == historyPaneHealth || pane == historyPaneHealth) {
-		m.filter.SetValue("")
+		m.setMigration(false)
 	}
 	m.historyPane = pane
 	m.hubOffset = 0
@@ -27,8 +27,8 @@ func (m *Model) switchHistoryPane(pane int) {
 // pane's changes or findings the query keeps.
 func (m *Model) historyFilterHint() string {
 	var hint string
-	if m.historyPane == historyPaneHealth && m.historyHealth != nil {
-		hint = fmt.Sprintf("  %d of %d findings", len(m.healthRows()), len(m.historyHealth.Findings))
+	if m.historyPane == historyPaneHealth && m.activeHealth() != nil {
+		hint = fmt.Sprintf("  %d of %d findings", len(m.healthRows()), len(m.activeHealth().Findings))
 	} else {
 		hint = fmt.Sprintf("  %d %s match", len(m.scopeRows()), plural("row", len(m.scopeRows())))
 	}
@@ -44,28 +44,35 @@ const healthDetailLabelWidth = 11
 func (m *Model) viewHistoryHealth() []string {
 	t := m.theme
 	subtitle := "  " + m.historyScopeLabel()
-	if m.historyHealth != nil && !m.healthCapturedAt.IsZero() {
+	if m.activeHealth() != nil && !m.healthCapturedAt.IsZero() {
 		subtitle += " · capture started " + m.healthCapturedAt.UTC().Format("2006-01-02 15:04 UTC")
 	}
-	head := []string{t.title.Render("Health"), "", truncate(t.dim.Render(subtitle), m.width)}
+	title, hint := "Health · Operations", "M Migration"
+	if m.showMigration {
+		title, hint = "Migration", "M Health"
+		if m.migrationHealth != nil {
+			title += " · " + strings.ToUpper(m.migrationVerdict)
+		}
+	}
+	head := []string{joinEnds(t.title.Render(title), t.accent.Render(hint), m.width), "", truncate(t.dim.Render(subtitle), m.width)}
 	if m.historyHealthErr != nil {
 		return append(head, "  "+t.warn.Render(m.historyHealthErr.Error()))
 	}
-	if m.historyHealth == nil {
+	if m.activeHealth() == nil {
 		return append(head, t.dim.Render("  loading health findings…"))
 	}
-	r := m.historyHealth
+	r := m.activeHealth()
 	rows := m.healthRows()
 	if m.healthDetail && len(rows) > 0 {
 		return m.viewHealthDetail(rows[clamp(m.healthCursor, 0, len(rows)-1)])
 	}
-	readiness := health.Readiness(*r)
+
 	// Critical leads the counts and the total comes last. The line is cut at
 	// the terminal width, and on an 80 column terminal the figure that goes
 	// missing must be the least actionable one, never the critical count.
 	c := r.Counts
 	sep := t.faint.Render(" · ")
-	summary := "  assessment " + historyRunLabel(r.RunID) + "  " + strings.ToUpper(readiness.Verdict) + sep +
+	summary := "  assessment " + historyRunLabel(r.RunID) + sep +
 		countSegment(t, c.Critical, "critical", t.bad) + sep +
 		countSegment(t, c.Warning, "warning", t.warn) + sep +
 		countSegment(t, c.Info, "info", t.dim) + sep +
@@ -80,7 +87,9 @@ func (m *Model) viewHistoryHealth() []string {
 	// The summary and column header stay put and only the findings scroll,
 	// so a row two screens down still says which column is which.
 	var body []string
-	if len(r.Findings) == 0 {
+	if len(r.Findings) == 0 && m.healthCoverageLine() != "" {
+		body = append(body, t.warn.Render("  No findings in available evidence"))
+	} else if len(r.Findings) == 0 {
 		body = append(body, t.ok.Render("  no findings"))
 	} else if len(rows) == 0 {
 		body = append(body, t.dim.Render("  no findings match "+fmt.Sprintf("%q", strings.TrimSpace(m.filter.Value()))+" — esc clears the filter"))
@@ -121,10 +130,10 @@ func (m *Model) viewHistoryHealth() []string {
 // filter to those whose severity, category, rule, vCenter, object or message
 // contains it.
 func (m *Model) healthRows() []health.Finding {
-	if m.historyHealth == nil {
+	if m.activeHealth() == nil {
 		return nil
 	}
-	rows := sortFindingsBySeverity(m.historyHealth.Findings)
+	rows := sortFindingsBySeverity(m.activeHealth().Findings)
 	needle := strings.ToLower(strings.TrimSpace(m.filter.Value()))
 	if needle == "" {
 		return rows
@@ -148,8 +157,8 @@ func (m *Model) healthCoverageLine() string {
 		parts = append(parts, "not collected: "+strings.Join(missed, ", "))
 	}
 	notEvaluated, partly := 0, 0
-	for _, rule := range m.historyHealth.Rules {
-		if rule.Status == "not-evaluated" || rule.Result == "unknown" {
+	for _, rule := range m.activeHealth().Rules {
+		if incompleteRule(rule) {
 			notEvaluated++
 		} else if len(rule.Partial) > 0 {
 			partly++
@@ -176,8 +185,8 @@ func (m *Model) healthCoverageLine() string {
 func (m *Model) healthRuleNotes() []string {
 	t := m.theme
 	var notes []string
-	for _, rule := range m.historyHealth.Rules {
-		if rule.Status == "not-evaluated" || rule.Result == "unknown" {
+	for _, rule := range m.activeHealth().Rules {
+		if incompleteRule(rule) {
 			reason := rule.Reason
 			if len(rule.Blind) > 0 {
 				reason = strings.TrimSpace(strings.TrimSuffix(reason, ".") + "; blind contexts: " + strings.Join(rule.Blind, ", "))
@@ -223,6 +232,10 @@ func (m *Model) handleHealthKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		// The detail scrolls like the other hub panes.
 		return nil, m.scrollHubPane(msg)
+	}
+	if key.Matches(msg, m.keys.Migration) || (m.showMigration && key.Matches(msg, m.keys.Back) && m.filter.Value() == "") {
+		m.setMigration(!m.showMigration)
+		return nil, true
 	}
 	n := len(m.healthRows())
 	page := max(1, m.healthListHeight-1)

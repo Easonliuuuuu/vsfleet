@@ -26,7 +26,7 @@ func (m *Model) viewHistoryHubRuns() []string {
 	t := m.theme
 	// The key hints live in the footer with every other pane's bindings; this
 	// line only says how the list is ordered.
-	lines := []string{t.title.Render("Runs"), "", t.dim.Render("  newest first")}
+	lines := []string{t.title.Render("Captures"), "", t.dim.Render("  All vCenters · newest first")}
 	if len(m.runs) == 0 {
 		lines = append(lines, t.dim.Render("  no assessments stored"))
 		return scrollLines(lines, 0, m.bodyHeight())
@@ -105,7 +105,7 @@ func (m *Model) runDetail(r assessment.Run) []string {
 			label = "VCENTERS"
 		}
 		state := t.ok.Render("reached")
-		if s := coverage[name]; s != "success" {
+		if s := coverage[name]; !assessment.Successful(s) {
 			state = t.bad.Render("not reached · " + s)
 		}
 		lines = append(lines, field(label, pad(name, width+2, false)+state))

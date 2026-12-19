@@ -196,11 +196,17 @@ func TestPTYJourneys(t *testing.T) {
 		mark := s.mark()
 		s.send("open history", "H")
 		s.waitFor(mark, "history  ·  Changes")
-		for _, pane := range []string{"Trends", "Runs", "Health"} {
+		for _, pane := range []string{"Trends", "Captures", "Health"} {
 			mark = s.mark()
 			s.send("next history pane", "\t")
 			s.waitFor(mark, "history  ·  "+pane)
 		}
+		mark = s.mark()
+		s.send("migration readiness", "M")
+		s.waitFor(mark, "history  ·  Migration")
+		mark = s.mark()
+		s.send("return to operational health", "M")
+		s.waitFor(mark, "history  ·  Health")
 		mark = s.mark()
 		s.send("return to inventory", "\x1b")
 		s.waitFor(mark, "credentials required")

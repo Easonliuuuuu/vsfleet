@@ -75,8 +75,13 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 		out.findings = fmt.Sprintf("%d critical · %s · %d info", c.Critical, countWord(c.Warning, "warning", "warnings"), c.Info)
 		if len(h.missed) > 0 {
 			out.findings = "Collection incomplete"
-		} else if len(h.report.CoverageIssues) > 0 || h.report.Coverage.RulesUnknown > 0 || h.report.Coverage.RulesSkipped > 0 {
-			out.findings = "partial · " + out.findings
+		} else {
+			for _, rule := range h.report.Rules {
+				if incompleteRule(rule) || len(rule.Partial) > 0 {
+					out.findings = "partial · " + out.findings
+					break
+				}
+			}
 		}
 	}
 	if ctx.Err() != nil {

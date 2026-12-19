@@ -24,8 +24,8 @@ func historyGuide(pane int) []guideEntry {
 	switch pane {
 	case historyPaneRuns:
 		return []guideEntry{
-			{"complete", "every vCenter; feeds Trends"},
-			{"partial", "some vCenters not reached"},
+			{"complete", "all collections succeeded"},
+			{"partial", "incomplete collections"},
 			{"failed", "capture did not finish"},
 			{"📌", "pinned: kept by cleanup"},
 		}

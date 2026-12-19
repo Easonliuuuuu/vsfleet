@@ -230,7 +230,9 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 		// The generation gate is exercised by the model's deterministic initial
 		// load; the focused unit test covers the reordered reply itself.
 	case "history-coverage-gap":
-		press(m, "H")
+		if err := walkHistory(m); err != nil {
+			return Result{}, err
+		}
 	case "datastore-browser":
 		if err := press(m, "5"); err != nil {
 			return Result{}, fmt.Errorf("open the Datastores tab: %w", err)
@@ -324,6 +326,38 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 		return Result{}, err
 	}
 	return result, nil
+}
+
+func walkHistory(m *tui.Model) error {
+	if err := press(m, "H"); err != nil {
+		return err
+	}
+	for _, step := range []struct{ key, want string }{
+		{"", "removed"}, {"tab", "Trends"}, {"tab", "All vCenters"}, {"tab", "Health · Operations"}, {"M", "Migration ·"}, {"esc", "Health · Operations"}, {"tab", "removed"},
+	} {
+		if step.key == "tab" {
+			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+				return err
+			}
+		} else if step.key != "" {
+			if err := press(m, step.key); err != nil {
+				return err
+			}
+		}
+		for _, size := range walkSizes {
+			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return err
+			}
+			view := ansi.Strip(m.View())
+			if err := boundedFrame(view, size[0], size[1]); err != nil {
+				return err
+			}
+			if !strings.Contains(view, step.want) {
+				return fmt.Errorf("missing %s: %s", step.want, view)
+			}
+		}
+	}
+	return nil
 }
 
 func isCriticalScreen(name string) bool {

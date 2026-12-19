@@ -132,6 +132,8 @@ type historyHealthMsg struct {
 	capturedAt time.Time
 	missed     []string
 	report     health.Report
+	migration  health.Report
+	verdict    string
 	err        error
 }
 
@@ -311,11 +313,13 @@ func readHistoryHealth(ctx context.Context, service *assessment.Service, scope [
 	}
 	msg.capturedAt = data.Run.StartedAt
 	for _, c := range data.Contexts {
-		if c.VMStatus != "success" {
+		if !assessment.Successful(c.VMStatus) {
 			msg.missed = append(msg.missed, c.Name)
 		}
 	}
-	msg.report = health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()})
+	full := health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()})
+	msg.report, msg.migration = splitHealth(full)
+	msg.verdict = health.Readiness(full).Verdict
 	return msg
 }
 

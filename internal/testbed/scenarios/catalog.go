@@ -565,7 +565,23 @@ func walkPerformance(m *tui.Model) error {
 			if err := boundedFrame(view, size[0], size[1]); err != nil {
 				return fmt.Errorf("performance %s: %w", label, err)
 			}
-			for _, want := range []string{"[Performance]", label, "CPU", "Memory", "peak", "avg"} {
+			if err := press(m, "enter"); err != nil {
+				return err
+			}
+			trends := ansi.Strip(m.View())
+			if err := boundedFrame(trends, size[0], size[1]); err != nil {
+				return err
+			}
+			if !strings.Contains(trends, "Trends ·") || !strings.Contains(trends, label) || !strings.Contains(trends, "Memory") {
+				return fmt.Errorf("cluster trends missing: %s", trends)
+			}
+			if err := press(m, "esc"); err != nil {
+				return err
+			}
+			if ansi.Strip(m.View()) != view {
+				return fmt.Errorf("cluster return changed comparison")
+			}
+			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}

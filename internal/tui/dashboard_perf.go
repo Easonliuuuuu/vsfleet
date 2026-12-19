@@ -14,10 +14,12 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
-// Keep only the current chart pair. Changing range or vCenter invalidates
+// Keep only the current performance window. Changing range or vCenter invalidates
 // both the in-flight read and its scheduled refresh.
 type dashboardPerf struct {
 	capacity   bool
+	selected   vsphere.ComputeGroup
+	expanded   bool
 	index      int
 	cc         *config.Context
 	rng        perfRange
@@ -67,7 +69,11 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 		if p.cancel != nil {
 			p.cancel()
 		}
-		*p = dashboardPerf{index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
+		selected, expanded := p.selected, p.expanded
+		if p.cc != st.cc {
+			selected, expanded = vsphere.ComputeGroup{}, false
+		}
+		*p = dashboardPerf{selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
 	}
 	if p.cancel != nil || (!force && (p.armed || p.err != nil)) {
 		return nil
@@ -84,7 +90,7 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 	hosts := make([]vsphere.HistoryHost, 0, len(st.inv.Hosts))
 	for i := range st.inv.Hosts {
 		h := &st.inv.Hosts[i]
-		hosts = append(hosts, vsphere.HistoryHost{ID: h.ID, MHz: h.TotalCPU(), MemoryMB: h.MemoryMB})
+		hosts = append(hosts, vsphere.HistoryHost{Group: computeGroup(h), VMs: h.VMCount, ID: h.ID, MHz: h.TotalCPU(), MemoryMB: h.MemoryMB})
 	}
 	p.generation++
 	p.armed = false
@@ -126,6 +132,10 @@ func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	p.err = msg.err
 	if msg.err == nil {
 		p.data, p.asOf = msg.data, msg.asOf
+		if p.groupIndex() < 0 {
+			p.expanded = false
+			p.moveGroup(1)
+		}
 	}
 	return m.armDashboardTick(p.rng.every())
 }
@@ -156,13 +166,26 @@ func (m *Model) dashboardPerformance(st *contextState) []string {
 			lines = append(lines, "  Reading host performance…")
 		}
 		if !p.asOf.IsZero() {
-			lines = append(lines, t.dim.Render(fmt.Sprintf("  vCenter · %s · read %s", countWord(p.data.Hosts, "host", "hosts"), p.asOf.Local().Format("Jan 02 15:04:05"))))
+			cpu, mem := p.data.CPU, p.data.Memory
+			scope := "vCenter · " + countWord(p.data.Hosts, "host", "hosts")
+			reserve := 0
+			if idx := p.groupIndex(); p.expanded && idx >= 0 {
+				g := p.data.Groups[idx]
+				cpu, mem = g.CPU, g.Memory
+				lines[0] = joinEnds(t.title.Render("Trends · "+groupName(g)), rng.label+" · "+source, m.width)
+				lines = append(lines, t.dim.Render("  "+g.Path))
+				scope = fmt.Sprintf("%d hosts · %d VMs", g.Hosts, g.VMs)
+				lines = append(lines, "  ←/→ change cluster · Esc comparison")
+			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
+				reserve = 2 + min(4, len(p.data.Groups))
+			}
+			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}
-			height := clamp((m.bodyHeight()-len(lines)-6)/2, 0, chartRows)
+			height := clamp((m.bodyHeight()-len(lines)-6-reserve)/2, 0, chartRows)
 			for _, item := range []struct {
 				name  string
 				usage vsphere.HostUsage
-			}{{"CPU", p.data.CPU}, {"Memory", p.data.Memory}} {
+			}{{"CPU", cpu}, {"Memory", mem}} {
 				values := item.usage.Values
 				missing, last := 0, -1
 				for i, v := range values {
@@ -191,6 +214,9 @@ func (m *Model) dashboardPerformance(st *contextState) []string {
 				} else {
 					lines = append(lines, "")
 				}
+			}
+			if !p.expanded {
+				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines))...)
 			}
 		}
 	}

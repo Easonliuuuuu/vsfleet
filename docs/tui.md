@@ -62,6 +62,17 @@ The last reading can predate the query time. Averages and peaks summarize
 available interval averages when there is enough coverage. A failed refresh
 keeps the previous charts and read time.
 
+Below the charts, use ↑ and ↓ to compare clusters and standalone hosts.
+Host and VM counts come from the host inventory. Percentages show the
+newest interval. A dash means that interval has no reading, even if the
+chart has an earlier value. An asterisk flags partial intervals anywhere
+in the range. Each sparkline shows peaks on a 0–100% scale.
+
+Press `Enter` to expand the selected row into Trends. Use ← and → to
+compare neighbors over the same window without another query. Press
+`Esc` to return to the same row. Changes to the range carry back to
+the vCenter charts.
+
 <a id="capacity-dashboard"></a>
 
 **Capacity** shows CPU, memory and storage use from loaded inventory. Coverage shows how many hosts

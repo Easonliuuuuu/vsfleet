@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"sort"
 	"time"
 
 	"github.com/vmware/govmomi/vim25/types"
@@ -15,6 +16,20 @@ import (
 type HistoryHost struct {
 	ID            string
 	MHz, MemoryMB int64
+	Group         ComputeGroup
+	VMs           int
+}
+
+// ComputeGroup distinguishes same-named clusters across inventory paths.
+type ComputeGroup struct {
+	Name, Path string
+	Standalone bool
+}
+
+type GroupHistory struct {
+	ComputeGroup
+	CPU, Memory HostUsage
+	Hosts, VMs  int
 }
 
 // HostHistory holds percentages in chronological order. NaN marks an empty
@@ -22,6 +37,7 @@ type HistoryHost struct {
 type HostHistory struct {
 	CPU, Memory HostUsage
 	Hosts       int
+	Groups      []GroupHistory
 }
 
 type HostUsage struct {
@@ -37,6 +53,19 @@ func (c *Client) HostPerfHistory(ctx context.Context, hosts []HistoryHost, windo
 type hostBucket struct {
 	weighted, capacity float64
 	count              int
+}
+
+type groupBuckets struct {
+	cpu, mem   []hostBucket
+	hosts, vms int
+}
+
+func mergeBuckets(total, group []hostBucket) {
+	for i, b := range group {
+		total[i].capacity += b.capacity
+		total[i].weighted += b.weighted
+		total[i].count += b.count
+	}
 }
 
 func hostUsage(buckets []hostBucket, hosts int) HostUsage {
@@ -78,7 +107,8 @@ func collectHostHistory(ctx context.Context, api perfAPI, hosts []HistoryHost, w
 	}
 	end := now.UTC()
 	start := end.Add(-window)
-	cpu, mem := make([]hostBucket, n), make([]hostBucket, n)
+	groups := map[ComputeGroup]*groupBuckets{}
+	var order []ComputeGroup
 	seen := make(map[string]bool)
 	for len(hosts) > 0 {
 		if err := ctx.Err(); err != nil {
@@ -94,6 +124,14 @@ func collectHostHistory(ctx context.Context, api perfAPI, hosts []HistoryHost, w
 			}
 			seen[h.ID] = true
 			batch[h.ID] = h
+			g := groups[h.Group]
+			if g == nil {
+				g = &groupBuckets{cpu: make([]hostBucket, n), mem: make([]hostBucket, n)}
+				groups[h.Group] = g
+				order = append(order, h.Group)
+			}
+			g.hosts++
+			g.vms += h.VMs
 			specs = append(specs, types.PerfQuerySpec{
 				Entity:    types.ManagedObjectReference{Type: "HostSystem", Value: h.ID},
 				StartTime: &start, EndTime: &end, MaxSample: int32(n), IntervalId: int32(interval),
@@ -117,6 +155,7 @@ func collectHostHistory(ctx context.Context, api perfAPI, hosts []HistoryHost, w
 				continue
 			}
 			delete(batch, h.ID)
+			g := groups[h.Group]
 			for _, value := range entity.Value {
 				series, ok := value.(*types.PerfMetricIntSeries)
 				if !ok || series.Id.Instance != "" {
@@ -124,15 +163,29 @@ func collectHostHistory(ctx context.Context, api perfAPI, hosts []HistoryHost, w
 				}
 				switch series.Id.CounterId {
 				case keys[perf.CPUUsage]:
-					addHostSamples(cpu, entity.SampleInfo, series.Value, h.MHz, end, step)
+					addHostSamples(g.cpu, entity.SampleInfo, series.Value, h.MHz, end, step)
 				case keys[perf.MemUsage]:
-					addHostSamples(mem, entity.SampleInfo, series.Value, h.MemoryMB, end, step)
+					addHostSamples(g.mem, entity.SampleInfo, series.Value, h.MemoryMB, end, step)
 				}
 			}
 		}
 	}
-	count := len(seen)
-	return HostHistory{CPU: hostUsage(cpu, count), Memory: hostUsage(mem, count), Hosts: count}, nil
+	sort.Slice(order, func(i, j int) bool {
+		if order[i].Name == order[j].Name {
+			return order[i].Path < order[j].Path
+		}
+		return order[i].Name < order[j].Name
+	})
+	cpu, mem := make([]hostBucket, n), make([]hostBucket, n)
+	out := HostHistory{Hosts: len(seen)}
+	for _, key := range order {
+		g := groups[key]
+		mergeBuckets(cpu, g.cpu)
+		mergeBuckets(mem, g.mem)
+		out.Groups = append(out.Groups, GroupHistory{ComputeGroup: key, Hosts: g.hosts, VMs: g.vms, CPU: hostUsage(g.cpu, g.hosts), Memory: hostUsage(g.mem, g.hosts)})
+	}
+	out.CPU, out.Memory = hostUsage(cpu, out.Hosts), hostUsage(mem, out.Hosts)
+	return out, nil
 }
 
 // QueryPerf may omit intervals, and different hosts can finish a sample at

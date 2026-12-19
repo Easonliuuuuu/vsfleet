@@ -421,9 +421,27 @@ func TestScopeStreamFitsEightyColumns(t *testing.T) {
 		}
 	}
 	view := strings.Join(m.viewChanges(), "\n")
-	for _, want := range []string{"RUNS", "IMPACT", "blocks", "doomed"} {
+	for _, want := range []string{"RUNS", "CHANGE", "removed", "doomed"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("narrow Changes view is missing %q:\n%s", want, view)
 		}
+	}
+}
+
+func TestOperationalOrderAndMigrationFilter(t *testing.T) {
+	m := newTestModel(t, twoHealthy(), Options{})
+	m.mode = modeChanges
+	m.changeDiff = &assessment.Diff{VMs: []assessment.VMChange{
+		{Name: "firmware", Changes: []string{"modified"}, Fields: []assessment.FieldChange{{Field: "migration_configuration.firmware"}}},
+		{Name: "new", Changes: []string{"appeared"}},
+		{Name: "old", Changes: []string{"vanished"}},
+	}}
+	rows := m.scopeRows()
+	if len(rows) != 3 || rows[0].operation() != "removed" || rows[1].operation() != "added" || rows[2].operation() != "changed" {
+		t.Fatal(rows)
+	}
+	m.impactFilter = impactBlocks
+	if got := m.scopeRows(); len(got) != 2 || got[0].object != "firmware" || got[1].object != "old" {
+		t.Fatal(got)
 	}
 }

@@ -30,7 +30,11 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 			t.Fatalf("missing %q in %s", want, view)
 		}
 	}
-	press(t, m, "F")
+	press(t, m, "C")
+	if m.historyPane != historyPaneRuns || !strings.Contains(ansi.Strip(m.View()), "All vCenters") {
+		t.Fatal(m.View())
+	}
+	press(t, m, "esc", "F")
 	if m.mode != modeChanges || m.historyPane != historyPaneHealth || m.historyHealth == nil || m.historyHealth.RunID != 2 {
 		t.Fatal(m.View())
 	}

@@ -406,7 +406,7 @@ func TestLeavingAnyHistoryPaneRestoresBrowseFilterState(t *testing.T) {
 	}{
 		{"Changes", nil},
 		{"Trends", []string{"tab"}},
-		{"Runs", []string{"tab", "tab"}},
+		{"Captures", []string{"tab", "tab"}},
 		{"Health", []string{"tab", "tab", "tab"}},
 	}
 	for _, tc := range cases {
@@ -468,7 +468,7 @@ func TestHistoryHeaderNamesTheSelectedPane(t *testing.T) {
 		t.Fatalf("trends header was mislabeled: %q", got)
 	}
 	m.historyPane = historyPaneRuns
-	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Runs") || strings.Contains(got, "target #42") {
+	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Captures") || strings.Contains(got, "target #42") {
 		t.Fatalf("runs header was mislabeled: %q", got)
 	}
 	m.historyPane = historyPaneHealth

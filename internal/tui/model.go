@@ -696,6 +696,9 @@ type Model struct {
 	historyCapacity       *assessment.CapacityTrend
 	historyCapacityReport *assessment.CapacityReport
 	historyHealth         *health.Report
+	migrationHealth       *health.Report
+	migrationVerdict      string
+	showMigration         bool
 	healthGeneration      uint64
 	healthCapturedAt      time.Time
 	healthMissed          []string
@@ -1794,8 +1797,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.historyHealthErr = m.historyScopeError(msg.err, "stored assessments")
 		if msg.err == nil {
 			m.historyHealth = &msg.report
+			m.migrationHealth, m.migrationVerdict = &msg.migration, msg.verdict
 		} else {
-			m.historyHealth = nil
+			m.historyHealth, m.migrationHealth = nil, nil
 		}
 		return m, nil
 	case historyRunUpdatedMsg:

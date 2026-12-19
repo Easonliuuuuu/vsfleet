@@ -282,3 +282,31 @@ func TestHealthCoverageSitsBesideTheSummary(t *testing.T) {
 		t.Fatalf("coverage line at %d, findings header at %d:\n%s", coverage, header, strings.Join(lines, "\n"))
 	}
 }
+
+func TestHistorySeparatesOperationalAndMigrationEvidence(t *testing.T) {
+	m := healthPaneModel(t, 80, 24)
+	full := *m.historyHealth
+	full.Rules = []health.RuleStatus{{Rule: "cdrom-connected", Result: "unknown", Reason: "missing devices"}, {Rule: "datastore-inaccessible", Result: "fail"}}
+	ops, migration := splitHealth(full)
+	m.historyHealth, m.migrationHealth = &ops, &migration
+	m.migrationVerdict = health.Readiness(full).Verdict
+	view := func() string { return ansi.Strip(m.View()) }
+	if ops.Counts.Total != 1 || migration.Counts.Total != 33 || len(ops.Rules) != 1 || len(migration.Rules) != 1 || len(full.Findings) != 34 {
+		t.Fatal(ops.Counts, migration.Counts)
+	}
+	if v := view(); !strings.Contains(v, "1 critical") || strings.Contains(v, "BLOCKED") || strings.Contains(v, "not evaluated") || strings.Contains(v, "cdrom-connected") {
+		t.Fatal(v)
+	}
+	press(t, m, "M")
+	if v := view(); !strings.Contains(v, "Migration · BLOCKED") || !strings.Contains(v, "1 rule not evaluated") || !strings.Contains(v, "cdrom-connected") || strings.Contains(v, "vsan-archive") {
+		t.Fatal(v)
+	}
+	press(t, m, "enter", "esc", "esc")
+	if m.showMigration || m.healthDetail || m.historyPane != historyPaneHealth || !strings.Contains(view(), "Health · Operations") {
+		t.Fatal(view())
+	}
+	press(t, m, "M", "tab")
+	if m.showMigration || m.historyPane != historyPaneChanges {
+		t.Fatal(view())
+	}
+}

@@ -109,7 +109,7 @@ func TestHelpFromEachHistoryPaneListsThatPanesKeys(t *testing.T) {
 		want []string
 	}{
 		{historyPaneTrends, []string{"Trends pane", "scroll up"}},
-		{historyPaneRuns, []string{"Runs pane", "edit label", "edit note", "pin or unpin"}},
+		{historyPaneRuns, []string{"Captures pane", "edit label", "edit note", "pin or unpin"}},
 		{historyPaneHealth, []string{"Health pane", "scroll down"}},
 	}
 	for _, tc := range cases {

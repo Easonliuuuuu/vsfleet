@@ -15,8 +15,8 @@ import (
 
 // This file is the Changes pane's "scope": the run axis an operator moves the
 // comparison along, the per-vCenter coverage under it, and the change stream
-// ranked by what a change means for a migration rather than by which field
-// moved. The old pane answered "what differs between two run IDs"; the
+// ranked by the event with optional migration impact filters. The fields that
+// moved appear in the inspector. The old pane answered "what differs between two run IDs"; the
 // question actually being asked is "did anything happen that I have to deal
 // with, and was the whole estate even looked at".
 
@@ -274,7 +274,7 @@ func fieldSignature(fields []assessment.FieldChange) string {
 const groupThreshold = 3
 
 // scopeRows is the change stream: classified, filtered, rolled up, and
-// ordered by impact. Blockers are never rolled up — a blocker an operator has
+// ordered by operation unless an impact filter is active. Blockers are never rolled up — a blocker an operator has
 // to expand to see the name of is a blocker they will not act on.
 func (m *Model) scopeRows() []scopeRow {
 	rows := classifyDiff(m.changeDiff)
@@ -289,7 +289,7 @@ func (m *Model) scopeRows() []scopeRow {
 		}
 		kept = append(kept, r)
 	}
-	return groupScopeRows(kept)
+	return groupScopeRows(kept, m.impactFilter == impactAll)
 }
 
 func matchesRow(r historyRow, needle string) bool {
@@ -301,7 +301,7 @@ func matchesRow(r historyRow, needle string) bool {
 
 // groupScopeRows rolls identical changes in the same vCenter together and
 // returns the stream in presentation order.
-func groupScopeRows(rows []classified) []scopeRow {
+func groupScopeRows(rows []classified, operational bool) []scopeRow {
 	type bucket struct {
 		impact  impact
 		context string
@@ -335,9 +335,12 @@ func groupScopeRows(rows []classified) []scopeRow {
 		}
 		out = append(out, scopeRow{impact: b.impact, object: groupLabel(b.members), context: b.context, detail: groupDetail(b.members), members: b.members})
 	}
+	rank := map[string]int{"removed": 0, "sizing": 1, "added": 2, "moved": 3, "changed": 4, "renamed": 5, "snap": 6}
 	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].impact != out[j].impact {
-			return out[i].impact < out[j].impact
+		if operational {
+			if a, b := rank[out[i].operation()], rank[out[j].operation()]; a != b {
+				return a < b
+			}
 		}
 		if out[i].context != out[j].context {
 			return out[i].context < out[j].context
@@ -673,7 +676,7 @@ func (m *Model) coverageGlyph(t theme, runID int64, name string) string {
 	if !ok || len(contexts) == 0 {
 		return t.faint.Render(centre("·", scrubCellWidth))
 	}
-	if contexts[name] == "success" {
+	if assessment.Successful(contexts[name]) {
 		return t.ok.Render(centre("●", scrubCellWidth))
 	}
 	return t.bad.Render(centre("✕", scrubCellWidth))
@@ -705,7 +708,7 @@ func uniform(coverage map[int64]map[string]string, visible []assessment.Run, nam
 			return false
 		}
 		for _, name := range names {
-			if contexts[name] != "success" {
+			if !assessment.Successful(contexts[name]) {
 				return false
 			}
 		}
@@ -803,19 +806,40 @@ func scopeColumnWidths(width int) (impactW, objectW, contextW, detailW int) {
 func (m *Model) renderScopeStream(rows []scopeRow, width, height int) []string {
 	t := m.theme
 	impactW, objectW, contextW, detailW := scopeColumnWidths(width)
-	heading := strings.Repeat(" ", cursorGutter) + pad("IMPACT", impactW, false) + " " + pad("OBJECT", objectW, false) + " " + pad("vCENTER", contextW, false)
+	column := "CHANGE"
+	if m.impactFilter != impactAll {
+		column = "IMPACT"
+	}
+	heading := strings.Repeat(" ", cursorGutter) + pad(column, impactW, false) + " " + pad("OBJECT", objectW, false) + " " + pad("vCENTER", contextW, false)
 	if detailW > 0 {
-		heading += " " + pad("WHAT MOVED", detailW, false)
+		heading += " " + pad("DETAIL", detailW, false)
 	}
 	lines := []string{t.header.Render(truncate(heading, width))}
 	for i := m.changeOffset; i < len(rows) && len(lines) < height; i++ {
 		r := rows[i]
 		body := " " + pad(r.object, objectW, false) + " " + pad(r.context, contextW, false)
 		if detailW > 0 {
-			body += " " + pad(r.detail, detailW, false)
+			detail := r.detail
+			if m.impactFilter == impactAll {
+				lead := r.lead()
+				detail = lead.kind
+				if detail == "vm" {
+					detail = "VM"
+				}
+				if lead.kind == "snapshot" {
+					detail = r.detail
+				} else if lead.detail != "" {
+					detail += " · " + lead.detail
+				}
+			}
+			body += " " + pad(detail, detailW, false)
 		}
-		plain := "▎" + pad(r.impact.String(), impactW, false) + body
-		line := truncate("▎"+r.impact.style(t).Render(pad(r.impact.String(), impactW, false))+body, width)
+		name := r.operation()
+		if m.impactFilter != impactAll {
+			name = r.impact.String()
+		}
+		plain := "▎" + pad(name, impactW, false) + body
+		line := truncate("▎"+r.impact.style(t).Render(pad(name, impactW, false))+body, width)
 		if i == m.changeCursor {
 			// The cursor row takes one background across the whole line, so
 			// the impact colour gives way to the highlight rather than

@@ -6,6 +6,8 @@ import (
 
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 )
 
 // minChangeRows is the least the change stream keeps on a short terminal,
@@ -101,7 +103,7 @@ func (m *Model) coverageLine() string {
 	var gaps []string
 	for _, name := range m.coverageNames(visible) {
 		for _, r := range visible {
-			if m.historyCoverage[r.ID][name] != "success" {
+			if !assessment.Successful(m.historyCoverage[r.ID][name]) {
 				gaps = append(gaps, name)
 				break
 			}

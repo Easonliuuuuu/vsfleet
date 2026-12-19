@@ -1257,7 +1257,7 @@ func (m *Model) helpLines() []string {
 		k := m.keys
 		title = "Keys · Dashboard"
 		sections = []helpSection{
-			{"Performance", []key.Binding{k.NextPane, k.ShorterRange, k.LongerRange, k.Findings, k.Changes}},
+			{"Performance", []key.Binding{k.NextPane, k.ShorterRange, k.LongerRange, k.Findings, k.Changes, k.Captures}},
 			{"Capacity", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back}},
 			{"Fleet", []key.Binding{k.Up, k.Down, k.Open}},
 			{"Connection", []key.Binding{k.Reload, k.ReloadAll, k.Quit}},

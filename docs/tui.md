@@ -75,17 +75,19 @@ compare neighbors over the same window without another query. Press
 `Esc` to return to the same row. Changes to the range carry back to
 the vCenter charts.
 
-Below the cluster list, two shortcuts open the selected vCenter’s stored
-history. The capture IDs and dates identify the evidence for each line.
+From the dashboard, three shortcuts open stored history. The capture IDs
+and dates identify the evidence behind the two Performance summaries.
 Changing the chart range leaves both summaries unchanged.
 
 - `F` opens Health. The summary counts critical, warning and informational
-  results from the latest capture. **Partial** means some rules lacked
+  operational findings from the latest capture. **Partial** means some rules lacked
   coverage. A failed collection is marked incomplete.
 - `D` opens Changes. Counts cover changed VMs, snapshots and infrastructure
   resources before grouping. The comparison uses the same baseline and
   target as History, drawn from the latest 40 runs. **Gaps** indicates
   coverage issues or comparison warnings.
+- `C` opens Captures for all vCenters. The selected vCenter still determines
+  which objects appear when you compare captures.
 
 Press `Esc` to return to the selected cluster and range. Press `r` on
 Performance to refresh the charts and reread stored evidence.
@@ -229,24 +231,28 @@ and left out of the totals.
 
 ## History workspace
 
-Press `H` for four panes, switched with `Tab`: Changes, Trends, Runs, and
+Press `H` for four panes, switched with `Tab`: Changes, Trends, Captures, and
 Health. `n` takes a capture of the current scope in the background.
 
-- **Changes** compares two captures, newest two by default. Migration
-  blockers come first (vanished VMs or hosts, old snapshots, changed
-  firmware or devices), then sizing, growth and churn.
+- **Changes** compares two captures. The default list starts with removals,
+  sizing changes and additions. Press `Enter` to inspect the evidence.
+  Use `1` through `4` to filter by migration impact and `0` to restore the
+  operational list.
 - **Trends** leads with datastores projected to fill within 30 days and
   growing stale snapshots, then CPU, memory, storage, and VM counts across up
   to 30 runs. For one vCenter, Trends counts usable observations from partial
   runs and shows how many local gaps it skipped. If the latest capture is
   unavailable, read the figures as of the last usable capture. See
   [stored evidence](assessments.md#scope-stored-evidence) for coverage rules.
-- **Runs** lists captures with their coverage, duration, label, pin and note.
-- **Health** shows the migration verdict and findings for the selected vCenter,
+- **Captures** lists all vCenters’ captures, newest first. Select a capture
+  to see its status, coverage, duration, source, label, pin and note.
+- **Health** shows operational findings for the selected vCenter,
   worst first. It uses the latest capture that recorded that vCenter and shows
   its start time in UTC. In all-vCenters mode it checks every vCenter in the
   latest capture.
-  `Enter` opens a finding, `/` filters. Use
+  Press `M` for **Migration** to see readiness and migration findings from
+  the same capture. Press `M` again to return to operations. Both lists
+  support `/` to filter and `Enter` for evidence and recommendations. Use
   [`vsfleet analyze health`](health.md) to tune thresholds.
 
 | Keys | Action |
@@ -257,8 +263,8 @@ Health. `n` takes a capture of the current scope in the background.
 | `c` | Set the baseline to the newest older run covering the same vCenters |
 | `1`–`4`, `0` | Filter blocks / sizing / growth / churn; clear |
 | `h` | Open the VM timeline from a change |
-| `e` / `N` / `p` in Runs | Edit label / note / pin |
-| `Enter` in Runs | Compare with the run before |
+| `e` / `N` / `p` in Captures | Edit label / note / pin |
+| `Enter` in Captures | Compare with the run before |
 
 The coverage line marks each vCenter `●` reached, `✕` not compared, or `·`
 no record; `c` limits the comparison to what both runs covered.

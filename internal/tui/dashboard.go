@@ -212,6 +212,10 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
 	if !m.allScope && m.current() != nil && m.hasDashboardHistory() && !m.dashboard.expanded {
 		switch {
+		case key.Matches(msg, k.Captures):
+			cmd := m.enterChanges()
+			m.switchHistoryPane(historyPaneRuns)
+			return cmd
 		case key.Matches(msg, k.Findings):
 			cmd := m.enterChanges()
 			m.switchHistoryPane(historyPaneHealth)

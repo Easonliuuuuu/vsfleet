@@ -152,7 +152,7 @@ normalized output; see [PTY execution and artifacts](testing.md#linux-pty-proces
 | SSH hang cancels and restores the TUI | an `ssh` that never returns, cancelled with Ctrl-C | the handoff ends as failed and the TUI comes back |
 | cancel credential prompt and keep using UI | Esc on the password prompt | the cancellation is reported; help and navigation still work |
 | browse datastore find recursively and navigate back | datastore detail, browse, recursive `*.vmdk` find, open the result, walk back to the root | each directory level and the detail pane come back in order |
-| switch history panes and return without leaked state | Tab through Changes, Trends, Runs, Health, then leave and reopen | each pane header appears, and inventory state is unchanged after leaving |
+| switch history panes and return without leaked state | Tab through Changes, Trends, Captures and Health, toggle Migration, then leave and reopen | each pane header appears, and inventory state is unchanged after leaving |
 | resize narrow to wide without corrupting state | start at `60x20` in History, resize to `140x40`, keep navigating | panes keep working after the resize |
 | VM dashboard pages, ranges, resize, and quit mid-query | open a VM against the simulator, switch to the Disk page, step to 24h, resize `60x20`→`140x40`, step to the unloaded 7d range and quit at once | real performance queries render; the page and range survive both resizes; the process exits 0 with a query very likely still in flight |
 | ctrl-c cancels active background work | Ctrl-C while an assessment capture is running | exit status 0 |

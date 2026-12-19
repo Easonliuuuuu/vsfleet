@@ -81,7 +81,7 @@ func TestChangesHeaderKeepsTheListOnShortTerminals(t *testing.T) {
 				t.Fatalf("change list has %d rows, want at least 8:\n%s", got, viewText(m))
 			}
 			view := viewText(m)
-			for _, want := range []string{"appeared", "IMPACT"} {
+			for _, want := range []string{"appeared", "CHANGE"} {
 				if !strings.Contains(view, want) {
 					t.Fatalf("short header lost %q:\n%s", want, view)
 				}

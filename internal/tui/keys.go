@@ -65,6 +65,8 @@ type keyMap struct {
 	Doctor      key.Binding
 	Dashboard   key.Binding
 	History     key.Binding
+	Migration   key.Binding
+	Captures    key.Binding
 	Findings    key.Binding
 	Changes     key.Binding
 	Capture     key.Binding
@@ -227,6 +229,8 @@ func defaultKeys() keyMap {
 		VAppSort:       key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "sort")),
 		Doctor:         key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "diagnose")),
 		Dashboard:      key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "dashboard")),
+		Migration:      key.NewBinding(key.WithKeys("M"), key.WithHelp("M", "toggle migration")),
+		Captures:       key.NewBinding(key.WithKeys("C"), key.WithHelp("C", "captures")),
 		Findings:       key.NewBinding(key.WithKeys("F"), key.WithHelp("F", "findings")),
 		Changes:        key.NewBinding(key.WithKeys("D"), key.WithHelp("D", "changes")),
 		History:        key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "history")),
@@ -372,7 +376,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 	var panes helpSection
 	switch pane {
 	case historyPaneRuns:
-		panes = helpSection{"Runs pane", []key.Binding{
+		panes = helpSection{"Captures pane", []key.Binding{
 			k.Up, k.Down,
 			described(k.Open, "enter", "changes in this run"),
 			described(k.Base, "b", "compare from this run"),
@@ -393,7 +397,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 			described(k.Down, "↓/j", "scroll down"),
 			k.PageUp, k.PageDown, k.Home, k.End,
 			described(k.Open, "enter", "open finding"),
-			described(k.Filter, "/", "filter findings"),
+			described(k.Filter, "/", "filter findings"), k.Migration,
 		}}
 	default:
 		panes = helpSection{"Changes pane", []key.Binding{
@@ -586,6 +590,9 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 			if m.dashboardCharts() {
 				hints = append([]key.Binding{k.PerfRange}, hints...)
 			}
+		}
+		if !m.allScope && m.hasDashboardHistory() && !m.dashboard.expanded {
+			hints = append([]key.Binding{k.Captures}, hints...)
 		}
 		if m.showsCapacityHistory() {
 			action := described(k.Open, "enter", "audit")

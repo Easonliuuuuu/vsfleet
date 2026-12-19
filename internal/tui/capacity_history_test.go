@@ -14,7 +14,7 @@ func TestCapacityHistoryNavigation(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
 	press(t, m, "0", ">", "tab")
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "[30d]") || !strings.Contains(view, "no usable captures") {
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "[30d]") || !strings.Contains(view, "none in range · latest ") || !strings.Contains(view, "> longer range") {
 		t.Fatal(view)
 	}
 	press(t, m, ">")
@@ -35,7 +35,9 @@ func TestCapacityHistoryNavigation(t *testing.T) {
 }
 
 func TestCapacityHistoryCoverage(t *testing.T) {
-	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	b := &perfFakeBackend{fakeBackend: twoHealthy()}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
 	m.mode = modeDashboard
 	pending := m.ensureCapacityHistory(false)
 	press(t, m, "esc")
@@ -51,12 +53,15 @@ func TestCapacityHistoryCoverage(t *testing.T) {
 	fill := dashNow.AddDate(0, 0, 5)
 	days := 5.0
 	h.Datastores = []assessment.DatastoreCapacity{{Object: assessment.Object{Name: "rapid"}, Projection: &assessment.CapacityProjection{CrossesAt: &fill, DaysRemaining: &days, Confidence: assessment.ProjectionLow}}}
+	// Captures stopped while the clock moved on: the fill date is behind us.
+	passed := dashNow.AddDate(0, 0, -1)
+	h.Datastores = append(h.Datastores, assessment.DatastoreCapacity{Object: assessment.Object{Name: "overdue"}, Projection: &assessment.CapacityProjection{CrossesAt: &passed, DaysRemaining: &days, Confidence: assessment.ProjectionProjected}})
 	for _, size := range [][2]int{{40, 10}, {60, 20}, {80, 24}, {140, 40}} {
 		m.width, m.height = size[0], size[1]
 		m.capacityHistory.offset = 0
 		view := ansi.Strip(m.View())
 		if size[0] >= 80 {
-			for _, want := range []string{"1 skipped", "full within 30 days", "Stale snapshots rose", "▲ rapid", "low"} {
+			for _, want := range []string{"1 skipped", "full within 30 days", "1 datastore forecast full by now", "date passed", "Stale snapshots rose", "▲ rapid", "low"} {
 				if !strings.Contains(view, want) {
 					t.Fatalf("missing %q: %s", want, view)
 				}
@@ -81,10 +86,10 @@ func TestAuditNavigationAndMissingData(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	press(t, m, "0", "enter")
 	view := func() string { return ansi.Strip(m.View()) }
-	if !strings.Contains(view(), "no usable captures") {
-		t.Fatal(view())
+	if v := view(); !strings.Contains(v, "none in range") || strings.Contains(v, "Resource audit") || strings.Contains(v, "enter audit") {
+		t.Fatal("opened an audit of an empty range:", v)
 	}
-	press(t, m, ">", ">")
+	press(t, m, ">", ">", "enter")
 	if v := view(); !strings.Contains(v, "Resource audit") || !strings.Contains(v, "Physical host data incomplete") || strings.Contains(v, "×") {
 		t.Fatal(v)
 	}

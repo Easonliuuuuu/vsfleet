@@ -1256,11 +1256,32 @@ func (m *Model) helpLines() []string {
 	if m.helpFrom == modeDashboard {
 		k := m.keys
 		title = "Keys · Dashboard"
+		// Each page's keys under its own name; keys that work on every
+		// page go under Navigation.
 		sections = []helpSection{
-			{"Performance", []key.Binding{k.NextPane, k.ShorterRange, k.LongerRange, k.Findings, k.Changes, k.Captures}},
-			{"Capacity", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back}},
-			{"Fleet", []key.Binding{k.Up, k.Down, k.Open}},
-			{"Connection", []key.Binding{k.Reload, k.ReloadAll, k.Quit}},
+			{"Performance", []key.Binding{
+				described(k.NextPane, "tab", "Capacity page"),
+				described(k.PerfRange, "< / >", "chart range"),
+				described(k.Down, "↑/↓", "choose cluster"),
+				described(k.Open, "enter", "cluster trends"),
+				k.Findings, k.Changes, k.Captures,
+				described(k.Reload, "r", "refresh charts"),
+			}},
+			{"Capacity", []key.Binding{
+				described(k.NextPane, "tab", "Performance page"),
+				described(k.PerfRange, "< / >", "captures range"),
+				described(k.Down, "↑/↓", "scroll"),
+				described(k.Open, "enter", "resource audit"),
+				described(k.Reload, "r", "reload vCenter"),
+				k.ReloadAll,
+			}},
+			{"Navigation", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
+		}
+		if m.allScope {
+			sections = []helpSection{
+				{"Compare vCenters", []key.Binding{described(k.Down, "↑/↓", "choose vCenter"), described(k.Open, "enter", "open vCenter"), k.ReloadAll}},
+				sections[2],
+			}
 		}
 	}
 	if m.helpFrom == modeChanges {

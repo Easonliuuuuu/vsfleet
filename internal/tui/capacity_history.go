@@ -82,6 +82,10 @@ func (m *Model) capacityHistoryKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	h, k := &m.capacityHistory, m.keys
 	switch {
 	case !h.auditing && key.Matches(msg, k.Open):
+		if len(h.data.Samples) == 0 {
+			// Nothing to audit: the range holds no usable capture.
+			return nil, true
+		}
 		h.auditing, h.returnOffset = true, h.offset
 		return m.ensureCapacityHistory(true), true
 	case h.auditing && key.Matches(msg, k.Back):
@@ -156,6 +160,14 @@ func (m *Model) capturedGrowth() []string {
 		return []string{t.dim.Render(head + " · loading…")}
 	case h.err != nil:
 		return []string{t.warn.Render(head + " · " + h.err.Error())}
+	case n == 0 && !h.data.Earlier.IsZero():
+		// Name the evidence the range leaves out instead of looking empty.
+		hint := "H history"
+		if h.index < len(capacityWindows)-1 {
+			hint = "> longer range"
+		}
+		earlier := h.data.Earlier.Local()
+		return []string{t.dim.Render(head + " · none in range · latest " + earlier.Format("02 Jan 2006") + " (" + captureAge(earlier, m.now()) + ") · " + hint)}
 	case n == 0:
 		return []string{t.dim.Render(head + " · no usable captures · H history")}
 	}
@@ -168,6 +180,7 @@ func (m *Model) capturedGrowth() []string {
 		}
 		span = first.At.Local().Format(format) + " → " + last.At.Local().Format(format)
 	}
+	span += " · " + captureAge(last.At, m.now())
 	title := head + " · " + countWord(n, "run", "runs")
 	header := joinEnds(title, span, m.width)
 	lines := []string{t.header.Render(header)}
@@ -177,11 +190,17 @@ func (m *Model) capturedGrowth() []string {
 	if h.auditing {
 		return append(lines, m.auditLines(h.audit)...)
 	}
-	var due int
+	var due, passed int
 	for _, d := range h.data.Datastores {
-		if days := projectedDays(d); days != nil && *days <= trendAttentionDays {
+		switch {
+		case forecastPassed(d, m.now()):
+			passed++
+		case projectedDays(d) != nil && *projectedDays(d) <= trendAttentionDays:
 			due++
 		}
+	}
+	if passed > 0 {
+		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ %s forecast full by now · compare Storage above", countWord(passed, "datastore", "datastores"))))
 	}
 	if due > 0 {
 		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ %s full within %d days of last capture", countWord(due, "datastore", "datastores"), trendAttentionDays)))
@@ -214,7 +233,7 @@ func (m *Model) capturedGrowth() []string {
 		}
 		lines = append(lines, line)
 	}
-	if n == 1 && due == 0 {
+	if n == 1 && due+passed == 0 {
 		return append(lines, t.dim.Render("  One capture · growth needs 2 readings · forecasts need 3+"))
 	}
 	if len(h.data.Datastores) == 0 {
@@ -252,6 +271,8 @@ func (m *Model) datastoreForecasts(stores []assessment.DatastoreCapacity, last t
 			}
 			if p.DaysRemaining != nil && *p.DaysRemaining == 0 {
 				confidence = "observed"
+			} else if forecastPassed(ds, m.now()) {
+				confidence = "date passed"
 			}
 			if !p.CrossesAt.After(last.Add(24 * time.Hour * trendAttentionDays)) {
 				name = "▲ " + name
@@ -260,4 +281,27 @@ func (m *Model) datastoreForecasts(stores []assessment.DatastoreCapacity, last t
 		lines = append(lines, row(name, growth, date, confidence))
 	}
 	return lines
+}
+
+// forecastPassed reports a projected fill date that is already behind us.
+// Captures stop while time moves on, so the forecast no longer describes
+// the datastore; an observed full reading is still a fact.
+func forecastPassed(ds assessment.DatastoreCapacity, now time.Time) bool {
+	p := ds.Projection
+	if p == nil || p.CrossesAt == nil || p.DaysRemaining != nil && *p.DaysRemaining == 0 {
+		return false
+	}
+	return p.CrossesAt.Before(now)
+}
+
+// captureAge says how old a capture is in whole days.
+func captureAge(at, now time.Time) string {
+	switch days := int(now.Sub(at).Hours() / 24); {
+	case days < 1:
+		return "today"
+	case days == 1:
+		return "1 day ago"
+	default:
+		return fmt.Sprintf("%d days ago", days)
+	}
 }

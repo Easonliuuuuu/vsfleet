@@ -230,3 +230,58 @@ func TestDashboardLastSampleCoverage(t *testing.T) {
 		}
 	}
 }
+
+// vCenter publishes samples late, so the final bucket is usually empty.
+// Rows compare the bucket behind the vCenter's last reading instead.
+func TestDashboardClusterRowsUseLatestReading(t *testing.T) {
+	nan := math.NaN()
+	group := func(name string, cpu []float64, partial int) vsphere.GroupHistory {
+		return vsphere.GroupHistory{
+			ComputeGroup: computeGroup(&vsphere.Host{Name: name, Cluster: name, Location: vsphere.Location{Path: "/dc/host/" + name + "/h"}}),
+			Hosts:        1,
+			CPU:          vsphere.HostUsage{Values: cpu, Partial: partial},
+			Memory:       vsphere.HostUsage{Values: []float64{nan, nan, nan}},
+		}
+	}
+	tests := []struct {
+		name         string
+		groups       []vsphere.GroupHistory
+		want, reject []string
+	}{
+		{
+			name:   "rows read the vCenter's latest bucket",
+			groups: []vsphere.GroupHistory{group("east", []float64{40, 55, nan}, 0), group("west", []float64{20, nan, nan}, 0)},
+			want:   []string{"east", "55.0%"},
+			reject: []string{"40.0%", "20.0%", "partial coverage"},
+		},
+		{
+			name:   "legend appears with a partial row",
+			groups: []vsphere.GroupHistory{group("east", []float64{40, 55, nan}, 1)},
+			want:   []string{"55.0%*", "* partial coverage"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b := &dashboardBackend{fakeBackend: twoHealthy()}
+			m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
+			m.backend = b
+			m.width, m.height = 100, 30
+			press(t, m, "0")
+			data := &m.dashboard.data
+			data.CPU = vsphere.HostUsage{Values: []float64{30, 50, nan}}
+			data.Memory = vsphere.HostUsage{Values: []float64{60, 60, nan}}
+			data.Groups = tt.groups
+			view := ansi.Strip(m.View())
+			for _, want := range tt.want {
+				if !strings.Contains(view, want) {
+					t.Errorf("missing %q:\n%s", want, view)
+				}
+			}
+			for _, reject := range tt.reject {
+				if strings.Contains(view, reject) {
+					t.Errorf("unexpected %q:\n%s", reject, view)
+				}
+			}
+		})
+	}
+}

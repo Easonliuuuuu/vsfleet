@@ -2,6 +2,7 @@ package assessment
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -20,6 +21,10 @@ type CapacityHistory struct {
 	Skipped                   int
 	MatchedStores, SeenStores int
 	StoreGrowth               []StoreGrowth
+	// Earlier is the newest capture before the window. It is set only when
+	// the window holds no usable sample, so an empty range can say where
+	// the evidence is.
+	Earlier time.Time
 }
 
 type StoreGrowth struct {
@@ -122,6 +127,15 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		return CapacityHistory{}, fmt.Errorf("scan capacity history: %w", err)
 	}
 	if len(out.Samples) == 0 {
+		var at sql.NullInt64
+		err := s.Store.db.QueryRowContext(ctx, `SELECT max(r.started_at) FROM runs r JOIN context_runs c ON c.run_id=r.id
+ WHERE c.name=? COLLATE NOCASE AND r.started_at < ? AND r.status IN (?,?)`, name, since.UnixMilli(), RunComplete, RunPartial).Scan(&at)
+		if err != nil {
+			return CapacityHistory{}, fmt.Errorf("read earlier capture: %w", err)
+		}
+		if at.Valid {
+			out.Earlier = time.UnixMilli(at.Int64).UTC()
+		}
 		return out, nil
 	}
 	slices.Reverse(out.Samples)

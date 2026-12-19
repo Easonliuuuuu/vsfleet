@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -24,6 +25,9 @@ type dashboardSummary struct {
 	generation             uint64
 	findings, healthSource string
 	changes, diffSource    string
+	// healthAt and diffAt date the evidence, so its age is shown against
+	// the current clock rather than frozen when the summary was read.
+	healthAt, diffAt time.Time
 }
 
 func (m *Model) hasDashboardHistory() bool {
@@ -70,7 +74,7 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 	case h.err != nil:
 		out.findings = "Unavailable · open Health for details"
 	default:
-		out.healthSource = fmt.Sprintf("#%d · %s", h.report.RunID, h.capturedAt.Local().Format("02 Jan 2006"))
+		out.healthSource, out.healthAt = fmt.Sprintf("#%d · %s", h.report.RunID, h.capturedAt.Local().Format("02 Jan 2006")), h.capturedAt
 		c := h.report.Counts
 		out.findings = fmt.Sprintf("%d critical · %s · %d info", c.Critical, countWord(c.Warning, "warning", "warnings"), c.Info)
 		if len(h.missed) > 0 {
@@ -105,7 +109,7 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 	if err != nil {
 		return out
 	}
-	out.diffSource = fmt.Sprintf("#%d → #%d · %s", base, target, d.Target.StartedAt.Local().Format("02 Jan 2006"))
+	out.diffSource, out.diffAt = fmt.Sprintf("#%d → #%d · %s", base, target, d.Target.StartedAt.Local().Format("02 Jan 2006")), d.Target.StartedAt
 	out.changes = countWord(len(d.VMs), "VM", "VMs") + " · " + countWord(len(d.Snapshots), "snapshot", "snapshots") + " · " + countWord(len(d.Resources), "resource", "resources")
 	if len(d.Coverage) > 0 || len(d.Warnings) > 0 {
 		out.changes = "gaps · " + out.changes
@@ -122,15 +126,26 @@ func (m *Model) dashboardInsightLines() []string {
 	if p.cancel != nil || p.name != m.current().cc.Name {
 		return []string{m.theme.dim.Render("  Reading stored captures…"), ""}
 	}
-	line := func(label, value, source string) string {
-		// Keep the capture IDs visible when space is tight.
-		if 16+ansi.StringWidth(value)+ansi.StringWidth(source) > m.width {
-			source, _, _ = strings.Cut(source, " · ")
+	line := func(label, value, source string, at time.Time) string {
+		// Keep the capture IDs, then their age, visible when space is tight:
+		// old evidence must not pass for current.
+		if !at.IsZero() {
+			age := captureAge(at, m.now())
+			id, _, _ := strings.Cut(source, " · ")
+			switch full, short := source+" · "+age, id+" · "+age; {
+			case 16+ansi.StringWidth(value)+ansi.StringWidth(full) <= m.width:
+				source = full
+			case m.width-16-ansi.StringWidth(short) >= 20:
+				// Trim the counts' tail before dropping the age.
+				source = short
+			default:
+				source = id
+			}
 		}
 		if source != "" {
 			value = truncate(value, max(1, m.width-16-ansi.StringWidth(source)))
 		}
 		return joinEnds("  "+m.theme.accent.Render(pad(label, 12, false))+value, m.theme.dim.Render(source), m.width)
 	}
-	return []string{line("F Findings", s.findings, s.healthSource), line("D Changes", s.changes, s.diffSource)}
+	return []string{line("F Findings", s.findings, s.healthSource, s.healthAt), line("D Changes", s.changes, s.diffSource, s.diffAt)}
 }

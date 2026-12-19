@@ -70,10 +70,11 @@ keeps the previous charts and read time.
 Below the charts, use ↑ and ↓ to compare clusters and standalone hosts.
 VM counts use the runtime host of each VM in inventory and exclude templates.
 VMs without a matching host appear in the unplaced count. The VM column
-shows a dash until VM inventory loads. Percentages show the
-newest interval. A dash means that interval has no reading, even if the
-chart has an earlier value. An asterisk flags partial intervals anywhere
-in the range. Each sparkline shows peaks on a 0–100% scale.
+shows a dash until VM inventory loads. Percentages come from the same
+interval as the charts' last reading, so every row compares the same
+moment. A dash means that cluster has no reading in that interval, even if
+its sparkline has an earlier value. An asterisk flags partial intervals
+anywhere in the range. Each sparkline shows peaks on a 0–100% scale.
 
 Press `Enter` to open Trends in the [cluster workspace](tui-network.md#cluster-workspace).
 If cluster inventory is unavailable, the dashboard still shows the
@@ -85,6 +86,8 @@ the vCenter charts.
 From the dashboard, three shortcuts open stored history. The capture IDs
 and dates identify the evidence behind the two Performance summaries.
 Changing the chart range leaves both summaries unchanged.
+
+Each source also shows how many days ago it was captured.
 
 - `F` opens Health. The summary counts critical, warning and informational
   operational findings from the latest capture. **Partial** means some rules lacked
@@ -111,10 +114,12 @@ a failed refresh.
 Below inventory, **Captures** shows the selected site's stored history.
 Use `<` and `>` to switch between 7 days, 30 days (default), 90 days and
 one year. This range is independent of Performance. Scroll with ↑/↓ or
-Page Up/Page Down. The dates show the first and last usable captures.
+Page Up/Page Down. The dates show the first and last usable captures and
+the last one's age. When the range is empty, the date of the latest
+earlier capture appears instead.
 
-Press `Enter` on Capacity to open **Resource audit** for the same vCenter
-and range. Use `<` and `>` to change the range, scroll to see contributors,
+When the range has captures, press `Enter` on Capacity to open
+**Resource audit** for the same vCenter and range. Use `<` and `>` to change the range, scroll to see contributors,
 and press `Esc` to return to Capacity. The audit uses stored captures.
 Check the capture dates before comparing it with current inventory.
 
@@ -138,7 +143,9 @@ fill within 30 days of the last capture. Datastores with the earliest
 full dates appear first. Growth per week uses the change in used space
 between readings at least one day apart.
 
-**Full by** estimates when free space reaches zero. A forecast needs at
+**Full by** estimates when free space reaches zero. If that date has passed
+since the last capture, the forecast is marked **date passed**. Compare it
+with live Storage above and run a new capture. A forecast needs at
 least three readings spanning a day and increasing use. Sparse or uneven
 history, missing observations, a weak fit or a capacity change can lower
 confidence. An observed full datastore needs no forecast. A dash means

@@ -146,29 +146,20 @@ func loadHistoryRunsCmd(ctx context.Context, service *assessment.Service) tea.Cm
 	return func() tea.Msg { runs, err := service.Runs(ctx); return historyRunsMsg{runs: runs, err: err} }
 }
 
-// coverageRunLimit bounds how many runs the coverage matrix reads. The axis
-// can only draw a few dozen cells on any real terminal, and one query per run
-// is not worth paying for runs nothing will ever show.
+// coverageRunLimit bounds the history matrix and its default comparison.
 const coverageRunLimit = 40
+
+func recentCoverage(ctx context.Context, service *assessment.Service, runs []assessment.Run) (map[int64]map[string]string, error) {
+	if len(runs) == 0 {
+		return nil, nil
+	}
+	return service.Store.RunCoverage(ctx, runs[min(len(runs), coverageRunLimit)-1].ID, runs[0].ID)
+}
 
 func loadHistoryCoverageCmd(ctx context.Context, service *assessment.Service, runs []assessment.Run) tea.Cmd {
 	return func() tea.Msg {
-		coverage := make(map[int64]map[string]string, len(runs))
-		for i, run := range runs {
-			if i >= coverageRunLimit {
-				break
-			}
-			contexts, err := service.ContextRuns(ctx, run.ID)
-			if err != nil {
-				return historyCoverageMsg{err: err}
-			}
-			byName := make(map[string]string, len(contexts))
-			for _, c := range contexts {
-				byName[c.Name] = c.VMStatus
-			}
-			coverage[run.ID] = byName
-		}
-		return historyCoverageMsg{coverage: coverage}
+		coverage, err := recentCoverage(ctx, service, runs)
+		return historyCoverageMsg{coverage: coverage, err: err}
 	}
 }
 
@@ -293,30 +284,36 @@ func (m *Model) loadHistoryHealthCmd() tea.Cmd {
 	m.healthGeneration++
 	generation, ctx, service, scope := m.healthGeneration, m.ctx, m.assessment, m.historyScope()
 	return func() tea.Msg {
-		msg := historyHealthMsg{generation: generation}
-		if service == nil || service.Store == nil {
-			msg.err = fmt.Errorf("historical assessments are unavailable")
-			return msg
-		}
-		runID, err := service.Store.ResolveRunForContexts(ctx, "latest", scope)
-		if err != nil {
-			msg.err = err
-			return msg
-		}
-		data, err := service.Store.LoadExportDataForContexts(ctx, runID, scope)
-		if err != nil {
-			msg.err = err
-			return msg
-		}
-		msg.capturedAt = data.Run.StartedAt
-		for _, c := range data.Contexts {
-			if c.VMStatus != "success" {
-				msg.missed = append(msg.missed, c.Name)
-			}
-		}
-		msg.report = health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()})
+		msg := readHistoryHealth(ctx, service, scope)
+		msg.generation = generation
 		return msg
 	}
+}
+
+func readHistoryHealth(ctx context.Context, service *assessment.Service, scope []string) historyHealthMsg {
+	var msg historyHealthMsg
+	if service == nil || service.Store == nil {
+		msg.err = fmt.Errorf("historical assessments are unavailable")
+		return msg
+	}
+	runID, err := service.Store.ResolveRunForContexts(ctx, "latest", scope)
+	if err != nil {
+		msg.err = err
+		return msg
+	}
+	data, err := service.Store.LoadExportDataForContexts(ctx, runID, scope)
+	if err != nil {
+		msg.err = err
+		return msg
+	}
+	msg.capturedAt = data.Run.StartedAt
+	for _, c := range data.Contexts {
+		if c.VMStatus != "success" {
+			msg.missed = append(msg.missed, c.Name)
+		}
+	}
+	msg.report = health.Evaluate(data, health.Options{Thresholds: health.DefaultThresholds()})
+	return msg
 }
 
 func updateHistoryRunCmd(ctx context.Context, service *assessment.Service, runID int64, field, value string) tea.Cmd {

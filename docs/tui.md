@@ -75,6 +75,21 @@ compare neighbors over the same window without another query. Press
 `Esc` to return to the same row. Changes to the range carry back to
 the vCenter charts.
 
+Below the cluster list, two shortcuts open the selected vCenter’s stored
+history. The capture IDs and dates identify the evidence for each line.
+Changing the chart range leaves both summaries unchanged.
+
+- `F` opens Health. The summary counts critical, warning and informational
+  results from the latest capture. **Partial** means some rules lacked
+  coverage. A failed collection is marked incomplete.
+- `D` opens Changes. Counts cover changed VMs, snapshots and infrastructure
+  resources before grouping. The comparison uses the same baseline and
+  target as History, drawn from the latest 40 runs. **Gaps** indicates
+  coverage issues or comparison warnings.
+
+Press `Esc` to return to the selected cluster and range. Press `r` on
+Performance to refresh the charts and reread stored evidence.
+
 <a id="capacity-dashboard"></a>
 
 **Capacity** shows CPU, memory and storage use from loaded inventory. Coverage shows how many hosts

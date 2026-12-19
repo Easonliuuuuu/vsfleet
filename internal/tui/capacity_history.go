@@ -33,7 +33,7 @@ type capacityHistoryMsg struct {
 }
 
 func (m *Model) showsCapacityHistory() bool {
-	return !m.quitting && m.mode == modeDashboard && !m.allScope && !m.dashboardCharts() && m.current() != nil && m.assessment != nil && m.assessment.Store != nil
+	return !m.quitting && m.mode == modeDashboard && !m.allScope && !m.dashboardCharts() && m.current() != nil && m.hasDashboardHistory()
 }
 
 // Only read the local store when entering Capacity, changing scope/window

@@ -210,6 +210,16 @@ func (m *Model) dashboardFleet() []string {
 
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
+	if !m.allScope && m.current() != nil && m.hasDashboardHistory() && !m.dashboard.expanded {
+		switch {
+		case key.Matches(msg, k.Findings):
+			cmd := m.enterChanges()
+			m.switchHistoryPane(historyPaneHealth)
+			return cmd
+		case key.Matches(msg, k.Changes):
+			return m.enterChanges()
+		}
+	}
 	if m.showsCapacityHistory() {
 		if cmd, ok := m.capacityHistoryKey(msg); ok {
 			return cmd
@@ -241,7 +251,7 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):
 		m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
 	case key.Matches(msg, k.Reload) && m.canReadDashboardPerf(m.performanceState()):
-		return m.ensureDashboardPerf(true)
+		return tea.Batch(m.ensureDashboardPerf(true), m.ensureDashboardInsights(true))
 	case key.Matches(msg, k.Back), key.Matches(msg, k.Dashboard):
 		m.mode = modeBrowse
 	case key.Matches(msg, k.Kind):

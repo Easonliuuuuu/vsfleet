@@ -1,0 +1,131 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/easonliuuuuu/vsfleet/internal/assessment"
+)
+
+type dashboardInsights struct {
+	name       string
+	generation uint64
+	cancel     context.CancelFunc
+	summary    dashboardSummary
+}
+
+// Only keep the counts and provenance needed for the two dashboard lines.
+type dashboardSummary struct {
+	generation             uint64
+	findings, healthSource string
+	changes, diffSource    string
+}
+
+func (m *Model) hasDashboardHistory() bool {
+	return m.assessment != nil && m.assessment.Store != nil
+}
+
+// Stored results are independent of the chart range and its refresh timer.
+// Keep them across cluster navigation and discard them on a scope change.
+func (m *Model) ensureDashboardInsights(force bool) tea.Cmd {
+	p := &m.insights
+	name := ""
+	if !m.quitting && m.hasDashboardHistory() && !m.allScope && m.current() != nil &&
+		(m.mode == modeDashboard || m.mode == modeDetail && m.detailFrom == modeDashboard) {
+		name = m.current().cc.Name
+	}
+	if !force && (name == p.name || p.name == "" && !m.dashboardCharts()) {
+		return nil
+	}
+	if p.cancel != nil {
+		p.cancel()
+	}
+	*p = dashboardInsights{generation: p.generation + 1}
+	if name == "" || !m.dashboardCharts() {
+		return nil
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	p.name, p.cancel = name, cancel
+	service, gen := m.assessment, p.generation
+	return func() tea.Msg {
+		defer cancel()
+		summary := readDashboardSummary(ctx, service, name)
+		summary.generation = gen
+		return summary
+	}
+}
+
+func readDashboardSummary(ctx context.Context, service *assessment.Service, name string) dashboardSummary {
+	scope := []string{name}
+	var out dashboardSummary
+	h := readHistoryHealth(ctx, service, scope)
+	switch {
+	case errors.Is(h.err, assessment.ErrUnknownStoredContext):
+		out.findings = "No stored capture"
+	case h.err != nil:
+		out.findings = "Unavailable · open Health for details"
+	default:
+		out.healthSource = fmt.Sprintf("#%d · %s", h.report.RunID, h.capturedAt.Local().Format("02 Jan 2006"))
+		c := h.report.Counts
+		out.findings = fmt.Sprintf("%d critical · %s · %d info", c.Critical, countWord(c.Warning, "warning", "warnings"), c.Info)
+		if len(h.missed) > 0 {
+			out.findings = "Collection incomplete"
+		} else if len(h.report.CoverageIssues) > 0 || h.report.Coverage.RulesUnknown > 0 || h.report.Coverage.RulesSkipped > 0 {
+			out.findings = "partial · " + out.findings
+		}
+	}
+	if ctx.Err() != nil {
+		return out
+	}
+	out.changes = "Unavailable · open Changes for details"
+	runs, err := service.Runs(ctx)
+	if err != nil {
+		return out
+	}
+	coverage, err := recentCoverage(ctx, service, runs)
+	if err != nil {
+		return out
+	}
+	base, target, _, ok := defaultSpan(runs, coverage, scope)
+	if !ok {
+		out.changes = "Need two comparable captures"
+		return out
+	}
+	d, err := service.DiffForContexts(ctx, base, target, false, scope)
+	if err != nil {
+		return out
+	}
+	out.diffSource = fmt.Sprintf("#%d → #%d · %s", base, target, d.Target.StartedAt.Local().Format("02 Jan 2006"))
+	out.changes = countWord(len(d.VMs), "VM", "VMs") + " · " + countWord(len(d.Snapshots), "snapshot", "snapshots") + " · " + countWord(len(d.Resources), "resource", "resources")
+	if len(d.Coverage) > 0 || len(d.Warnings) > 0 {
+		out.changes = "gaps · " + out.changes
+	}
+	return out
+}
+
+func (m *Model) dashboardInsightLines() []string {
+	if !m.hasDashboardHistory() || m.bodyHeight() < 12 {
+		return nil
+	}
+	p := &m.insights
+	s := p.summary
+	if p.cancel != nil || p.name != m.current().cc.Name {
+		return []string{m.theme.dim.Render("  Reading stored captures…"), ""}
+	}
+	line := func(label, value, source string) string {
+		// Keep the capture IDs visible when space is tight.
+		if 16+ansi.StringWidth(value)+ansi.StringWidth(source) > m.width {
+			source, _, _ = strings.Cut(source, " · ")
+		}
+		if source != "" {
+			value = truncate(value, max(1, m.width-16-ansi.StringWidth(source)))
+		}
+		return joinEnds("  "+m.theme.accent.Render(pad(label, 12, false))+value, m.theme.dim.Render(source), m.width)
+	}
+	return []string{line("F Findings", s.findings, s.healthSource), line("D Changes", s.changes, s.diffSource)}
+}

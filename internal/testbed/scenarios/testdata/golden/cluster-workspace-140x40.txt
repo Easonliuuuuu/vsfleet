@@ -1,6 +1,6 @@
 vsfleet  DEMO · SAMPLE DATA  ◆ prod-vc  ·  1 connected
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-▸ compute-b   Cluster · prod-vc                                                                        [0 Summary] 1 Hosts & VMs  2 Storage 
+▸ compute-b   Cluster · prod-vc                                                               [0 Summary] 1 Hosts & VMs  2 Storage  3 Trends
 
 Health (live)
   Status              red  ✕
@@ -37,4 +37,4 @@ Contents
 Identity
   vCenter             prod-vc
 
-↑/k up  ↓/j down  enter open  0-2 page  esc back  ? help  q quit
+↑/k up  ↓/j down  enter open  0-3 page  esc back  ? help  q quit

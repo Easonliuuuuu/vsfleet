@@ -92,7 +92,7 @@ func (m *Model) viewDashboard() []string {
 	}
 	st := m.current()
 	if m.dashboardCharts() {
-		return m.dashboardPerformance(st)
+		return m.dashboardPerformance(st, nil)
 	}
 	status := dashboardStatus(st)
 	if st.inv == nil {
@@ -229,7 +229,7 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 			p.moveGroup(1)
 			return nil
 		case key.Matches(msg, k.Open) && p.groupIndex() >= 0:
-			p.expanded = true
+			m.openDashboardCluster()
 			return nil
 		}
 	}
@@ -241,7 +241,7 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 		m.dashboard.index = max(0, m.dashboard.index-1)
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):
 		m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
-	case key.Matches(msg, k.Reload) && m.canReadDashboardPerf():
+	case key.Matches(msg, k.Reload) && m.canReadDashboardPerf(m.performanceState()):
 		return m.ensureDashboardPerf(true)
 	case key.Matches(msg, k.Back), key.Matches(msg, k.Dashboard):
 		m.mode = modeBrowse

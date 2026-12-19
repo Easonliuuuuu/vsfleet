@@ -13,14 +13,9 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
-// A cluster's detail pane has three pages, chosen with 0–2 the way a switch
-// workspace's are. Summary is the field list, grouped in the order an
-// operator triages: is anything wrong, would it survive a host failure, why
-// are fewer hosts effective than present, is there room, is DRS acting, what
-// lives here. Hosts & VMs is the cluster's own inventory tree and Storage
-// which hosts mount which datastore. Everything on all three comes from the
-// inventory already loaded; nothing here asks the vCenter for more.
-var clusterPages = []string{"Summary", "Hosts & VMs", "Storage"}
+// The first three pages use loaded inventory. Trends shares the dashboard
+// performance window when the backend supports host history.
+var clusterPages = []string{"Summary", "Hosts & VMs", "Storage", "Trends"}
 
 const clusterBarWidth = 8
 
@@ -502,8 +497,23 @@ func (m *Model) clusterState(r row) *clusterView {
 func (m *Model) handleClusterKey(msg tea.KeyMsg, r row) (tea.Cmd, bool) {
 	cv := m.clusterState(r)
 	if key.Matches(msg, m.keys.ClusterPage) {
-		if i, err := strconv.Atoi(msg.String()); err == nil && i >= 0 && i < len(clusterPages) {
+		if i, err := strconv.Atoi(msg.String()); err == nil && i >= 0 && i < len(clusterPages) && (i != clusterTrendsPage || m.clusterTrendsOffered()) {
 			cv.page, cv.scroll = i, 0
+		}
+		return nil, true
+	}
+	if cv.page == clusterTrendsPage {
+		k := m.keys
+		switch {
+		case key.Matches(msg, k.ShorterRange):
+			m.dashboard.index = max(0, m.dashboard.index-1)
+		case key.Matches(msg, k.LongerRange):
+			m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
+		case key.Matches(msg, k.Reload):
+			return m.ensureDashboardPerf(true), true
+		case key.Matches(msg, k.Open, k.Up, k.Down, k.PageUp, k.PageDown, k.Home, k.End):
+		default:
+			return nil, false
 		}
 		return nil, true
 	}
@@ -575,11 +585,20 @@ func (m *Model) inventoryOf(context string) *vsphere.Inventory {
 
 // clusterPageTabs is the page bar shown at the right end of the pane's
 // header line.
-func (m *Model) clusterPageTabs(page int) string { return m.pageTabs(clusterPages, page) }
+func (m *Model) clusterPageTabs(page int) string {
+	pages := clusterPages
+	if !m.clusterTrendsOffered() {
+		pages = pages[:clusterTrendsPage]
+	}
+	return strings.TrimRight(m.pageTabs(pages, page), " ")
+}
 
-// viewClusterPage draws the Hosts & VMs or Storage page under the pane's
+// viewClusterPage draws a non-Summary page under the pane's
 // header line.
 func (m *Model) viewClusterPage(r row, cv *clusterView) []string {
+	if cv.page == clusterTrendsPage {
+		return m.clusterTrends(r)
+	}
 	// The field cursor belongs to Summary; here the header is drawn plain so
 	// the only highlighted line is the host the page's own cursor is on.
 	t := m.theme

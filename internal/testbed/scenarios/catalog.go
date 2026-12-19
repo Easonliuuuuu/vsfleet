@@ -54,7 +54,7 @@ var definitions = []Definition{
 	{Name: "vm-dashboard", Profile: "presentation", Purpose: "every VM chart page and range stays inside the terminal at each size"},
 	{Name: "vm-timeline", Profile: "presentation", Purpose: "a VM's stored changes, live vCenter events and the combined view stay inside the terminal and keep their sources apart"},
 	{Name: "network-switches", Profile: "presentation", Purpose: "port groups group under their switch and every switch page stays inside the terminal"},
-	{Name: "cluster-workspace", Profile: "presentation", Purpose: "a cluster's Summary, Hosts & VMs and Storage pages stay inside the terminal and surface its failover and storage gaps"},
+	{Name: "cluster-workspace", Profile: "presentation", Purpose: "a cluster's Summary, Hosts & VMs, Storage and Trends pages stay inside the terminal and surface its failover and storage gaps"},
 	{Name: "host-network", Profile: "presentation", Purpose: "a host's Network page stays inside the terminal and names the switch it is missing and the NICs no switch claims"},
 	{Name: "vlan-map", Profile: "presentation", Purpose: "the VLAN map and its cluster pair stay inside the terminal and name the VLANs a failover would strand"},
 }
@@ -492,13 +492,13 @@ func walkNetworkSwitches(m *tui.Model) error {
 	return nil
 }
 
-// walkClusterWorkspace opens compute-a and visits all three pages at each
+// walkClusterWorkspace opens compute-a and visits all four pages at each
 // size, folding a host open on Hosts & VMs and checking that Storage names
 // the host that lacks a datastore. It ends on compute-b's Summary, whose HA
 // failover capacity has fallen below its reserve.
 func walkClusterWorkspace(m *tui.Model) error {
-	pages := []string{"Summary", "Hosts & VMs", "Storage"}
-	for _, size := range [][2]int{{60, 20}, {100, 30}, {140, 40}} {
+	pages := []string{"Summary", "Hosts & VMs", "Storage", "Trends"}
+	for _, size := range walkSizes {
 		if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
 			return fmt.Errorf("cluster-workspace resize %dx%d: %w", size[0], size[1], err)
 		}
@@ -518,6 +518,9 @@ func walkClusterWorkspace(m *tui.Model) error {
 				plain := ansi.Strip(view)
 				if size[0] >= 100 && !strings.Contains(plain, fmt.Sprintf("[%d %s]", i, page)) {
 					return fmt.Errorf("cluster-workspace %s page %s does not mark its tab", page, where)
+				}
+				if page == "Trends" && (!strings.Contains(plain, "CPU  last") || !strings.Contains(plain, "Memory  last") || !strings.Contains(plain, "compute-a")) {
+					return fmt.Errorf("missing cluster charts %s: %s", where, plain)
 				}
 				if page == "Storage" && step == 0 && size[1] >= 30 && !strings.Contains(plain, "not on esxi-a-") {
 					return fmt.Errorf("cluster-workspace Storage page %s does not name the host missing a datastore", where)
@@ -572,7 +575,7 @@ func walkPerformance(m *tui.Model) error {
 			if err := boundedFrame(trends, size[0], size[1]); err != nil {
 				return err
 			}
-			if !strings.Contains(trends, "Trends ·") || !strings.Contains(trends, label) || !strings.Contains(trends, "Memory") {
+			if !strings.Contains(trends, "[3 Trends]") || !strings.Contains(trends, "Trends ·") || !strings.Contains(trends, label) || !strings.Contains(trends, "Memory") {
 				return fmt.Errorf("cluster trends missing: %s", trends)
 			}
 			if err := press(m, "esc"); err != nil {

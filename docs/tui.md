@@ -68,7 +68,9 @@ newest interval. A dash means that interval has no reading, even if the
 chart has an earlier value. An asterisk flags partial intervals anywhere
 in the range. Each sparkline shows peaks on a 0–100% scale.
 
-Press `Enter` to expand the selected row into Trends. Use ← and → to
+Press `Enter` to open Trends in the [cluster workspace](tui-network.md#cluster-workspace).
+If cluster inventory is unavailable, the dashboard still shows the
+selected row’s charts. Use ← and → to
 compare neighbors over the same window without another query. Press
 `Esc` to return to the same row. Changes to the range carry back to
 the vCenter charts.

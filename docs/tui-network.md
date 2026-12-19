@@ -92,14 +92,21 @@ the host has not joined a switch using it.
 
 ## Cluster workspace
 
-`Enter` on a cluster starts on Summary. Choose pages with `0`–`2`;
-`←`/`→` changes cluster while keeping the page.
+`Enter` on a cluster starts on Summary. Use `0`–`2` for inventory pages
+and `3` for Trends when the connection supports performance history.
+Use `←` and `→` to change clusters while keeping the page and range.
 
 | Key | Page | Shows |
 |---|---|---|
 | `0` | Summary | Live health/configuration issues; HA, monitoring, failover capacity/admission control; effective hosts and EVC; capacity, DRS, contents |
 | `1` | Hosts & VMs | Host state, CPU/memory use, VM count. `space` expands a host's VMs; `Enter` opens its Hosts-tab row. |
 | `2` | Storage | Datastore mounts, free space, and hosts missing shared mounts |
+| `3` | Trends | CPU and memory history, sample coverage, host and VM counts |
+
+Trends shares the [dashboard](tui.md#vcenter-dashboard) time range and
+host samples. Use `<` and `>` to change the window and `r` to refresh.
+In the all-vCenter list, Trends reads from the selected cluster's vCenter.
+Check the path above the charts to distinguish clusters with the same name.
 
 Summary marks fields `✓`, `▲`, or `✕` for conditions such as insufficient
 HA failover capacity, disabled admission control, unavailable hosts, manual
@@ -118,6 +125,6 @@ also lists mount coverage by cluster. For files, use the
 [datastore browser](tui-storage.md); for network coverage, use the
 [switch workspace](#networks-and-switches).
 
-Cluster pages use already-loaded inventory. Older captures and imported
+The first three pages use already-loaded inventory. Older captures and imported
 RVTools workbooks lack health, HA, DRS, EVC, and mount evidence; fields show
 `-` and Storage reports unread mounts.

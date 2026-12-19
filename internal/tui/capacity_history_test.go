@@ -1,0 +1,78 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/easonliuuuuu/vsfleet/internal/assessment"
+)
+
+func TestCapacityHistoryNavigation(t *testing.T) {
+	b := &dashboardBackend{fakeBackend: twoHealthy()}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
+	press(t, m, "0", ">", "tab")
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "[30d]") || !strings.Contains(view, "no usable captures") {
+		t.Fatal(view)
+	}
+	press(t, m, ">")
+	old := m.capacityHistory.generation
+	press(t, m, ">")
+	m.Update(capacityHistoryMsg{generation: old})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "1 → 1") || !strings.Contains(view, "2 runs") {
+		t.Fatal(view)
+	}
+	press(t, m, "a", "up", "enter")
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "2 → 1") || m.capacityHistory.name != "customer-a" {
+		t.Fatal(view)
+	}
+	press(t, m, "tab")
+	if !strings.Contains(m.View(), "24h") || len(b.reads) != 3 {
+		t.Fatal(b.reads, m.View())
+	}
+}
+
+func TestCapacityHistoryCoverage(t *testing.T) {
+	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.mode = modeDashboard
+	pending := m.ensureCapacityHistory(false)
+	press(t, m, "esc")
+	m.Update(pending())
+	if m.capacityHistory.name != "" || m.capacityHistory.cancel != nil {
+		t.Fatal("closed view accepted late read")
+	}
+	m.mode = modeDashboard
+	m.capacityHistory.name = "prod"
+	h := &m.capacityHistory.data
+	h.Skipped = 1
+	h.Samples = []assessment.CapacitySample{{At: dashNow.AddDate(0, 0, -7)}, {At: dashNow.AddDate(0, 0, -3)}, {At: dashNow, Stale: 5}}
+	fill := dashNow.AddDate(0, 0, 5)
+	days := 5.0
+	h.Datastores = []assessment.DatastoreCapacity{{Object: assessment.Object{Name: "rapid"}, Projection: &assessment.CapacityProjection{CrossesAt: &fill, DaysRemaining: &days, Confidence: assessment.ProjectionLow}}}
+	for _, size := range [][2]int{{40, 10}, {60, 20}, {80, 24}, {140, 40}} {
+		m.width, m.height = size[0], size[1]
+		m.capacityHistory.offset = 0
+		view := ansi.Strip(m.View())
+		if size[0] >= 80 {
+			for _, want := range []string{"1 skipped", "full within 30 days", "Stale snapshots rose", "▲ rapid", "low"} {
+				if !strings.Contains(view, want) {
+					t.Fatalf("missing %q: %s", want, view)
+				}
+			}
+		}
+		for range 25 {
+			press(t, m, "down")
+		}
+		view = ansi.Strip(m.View())
+		if !strings.Contains(view, "rapid") || len(strings.Split(view, "\n")) != m.height {
+			t.Fatal(view)
+		}
+		for _, line := range strings.Split(view, "\n") {
+			if ansi.StringWidth(line) > m.width {
+				t.Fatal(line)
+			}
+		}
+	}
+}

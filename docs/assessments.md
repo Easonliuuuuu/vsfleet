@@ -85,6 +85,14 @@ includes partial runs.
 
 ### Scope stored evidence
 
+The [Capacity dashboard](tui.md#capacity-dashboard) uses a calendar window
+for one vCenter. It includes a capture when that site's VM, snapshot and
+datastore collections succeeded or were empty, even if another site failed.
+It counts incomplete local captures and mismatched vCenter IDs as skipped.
+It only forecasts accessible datastores with usable space readings in the
+latest qualifying capture. The CLI and History Trends keep their existing
+run selection rules.
+
 `--context` scopes reports, diffs, exports, VM history and every
 [`analyze`](commands.md#analyze) command. Without it, an analysis covers every
 context the capture recorded, because its questions cross vCenters. Names come from the ledger, without current configuration,

@@ -597,6 +597,34 @@ func walkPerformance(m *tui.Model) error {
 	if !strings.Contains(m.View(), "[Capacity]") {
 		return fmt.Errorf("tab did not switch to capacity")
 	}
+	for i, window := range []string{"7d", "30d", "90d", "1y"} {
+		key := ">"
+		if i == 0 {
+			key = "<"
+		}
+		if err := press(m, key); err != nil {
+			return err
+		}
+		for _, size := range walkSizes {
+			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return err
+			}
+			view := ansi.Strip(m.View())
+			if size[0] >= 80 && window == "1y" {
+				for _, want := range []string{"5 runs", "GROWTH/WEEK", "FULL BY", "CONFIDENCE", "san-tier2-03", "Stale snapshots rose"} {
+					if !strings.Contains(view, want) {
+						return fmt.Errorf("annual capacity missing %q: %s", want, view)
+					}
+				}
+			}
+			if err := boundedFrame(view, size[0], size[1]); err != nil {
+				return fmt.Errorf("capacity %s: %w", window, err)
+			}
+			if !strings.Contains(view, "CAPTURES · "+window) || !strings.Contains(view, "Stale snapshots") {
+				return fmt.Errorf("capacity %s missing history: %s", window, view)
+			}
+		}
+	}
 	return press(m, "esc")
 }
 

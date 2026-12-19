@@ -654,6 +654,7 @@ type Model struct {
 	ctxCursor                 int
 	contextsFrom, historyFrom mode
 	dashboard                 dashboardPerf
+	capacityHistory           capacityHistoryState
 	// returnTo is the screen the form or the delete confirmation was opened
 	// from, so cancelling lands back where you were rather than on the table.
 	returnTo mode
@@ -887,6 +888,8 @@ func New(ctx context.Context, backend Backend, opts Options) *Model {
 		kind = k
 	}
 	m := &Model{
+		capacityHistory: capacityHistoryState{index: 1},
+
 		ctx:          ctx,
 		backend:      backend,
 		limiter:      limiter.New(maxConcurrentLoads),
@@ -1627,6 +1630,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case dsListingMsg:
 		return m, m.applyDSListing(msg)
 
+	case capacityHistoryMsg:
+		h := &m.capacityHistory
+		if h.generation == msg.generation && m.showsCapacityHistory() {
+			h.data, h.err, h.cancel = msg.data, msg.err, nil
+		}
+		return m, nil
 	case dashboardPerfMsg:
 		return m, m.applyDashboardPerf(msg)
 	case dashboardTick:
@@ -1802,7 +1811,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setMessage(fmt.Sprintf("assessment %d saved (%s)", msg.run.ID, msg.run.Status), msg.run.Status == assessment.RunPartial)
-		return m, tea.Batch(loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
+		return m, tea.Batch(m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), loadHistoryTrendsCmd(m.ctx, m.assessment, m.historyScope()), m.loadHistoryHealthCmd())
 	case historyTimelineMsg:
 		return m, m.applyHistoryTimeline(msg)
 	case vmEventsMsg:
@@ -1850,7 +1859,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
-		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false))
+		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false))
 	}
 	return m, nil
 }
@@ -2152,7 +2161,7 @@ func (m *Model) applyGroup(msg groupMsg) tea.Cmd {
 		st.inv.ApplyGroup(msg.group, msg.inv)
 		st.invalidateRows()
 	})
-	st.applyGroupState(msg.group, msg.inv, msg.generation, time.Now())
+	st.applyGroupState(msg.group, msg.inv, msg.generation, m.now())
 	st.phase = phaseLoading
 	st.loadingKind = msg.group
 	m.searchDirty = true

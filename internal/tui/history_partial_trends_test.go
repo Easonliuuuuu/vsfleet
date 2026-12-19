@@ -56,7 +56,14 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 		for _, width := range []int{60, 80, 100, 140} {
 			m.Update(tea.WindowSizeMsg{Width: width, Height: 24})
 			view := ansi.Strip(strings.Join(m.viewHistoryTrends(), "\n"))
-			for _, want := range []string{"All 5 stored assessments are partial.", "Incomplete VM coverage: dr-site", "capture a complete"} {
+			wants := []string{"All 5 stored assessments are partial.", "Incomplete VM coverage: dr-site", "capture a complete"}
+			if !all {
+				wants = []string{"5 usable runs", "usable local data: 5"}
+				if strings.Contains(view, "dr-site") {
+					t.Fatal("peer leaked into scoped Trends")
+				}
+			}
+			for _, want := range wants {
 				if !strings.Contains(view, want) {
 					t.Fatalf("all=%v width=%d missing %q:\n%s", all, width, want, view)
 				}
@@ -67,11 +74,11 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 				}
 			}
 		}
-		if m.historyChurn != nil && len(m.historyChurn.Points) > 0 {
+		if all && m.historyChurn != nil && len(m.historyChurn.Points) > 0 {
 			t.Fatal("partial runs became complete trend points")
 		}
 	}
-	if lines := trendEmptyExplanation(ctx, service, []string{"never-recorded"}); len(lines) != 0 {
+	if lines := readHistoryTrends(ctx, service, []string{"never-recorded"}).emptyExplanation; len(lines) != 0 {
 		t.Fatalf("unrelated partial runs explained an unknown scope: %v", lines)
 	}
 	last.demo = true
@@ -96,40 +103,58 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := last
-	drive(t, m, loadHistoryTrendsCmd(ctx, service, m.historyScope()))
+	drive(t, m, m.loadHistoryTrendsCmd())
 	if len(m.historyTrendsEmpty) > 0 || m.historyChurn == nil || len(m.historyChurn.Points) != 1 {
 		t.Fatal("complete capture did not replace the empty state")
 	}
 }
 
-// TestPartialTrendsNamesTheRunWideRule checks that a scoped Trends refusing a
-// run whose own vCenter was reached says the rule is per run, not per
-// vCenter (issue #479).
-func TestPartialTrendsNamesTheRunWideRule(t *testing.T) {
+func TestScopedTrendGapsAndRefresh(t *testing.T) {
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
 	ctx := context.Background()
-	when := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	run, err := store.StartRun(ctx, "synthetic", []*config.Context{{Name: "prod"}, {Name: "dr-site"}}, when)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range []assessment.ContextResult{
-		{Name: "prod", VCenterID: "vc-prod", Status: "success", VMs: []assessment.Observation{scopedVM("prod", "vc-prod", "billing")}, Collections: allKindsCollected()},
-		{Name: "dr-site", Status: "error", Error: "synthetic unreachable site"},
-	} {
-		if err := store.SaveContext(ctx, run.ID, r, when); err != nil {
+	service := &assessment.Service{Store: store}
+	for i, site := range []string{"old", "vc-prod", "vc-prod", "vc-prod", "vc-prod"} {
+		when := time.Unix(int64(i+1)*86400, 0)
+		run, err := store.StartRun(ctx, "synthetic", []*config.Context{{Name: "prod"}}, when)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := assessment.ContextResult{Name: "prod", VCenterID: site, Status: "success", VMs: []assessment.Observation{scopedVM("prod", site, "billing")}, Collections: allKindsCollected()}
+		if i == 2 {
+			result.Collections[3].Status = "failed"
+		}
+		if i == 4 {
+			result = assessment.ContextResult{Name: "prod", Status: "failed"}
+		}
+		if err := store.SaveContext(ctx, run.ID, result, when); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.FinishRun(ctx, run.ID, when); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.FinishRun(ctx, run.ID, when); err != nil {
-		t.Fatal(err)
+	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: service})
+	press(t, m, "H")
+	points := m.historyChurn.Points
+	if len(points) != 2 || points[0].Run.ID != 2 || points[1].Run.ID != 4 || points[1].Vanished != 0 || points[1].VMCount != 1 {
+		t.Fatalf("bad observations: %+v", points)
 	}
-	lines := strings.Join(trendEmptyExplanation(ctx, &assessment.Service{Store: store}, []string{"prod"}), "\n")
-	if !strings.Contains(lines, "only when it reached every vCenter it tried") {
-		t.Fatalf("explanation does not say the rule is per run:\n%s", lines)
+	view := ansi.Strip(strings.Join(m.viewHistoryTrends(), "\n"))
+	if !strings.Contains(view, "Local gaps skipped: 3") || !strings.Contains(view, "Current risk unknown") || strings.Contains(view, "No datastore fills") {
+		t.Fatal(view)
+	}
+	old := m.loadHistoryTrendsCmd()
+	current := m.loadHistoryTrendsCmd()
+	drive(t, m, old)
+	if m.historyChurn != nil {
+		t.Fatal("stale response restored old trends")
+	}
+	drive(t, m, current)
+	if m.historyChurn == nil {
+		t.Fatal("current response dropped")
 	}
 }

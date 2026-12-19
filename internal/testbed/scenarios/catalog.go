@@ -625,6 +625,24 @@ func walkPerformance(m *tui.Model) error {
 			}
 		}
 	}
+	if err := press(m, "H"); err != nil {
+		return err
+	}
+	for _, size := range walkSizes {
+		if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+			return err
+		}
+		view := ansi.Strip(m.View())
+		if err := boundedFrame(view, size[0], size[1]); err != nil {
+			return err
+		}
+		if strings.Contains(view, "-0 pts") || !strings.Contains(view, "5 usable runs") || !strings.Contains(view, "usable local data: 2") {
+			return fmt.Errorf("missing local trends: %s", view)
+		}
+	}
+	if err := press(m, "esc"); err != nil {
+		return err
+	}
 	return press(m, "esc")
 }
 

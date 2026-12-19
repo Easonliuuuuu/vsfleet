@@ -219,7 +219,10 @@ Health. `n` takes a capture of the current scope in the background.
   firmware or devices), then sizing, growth and churn.
 - **Trends** leads with datastores projected to fill within 30 days and
   growing stale snapshots, then CPU, memory, storage, and VM counts across up
-  to 30 runs.
+  to 30 runs. For one vCenter, Trends counts usable observations from partial
+  runs and shows how many local gaps it skipped. If the latest capture is
+  unavailable, read the figures as of the last usable capture. See
+  [stored evidence](assessments.md#scope-stored-evidence) for coverage rules.
 - **Runs** lists captures with their coverage, duration, label, pin and note.
 - **Health** shows the migration verdict and findings for the selected vCenter,
   worst first. It uses the latest capture that recorded that vCenter and shows

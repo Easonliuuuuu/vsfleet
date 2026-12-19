@@ -19,6 +19,7 @@ type TrendOptions struct {
 	Limit          int
 	IncludePartial bool
 	Contexts       []string
+	selectedRuns   []Run // Non-nil only for a frozen History window.
 }
 
 type ChurnPoint struct {
@@ -209,6 +210,9 @@ func contextPresent(c ContextRun, includePartial bool) bool {
 // --limit so the limit counts contributing assessments. With no context
 // requested the behaviour is unchanged: the eligible window, limited.
 func (s *Store) contributingTrendRuns(ctx context.Context, opts TrendOptions) ([]Run, error) {
+	if opts.selectedRuns != nil {
+		return opts.selectedRuns, nil
+	}
 	eligible, err := s.eligibleTrendRuns(ctx, opts)
 	if err != nil {
 		return nil, err

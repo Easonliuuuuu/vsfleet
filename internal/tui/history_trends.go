@@ -26,10 +26,26 @@ func (m *Model) viewHistoryTrends() []string {
 	if m.historyChurn != nil && len(m.historyChurn.Points) > 0 && m.historySnapshots != nil {
 		sub = trendWindowLabel(m.historyChurn.Points)
 	}
+	if m.trendCoverage.Partial > 0 || m.trendCoverage.Skipped > 0 {
+		sub = strings.Replace(sub, "complete", "usable", 1)
+	}
 	if scope := m.historyScopeLabel(); scope != "" {
 		sub = scope + " · " + sub
 	}
-	head := []string{t.title.Render("Trends"), "", t.dim.Render("  " + sub)}
+	head := []string{t.title.Render("Trends"), ""}
+	for _, line := range wrap(sub, m.width-4) {
+		head = append(head, t.dim.Render("  "+line))
+	}
+	if n := m.trendCoverage.Partial; n > 0 {
+		head = append(head, t.dim.Render(fmt.Sprintf("  Partial runs with usable local data: %d", n)))
+	}
+	if n := m.trendCoverage.Skipped; n > 0 {
+		warning := fmt.Sprintf("  Local gaps skipped: %d", n)
+		if m.trendCoverage.LatestSkipped {
+			warning += " · latest capture unavailable"
+		}
+		head = append(head, t.warn.Render(warning))
+	}
 	if len(m.historyTrendsEmpty) > 0 {
 		lines := append(head, "")
 		explanation := append([]string(nil), m.historyTrendsEmpty...)
@@ -38,7 +54,7 @@ func (m *Model) viewHistoryTrends() []string {
 			action = "Fix collection failures, then press n to capture again."
 		}
 		if m.demo {
-			action = "Demo history is fixed; complete runs are needed for Trends."
+			action = "Demo history is fixed."
 		}
 		explanation = append(explanation, action)
 		for _, paragraph := range explanation {
@@ -128,6 +144,12 @@ func (m *Model) trendAttentionLines() []string {
 	}
 	out := []string{t.header.Render("  NEEDS ATTENTION")}
 	if len(items) == 0 {
+		if m.trendCoverage.LatestSkipped {
+			return append(out, t.warn.Render("  Current risk unknown · latest capture unavailable"), "")
+		}
+		if len(m.historySnapshots.Points) < 2 {
+			return append(out, t.dim.Render("  At least two usable captures are needed."), "")
+		}
 		msg := fmt.Sprintf("No datastore fills within %d days, and stale snapshots are not rising.", trendAttentionDays)
 		for i, line := range wrap(msg, m.width-6) {
 			prefix := "  " + t.ok.Render("✓") + " "
@@ -278,6 +300,9 @@ func (m *Model) trendCapacitySection() *trendSection {
 		compute = estate["cluster"]
 	}
 	s := &trendSection{title: "CAPACITY NOW", heads: [3]string{"USED", "USED / TOTAL", ""}}
+	if m.trendCoverage.LatestSkipped {
+		s.title = "LAST KNOWN CAPACITY"
+	}
 	add := func(label string, pct *float64, amount, change string) {
 		r := trendRow{label: label, chart: m.trendBar(pct, &t.accent), cells: [3]string{percentCell(pct), amount, change}}
 		r.styles[2] = &t.dim
@@ -289,6 +314,9 @@ func (m *Model) trendCapacitySection() *trendSection {
 	pointsChange := func(first, last *float64) string {
 		if first == nil || last == nil {
 			return ""
+		}
+		if math.Abs(*last-*first) < 0.5 {
+			return "0 pts"
 		}
 		return fmt.Sprintf("%+.0f pts", *last-*first)
 	}

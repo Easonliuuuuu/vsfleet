@@ -48,7 +48,7 @@ func twoContextStore(t *testing.T) *assessment.Store {
 	ctx := context.Background()
 	prod := &config.Context{Name: "prod", Endpoint: "https://prod", Username: "user"}
 	customer := &config.Context{Name: "customer-a", Endpoint: "https://customer-a", Username: "user"}
-	// Trends reads complete assessments only, so every persisted kind has to
+	// Fleet Trends reads complete assessments only, so every persisted kind has to
 	// be recorded for the run to finish as complete rather than partial.
 	collected := allKindsCollected()
 	customerVMs := [][]assessment.Observation{

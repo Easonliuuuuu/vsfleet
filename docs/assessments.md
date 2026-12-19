@@ -90,8 +90,12 @@ for one vCenter. It includes a capture when that site's VM, snapshot and
 datastore collections succeeded or were empty, even if another site failed.
 It counts incomplete local captures and mismatched vCenter IDs as skipped.
 It only forecasts accessible datastores with usable space readings in the
-latest qualifying capture. The CLI and History Trends keep their existing
-run selection rules.
+latest qualifying capture.
+
+[History Trends](tui.md#history-workspace) also accepts successful local
+observations from partial runs. It needs host and cluster coverage in addition
+to the three collections above so all charts compare the same captures.
+Fleet Trends and the CLI default to complete runs.
 
 `--context` scopes reports, diffs, exports, VM history and every
 [`analyze`](commands.md#analyze) command. Without it, an analysis covers every

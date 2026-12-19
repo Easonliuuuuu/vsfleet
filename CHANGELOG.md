@@ -21,6 +21,29 @@
 * **vsphere:** pass the connection test with the built-in ReadOnly role instead of requiring `Sessions.ValidateSession` ([#189](https://github.com/Easonliuuuuu/vsfleet/issues/189))
 * **decommission:** rename the clean verdict from `ready` to `no-blockers` so it never reads as authorization to delete ([#98](https://github.com/Easonliuuuuu/vsfleet/issues/98))
 
+## [0.7.3](https://github.com/Easonliuuuuu/vsfleet/compare/v0.7.2...v0.7.3) (2026-12-19)
+
+
+### Features
+
+* **assessment:** export a Markdown health and drift digest ([#647](https://github.com/Easonliuuuuu/vsfleet/issues/647)) ([923c896](https://github.com/Easonliuuuuu/vsfleet/commit/923c8962311bca21a88d9aa031ebc88a9d463360))
+* **other:** remove expired CLI compatibility shims ([#614](https://github.com/Easonliuuuuu/vsfleet/issues/614)) ([b467f48](https://github.com/Easonliuuuuu/vsfleet/commit/b467f48a7053a4f95c315428ccde60d7cd2cc090))
+* **tui:** add a vCenter capacity dashboard ([#654](https://github.com/Easonliuuuuu/vsfleet/issues/654)) ([9c4e256](https://github.com/Easonliuuuuu/vsfleet/commit/9c4e256e6df0fe516c2de83e1bc73d0869893fa9))
+* **tui:** add performance trends to the cluster workspace ([#657](https://github.com/Easonliuuuuu/vsfleet/issues/657)) ([050203d](https://github.com/Easonliuuuuu/vsfleet/commit/050203d07b1083d01affdbeb35328682a92381a1))
+* **tui:** audit resource growth from the capacity dashboard ([#661](https://github.com/Easonliuuuuu/vsfleet/issues/661)) ([9bb7416](https://github.com/Easonliuuuuu/vsfleet/commit/9bb741656dde8723da34192ff8ee41a65237a466))
+* **tui:** chart vCenter CPU and memory history ([#655](https://github.com/Easonliuuuuu/vsfleet/issues/655)) ([cc3eb19](https://github.com/Easonliuuuuu/vsfleet/commit/cc3eb192af8963d576d42d28da6f9bf043d6524f))
+* **tui:** compare cluster performance on the vCenter dashboard ([#656](https://github.com/Easonliuuuuu/vsfleet/issues/656)) ([6583a9f](https://github.com/Easonliuuuuu/vsfleet/commit/6583a9fac64b6886f6b9bf1caa0af3af6e313e41))
+* **tui:** separate operational history from migration readiness ([#662](https://github.com/Easonliuuuuu/vsfleet/issues/662)) ([d28655a](https://github.com/Easonliuuuuu/vsfleet/commit/d28655acf67eb7920d7cbfec5c5d4c0083df46a6))
+* **tui:** show capture history and forecasts on the capacity dashboard ([#658](https://github.com/Easonliuuuuu/vsfleet/issues/658)) ([b3cffeb](https://github.com/Easonliuuuuu/vsfleet/commit/b3cffeb241bcc9c87e569717ed5f0cfb8ba494c2))
+* **tui:** summarize findings and recent changes on the dashboard ([#659](https://github.com/Easonliuuuuu/vsfleet/issues/659)) ([b5b51cb](https://github.com/Easonliuuuuu/vsfleet/commit/b5b51cb5e2a7dfc1eff2cb0a7f270724ebbc9a9f))
+
+
+### Bug Fixes
+
+* **tui:** correct dashboard VM counts and show sample coverage ([#665](https://github.com/Easonliuuuuu/vsfleet/issues/665)) ([6dc0cf9](https://github.com/Easonliuuuuu/vsfleet/commit/6dc0cf9a7aed6edff56abce551e7de242f61856c))
+* **tui:** keep valid vCenter trends when another site fails ([#660](https://github.com/Easonliuuuuu/vsfleet/issues/660)) ([112370d](https://github.com/Easonliuuuuu/vsfleet/commit/112370ddea00d30803418a2d13ace0b453c85766))
+* **tui:** scope History health to the selected vCenter ([#653](https://github.com/Easonliuuuuu/vsfleet/issues/653)) ([fbf6ef0](https://github.com/Easonliuuuuu/vsfleet/commit/fbf6ef0f708dce8025d3aad3e98e5c07fca3882f))
+
 ## [0.7.2](https://github.com/Easonliuuuuu/vsfleet/compare/v0.7.1...v0.7.2) (2026-12-16)
 
 

@@ -1,0 +1,171 @@
+package assessment
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"slices"
+	"sort"
+	"time"
+
+	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
+)
+
+// CapacityHistory is a single vCenter's observations, oldest first. Skipped
+// counts local coverage gaps, never observations of zero usage.
+type CapacityHistory struct {
+	Samples    []CapacitySample
+	Datastores []DatastoreCapacity
+	Skipped    int
+}
+
+type CapacitySample struct {
+	At                    time.Time
+	VMs, Snapshots, Stale int
+}
+
+// CapacityHistory reads counts and datastore evidence without loading every
+// VM payload or computing pairwise VM diffs for a year of captures. A failed
+// peer does not invalidate a successful local collection.
+func (s *Service) CapacityHistory(ctx context.Context, name string, since, until time.Time) (CapacityHistory, error) {
+	const query = `WITH samples AS (
+ SELECT r.id, r.started_at, c.vcenter_id, c.vm_status, vc.status AS vm_collection, sc.status AS snapshots,
+ dc.status AS datastores, dc.id AS collection,
+ count(DISTINCT v.id) AS vms, count(sn.id) AS total,
+ count(CASE WHEN sn.create_time <= c.finished_at - ? THEN 1 END) AS stale
+ FROM runs r JOIN context_runs c ON c.run_id=r.id
+ LEFT JOIN context_collections vc ON vc.context_run_id=c.id AND vc.kind='vm'
+ LEFT JOIN context_collections sc ON sc.context_run_id=c.id AND sc.kind='snapshot'
+ LEFT JOIN context_collections dc ON dc.context_run_id=c.id AND dc.kind='datastore'
+ LEFT JOIN vm_observations v ON v.context_run_id=c.id
+ LEFT JOIN snapshot_observations sn ON sn.vm_observation_id=v.id
+ WHERE c.name=? COLLATE NOCASE AND r.started_at BETWEEN ? AND ? AND r.status IN (?,?,?)
+ GROUP BY c.id
+ )
+ SELECT s.id,s.started_at,s.vcenter_id,s.vm_status,coalesce(s.vm_collection,s.vm_status),coalesce(s.snapshots,''),coalesce(s.datastores,''),
+ s.vms,s.total,s.stale,ro.payload
+ FROM samples s LEFT JOIN resource_observations ro ON ro.collection_id=s.collection
+ ORDER BY s.started_at DESC,s.id DESC,ro.moref`
+	rows, err := s.Store.db.QueryContext(ctx, query, (30 * 24 * time.Hour).Milliseconds(), name, since.UnixMilli(), until.UnixMilli(), RunComplete, RunPartial, RunFailed)
+	if err != nil {
+		return CapacityHistory{}, fmt.Errorf("read capacity history: %w", err)
+	}
+	defer rows.Close()
+	var out CapacityHistory
+	var prev, latest int64
+	var vc string
+	var usable bool
+	// Avoid retaining file inventories or a full resource per sample.
+	type reading struct {
+		id             int64
+		at             time.Time
+		name           string
+		capacity, free int64
+	}
+	series := map[string][]reading{}
+	for rows.Next() {
+		var id, at int64
+		var site, vm, collection, snap, ds string
+		var p CapacitySample
+		var payload []byte
+		if err := rows.Scan(&id, &at, &site, &vm, &collection, &snap, &ds, &p.VMs, &p.Snapshots, &p.Stale, &payload); err != nil {
+			return CapacityHistory{}, fmt.Errorf("read capacity sample: %w", err)
+		}
+		p.At = time.UnixMilli(at).UTC()
+		if prev != id {
+			prev = id
+			usable = Successful(vm) && Successful(collection) && Successful(snap) && Successful(ds)
+			if usable && len(out.Samples) == 0 {
+				vc, latest = site, id
+			}
+			usable = usable && site == vc
+			if usable {
+				out.Samples = append(out.Samples, p)
+			} else {
+				out.Skipped++
+			}
+		}
+		if !usable || len(payload) == 0 {
+			continue
+		}
+		var d struct {
+			ID            string `json:"id"`
+			Name          string `json:"name"`
+			Accessible    bool   `json:"accessible"`
+			CapacityBytes int64  `json:"capacity_bytes"`
+			FreeBytes     *int64 `json:"free_bytes"`
+		}
+		if err := json.Unmarshal(payload, &d); err != nil {
+			return CapacityHistory{}, fmt.Errorf("decode captured datastore: %w", err)
+		}
+		if !d.Accessible || d.ID == "" || d.CapacityBytes <= 0 || d.FreeBytes == nil || *d.FreeBytes < 0 || *d.FreeBytes > d.CapacityBytes {
+			continue
+		}
+		series[d.ID] = append(series[d.ID], reading{id, p.At, d.Name, d.CapacityBytes, *d.FreeBytes})
+	}
+	if err := rows.Err(); err != nil {
+		return CapacityHistory{}, fmt.Errorf("scan capacity history: %w", err)
+	}
+	if len(out.Samples) == 0 {
+		return out, nil
+	}
+	slices.Reverse(out.Samples)
+	for id, readings := range series {
+		if readings[0].id != latest {
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return CapacityHistory{}, err
+		}
+		slices.Reverse(readings)
+		points := make([]capacityPoint, len(readings))
+		for i, r := range readings {
+			points[i].run.StartedAt = r.at
+			points[i].ds.ds = vsphere.Datastore{CapacityBytes: r.capacity, FreeBytes: r.free}
+		}
+		first, last := points[0], points[len(points)-1]
+		d := DatastoreCapacity{Object: Object{Name: readings[len(readings)-1].name, ID: id}, SpanDays: last.run.StartedAt.Sub(first.run.StartedAt).Hours() / 24}
+		if len(points) > 1 {
+			d.UsedGrowthBytes = floatPtr(float64(last.ds.ds.UsedBytes() - first.ds.ds.UsedBytes()))
+		}
+		d.Projection = capacityProjection(points, CapacityThresholds{}, false, capacityChangedDuringWindow(points))
+		if d.Projection.CrossesAt != nil && d.Projection.CrossesAt.Before(last.run.StartedAt) {
+			d.Projection = unknownProjection("fill date outside supported range")
+		}
+		if (out.Skipped > 0 || len(points) < len(out.Samples)) && d.Projection.Confidence == ProjectionProjected {
+			d.Projection.Confidence = ProjectionLow
+			d.Projection.Reasons = append(d.Projection.Reasons, "missing observations")
+		}
+		out.Datastores = append(out.Datastores, d)
+	}
+	sort.Slice(out.Datastores, func(i, j int) bool {
+		a, b := out.Datastores[i], out.Datastores[j]
+		x, y := a.Projection.CrossesAt, b.Projection.CrossesAt
+		if x == nil && y != nil {
+			return false
+		}
+		if x != nil && y == nil {
+			return true
+		}
+		if x != nil && !x.Equal(*y) {
+			return x.Before(*y)
+		}
+		if x == nil {
+			rate := func(ds DatastoreCapacity) float64 {
+				if ds.UsedGrowthBytes == nil || ds.SpanDays < 1 {
+					return math.Inf(-1)
+				}
+				return *ds.UsedGrowthBytes / ds.SpanDays
+			}
+			if rate(a) != rate(b) {
+				return rate(a) > rate(b)
+			}
+		}
+		if a.Object.Name == b.Object.Name {
+			return a.Object.ID < b.Object.ID
+		}
+		return a.Object.Name < b.Object.Name
+	})
+	return out, nil
+}

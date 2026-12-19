@@ -96,7 +96,7 @@ func (m *Model) viewDashboard() []string {
 	}
 	status := dashboardStatus(st)
 	if st.inv == nil {
-		return []string{t.title.Render("Capacity"), "", t.dim.Render("  " + status + " · r reload")}
+		return m.capacityPage([]string{t.title.Render("Capacity"), "", t.dim.Render("  " + status + " · r reload")})
 	}
 	if status == "" {
 		status = "loaded inventory"
@@ -115,7 +115,7 @@ func (m *Model) viewDashboard() []string {
 		counts = append(counts, n)
 	}
 	lines = append(lines, "  "+strings.Join(counts, " · "))
-	if m.bodyHeight() > 7 {
+	if m.bodyHeight() > 7 && !m.showsCapacityHistory() {
 		lines = append(lines, "")
 	}
 	c := capacityForDashboard(st)
@@ -170,13 +170,7 @@ func (m *Model) viewDashboard() []string {
 		}
 		lines = append(lines, t.dim.Render(fmt.Sprintf("  %-12s %s", tabTitle(kind), asOf)))
 	}
-	if m.assessment != nil {
-		lines = append(lines, "", t.dim.Render("  H  View growth and forecasts from stored captures"))
-	}
-	for i, line := range lines {
-		lines[i] = truncate(line, m.width)
-	}
-	return scrollLines(lines, 0, m.bodyHeight())
+	return m.capacityPage(lines)
 }
 
 func (m *Model) dashboardFleet() []string {
@@ -216,6 +210,11 @@ func (m *Model) dashboardFleet() []string {
 
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
+	if m.showsCapacityHistory() {
+		if cmd, ok := m.capacityHistoryKey(msg); ok {
+			return cmd
+		}
+	}
 	p := &m.dashboard
 	if m.dashboardCharts() {
 		switch {

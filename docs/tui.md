@@ -84,6 +84,25 @@ each accessible datastore once, even when several hosts share it.
 A dash means no usable data. Check the last successful read times after
 a failed refresh.
 
+Below inventory, **Captures** shows the selected site's stored history.
+Use `<` and `>` to switch between 7 days, 30 days (default), 90 days and
+one year. This range is independent of Performance. Scroll with ↑/↓ or
+Page Up/Page Down. The dates show the first and last usable captures.
+
+Each sparkline follows capture order. VM counts include templates here.
+Snapshots are stale at 30 days of age **at capture time**. A triangle
+flags rising stale counts and datastores already full or projected to
+fill within 30 days of the last capture. Datastores with the earliest
+full dates appear first. Growth per week uses the change in used space
+between readings at least one day apart.
+
+**Full by** estimates when free space reaches zero. A forecast needs at
+least three readings spanning a day and increasing use. Sparse or uneven
+history, missing observations, a weak fit or a capacity change can lower
+confidence. An observed full datastore needs no forecast. A dash means
+no estimate is available. See [capture coverage](assessments.md#scope-stored-evidence)
+for which runs qualify.
+
 Press `a` to compare vCenters. Unloaded sites stay visible. Select a row
 and press `Enter` to open that vCenter, or use `c` to choose a context.
 On Capacity, use `r` to reload the selected vCenter or `R` to reload all. From the

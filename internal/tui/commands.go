@@ -235,7 +235,7 @@ func readHistoryTrends(ctx context.Context, service *assessment.Service, context
 	if msg.err != nil {
 		return msg
 	}
-	msg.capacityReport, msg.err = service.CapacityReport(ctx, opts, assessment.CapacityThresholds{FreePercent: 10})
+	msg.capacityReport, msg.err = service.CapacityReport(ctx, opts, assessment.CapacityThresholds{})
 	return msg
 }
 

@@ -264,7 +264,7 @@ func buildEstate(s siteSpec) *estate {
 			vm := vsphere.VM{
 				Location: loc("vm", name), ID: fmt.Sprintf("%s-vm-%d", s.ctx, seq), Name: name,
 				InstanceUUID: guid(s.ctx, "inst", name), BIOSUUID: guid(s.ctx, "bios", name),
-				Host: host.Name, Cluster: c.name,
+				Host: host.Name, RuntimeHostID: host.ID, Cluster: c.name,
 			}
 			fillVM(&vm, s, c, svc, k, dsIdx, pgNet, dvsUUID)
 			seedMigrationVM(&vm)

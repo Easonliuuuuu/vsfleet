@@ -58,12 +58,19 @@ batches. Each interval weights reporting hosts by their current CPU or
 memory capacity, including standalone hosts. This uses today's inventory,
 so it cannot reconstruct earlier host membership or hardware changes.
 Partial intervals include only reporting hosts. Empty intervals are gaps.
-The last reading can predate the query time. Averages and peaks summarize
+Each last reading shows its sample time in local time. If only some hosts
+reported in that interval, the fraction beside it gives their count.
+The read time above the charts is when the query ran. A missing counter
+means the vCenter did not advertise that metric. A range with no samples
+has no usable measurements for its requested interval.
+Averages and peaks summarize
 available interval averages when there is enough coverage. A failed refresh
 keeps the previous charts and read time.
 
 Below the charts, use ↑ and ↓ to compare clusters and standalone hosts.
-Host and VM counts come from the host inventory. Percentages show the
+VM counts use the runtime host of each VM in inventory and exclude templates.
+VMs without a matching host appear in the unplaced count. The VM column
+shows a dash until VM inventory loads. Percentages show the
 newest interval. A dash means that interval has no reading, even if the
 chart has an earlier value. An asterisk flags partial intervals anywhere
 in the range. Each sparkline shows peaks on a 0–100% scale.
@@ -240,7 +247,8 @@ Health. `n` takes a capture of the current scope in the background.
   operational list.
 - **Trends** leads with datastores projected to fill within 30 days and
   growing stale snapshots, then CPU, memory, storage, and VM counts across up
-  to 30 runs. For one vCenter, Trends counts usable observations from partial
+  to 30 runs. Fill dates use zero free space, as on Capacity. A missing
+  forecast leaves the risk unknown. For one vCenter, Trends counts usable observations from partial
   runs and shows how many local gaps it skipped. If the latest capture is
   unavailable, read the figures as of the last usable capture. See
   [stored evidence](assessments.md#scope-stored-evidence) for coverage rules.

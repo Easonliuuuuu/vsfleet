@@ -131,6 +131,7 @@ type VM struct {
 	// not a plain host name — see guestHostName.
 	GuestHostName string   `json:"guest_hostname,omitempty"`
 	Host          string   `json:"host"`
+	RuntimeHostID string   `json:"-"` // Live placement for dashboard counts, scoped to this vCenter.
 	Cluster       string   `json:"cluster"`
 	Folder        string   `json:"folder"`
 	Datastores    []string `json:"datastores"`

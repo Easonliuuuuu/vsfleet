@@ -80,11 +80,62 @@ func (m *Model) dashboardGroups(height int) []string {
 	start := max(0, cursor-rows+1)
 	for i := start; i < min(len(groups), start+rows); i++ {
 		g := groups[i]
-		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), fmt.Sprint(g.VMs), m.groupMetric(g.CPU, spark), m.groupMetric(g.Memory, spark))
+		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), groupVMCount(g), m.groupMetric(g.CPU, spark), m.groupMetric(g.Memory, spark))
 		if i == cursor {
 			line = m.theme.focused.Render(line)
 		}
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// The HostSystem.vm list includes templates. Count actual VMs by their
+// runtime host reference so duplicate host names cannot mix clusters.
+// VM inventory can arrive after the performance query, or refresh separately.
+func (p *dashboardPerf) updateVMCounts(st *contextState) {
+	vm, hosts := st.kind(vsphere.KindVM), st.kind(vsphere.KindHost)
+	if !p.vmRead.IsZero() && p.vmRead.Equal(vm.loadedAt) && p.hostRead.Equal(hosts.loadedAt) {
+		return
+	}
+	p.unplaced = 0
+	byHost := map[string]vsphere.ComputeGroup{}
+	counts := map[vsphere.ComputeGroup]int{}
+	for i := range st.inv.Hosts {
+		h := &st.inv.Hosts[i]
+		if h.ID != "" {
+			byHost[h.ID] = computeGroup(h)
+		}
+	}
+	if vm.loaded {
+		for i := range st.inv.VMs {
+			v := &st.inv.VMs[i]
+			if v.IsTemplate {
+				continue
+			}
+			if group, ok := byHost[v.RuntimeHostID]; ok {
+				counts[group]++
+			} else {
+				p.unplaced++
+			}
+		}
+	}
+	for i := range p.data.Groups {
+		g := &p.data.Groups[i]
+		g.VMs = -1
+		if vm.loaded {
+			g.VMs = counts[g.ComputeGroup]
+		}
+	}
+	p.vmRead, p.hostRead = vm.loadedAt, hosts.loadedAt
+}
+
+func groupVMCount(g vsphere.GroupHistory) string {
+	if g.VMs < 0 {
+		return "—"
+	}
+	return fmt.Sprint(g.VMs)
+}
+
+func groupScope(g vsphere.GroupHistory) string {
+	return countWord(g.Hosts, "host", "hosts") + " · " + groupVMCount(g) + " " + plural("VM", g.VMs)
 }

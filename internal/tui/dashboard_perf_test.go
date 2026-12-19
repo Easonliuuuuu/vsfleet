@@ -183,3 +183,50 @@ func TestDashboardClusterComparison(t *testing.T) {
 		t.Fatal("missing cluster silently replaced")
 	}
 }
+
+func TestDashboardVMPlacement(t *testing.T) {
+	st := newContextState(&config.Context{Name: "prod"})
+	st.inv = &vsphere.Inventory{
+		Hosts: []vsphere.Host{{ID: "h1", Name: "same", Cluster: "east", VMCount: 2}, {ID: "h2", Name: "same", Cluster: "west"}},
+		VMs:   []vsphere.VM{{RuntimeHostID: "h1"}, {RuntimeHostID: "h1", IsTemplate: true}, {RuntimeHostID: "gone"}},
+	}
+	p := dashboardPerf{}
+	for i := range st.inv.Hosts {
+		p.data.Groups = append(p.data.Groups, vsphere.GroupHistory{ComputeGroup: computeGroup(&st.inv.Hosts[i])})
+	}
+	p.updateVMCounts(st)
+	if got := groupVMCount(p.data.Groups[0]); got != "—" {
+		t.Fatal(got)
+	}
+	vm := st.kind(vsphere.KindVM)
+	vm.loaded, vm.loadedAt = true, dashNow
+	p.updateVMCounts(st)
+	if p.data.Groups[0].VMs != 1 || p.data.Groups[1].VMs != 0 || p.unplaced != 1 {
+		t.Fatal(p.data.Groups, p.unplaced)
+	}
+	vm.loadedAt = dashNow.Add(time.Second)
+	st.inv.VMs[0].RuntimeHostID = "h2"
+	p.updateVMCounts(st)
+	if p.data.Groups[0].VMs != 0 || p.data.Groups[1].VMs != 1 {
+		t.Fatal(p.data.Groups)
+	}
+}
+
+func TestDashboardLastSampleCoverage(t *testing.T) {
+	b := &dashboardBackend{fakeBackend: twoHealthy()}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
+	m.backend = b
+	m.width, m.height = 80, 24
+	press(t, m, "0", ">")
+	data := &m.dashboard.data
+	data.Hosts = 2
+	at := dashNow.Add(-time.Hour)
+	data.CPU = vsphere.HostUsage{Values: []float64{13, math.NaN()}, LatestAt: at, LatestHosts: 1, Partial: 1}
+	data.Memory = vsphere.HostUsage{CounterMissing: true}
+	view := ansi.Strip(m.View())
+	for _, want := range []string{"last 13.0% · " + at.Local().Format("Jan 02 15:04") + " · 1/2 hosts", "Memory · counter unavailable", "1 missing · 1 partial interval"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("missing %q: %s", want, view)
+		}
+	}
+}

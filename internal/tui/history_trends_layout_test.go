@@ -62,6 +62,12 @@ func TestTrendsLayout(t *testing.T) {
 			before: [2]string{"fills in ~3 days", "DATASTORE"},
 		},
 		{
+			name:   "sparse captures cannot clear datastore risk",
+			setup:  func(m *Model) { m.historyCapacityReport = &assessment.CapacityReport{Datastores: quiet} },
+			want:   []string{"Fill forecasts need 3+ readings"},
+			reject: []string{"No datastore fills", "✓"},
+		},
+		{
 			name: "quiet estate reads as checked",
 			setup: func(m *Model) {
 				m.historyCapacityReport = &assessment.CapacityReport{Datastores: []assessment.DatastoreCapacity{filling(120)}}

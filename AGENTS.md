@@ -28,6 +28,31 @@ Match the surrounding package before introducing a new pattern. CI runs
   `t.Helper()` in helpers, and golden files under `testdata/`. A fix
   includes a test that fails without it.
 
+## Designing the TUI
+
+Apply these principles to performance and detail views across resource
+tabs, including the vCenter dashboard, cluster Trends and VM charts.
+Use Grafana-style panels for related metrics. Keep inventory lists
+table-based and preserve keyboard navigation.
+
+- Give the same metric a consistent color and label across views. Keep
+  units, time ranges and scales visible so operators can compare readings.
+  Distinguish metrics with different meanings, such as active memory and
+  configured memory.
+- Lead with the value and unit. Use gauges for utilization, aligned bars
+  for comparisons and sparklines or area charts for change over time.
+  Reserve borders for related metrics and use a distinct focus marker.
+- Keep labels short. Put explanations and evidence in the drill-down.
+  Preserve scope, source, sample time, capture age and partial coverage
+  wherever they affect interpretation.
+- Distinguish inventory, performance samples and stored captures. Draw
+  gaps for missing samples. Collapse sparse charts and show an actionable
+  empty state. Never present an expired forecast as a current reading.
+- Pair color with text or shape. Check monochrome and narrow terminals.
+  Preserve nonzero counts and their labels before decorative elements.
+- Keep shortcuts discoverable. Esc restores the previous scope, range,
+  selection and scroll position.
+
 ## Writing documentation
 
 Follow [docs/writing.md](docs/writing.md): choose the page that owns the

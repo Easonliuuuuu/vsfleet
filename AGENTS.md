@@ -30,9 +30,15 @@ Match the surrounding package before introducing a new pattern. CI runs
 
 ## Designing the TUI
 
-Use Grafana-style panels for pane 0, with terminal-native charts and
-keyboard navigation. Keep inventory tables easy to scan.
+Apply these principles to performance and detail views across resource
+tabs, including the vCenter dashboard, cluster Trends and VM charts.
+Use Grafana-style panels for related metrics. Keep inventory lists
+table-based and preserve keyboard navigation.
 
+- Give the same metric a consistent color and label across views. Keep
+  units, time ranges and scales visible so operators can compare readings.
+  Distinguish metrics with different meanings, such as active memory and
+  configured memory.
 - Lead with the value and unit. Use gauges for utilization, aligned bars
   for comparisons and sparklines or area charts for change over time.
   Reserve borders for related metrics and use a distinct focus marker.

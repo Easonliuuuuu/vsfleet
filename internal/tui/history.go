@@ -143,6 +143,13 @@ func (m *Model) viewChangesHeader() string {
 	// The switch hint is the first thing to go when the badge leaves no room
 	// for it, rather than being cut mid-word.
 	full := left + t.dim.Render("   tab/⇧tab switch")
+	if m.historyFrom == modeDashboard && !m.healthDetail && !m.filtering && m.filter.Value() == "" {
+		back := t.accent.Render("Esc dashboard")
+		if ansi.StringWidth(full)+15 <= m.width {
+			return joinEnds(full, back, m.width)
+		}
+		return joinEnds(left, back, m.width)
+	}
 	if m.width > 0 && ansi.StringWidth(full) > m.width {
 		return truncate(left, m.width)
 	}

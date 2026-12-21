@@ -285,3 +285,28 @@ func TestDashboardClusterRowsUseLatestReading(t *testing.T) {
 		})
 	}
 }
+
+func TestClusterPlotLayout(t *testing.T) {
+	b := clusterHistoryFixture()
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
+	m.backend = b
+	m.width, m.height = 120, 34
+	press(t, m, "0")
+	g := m.dashboard.data.Groups[0]
+	g.Name = "second"
+	m.dashboard.data.Groups = append(m.dashboard.data.Groups[:1], g)
+	press(t, m, "down")
+	rows := m.dashboardGroups(6)
+	if len(rows) != 6 || !strings.Contains(ansi.Strip(rows[4]), "▸ second") || !strings.Contains(ansi.Strip(rows[5]), "host") {
+		t.Fatal(rows)
+	}
+	for _, i := range []int{1, 4} {
+		if !strings.Contains(rows[i], "CPU") || !strings.Contains(rows[i], "Memory") || ansi.StringWidth(rows[i]) != m.width {
+			t.Fatal(rows)
+		}
+	}
+	compact := m.dashboardGroups(4)
+	if len(compact) != 4 || !strings.Contains(ansi.Strip(compact[3]), "▸ second") {
+		t.Fatal(compact)
+	}
+}

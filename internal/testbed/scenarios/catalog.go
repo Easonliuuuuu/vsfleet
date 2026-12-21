@@ -284,17 +284,23 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
 				return Result{}, err
 			}
+			var footer string
 			for _, page := range []string{"[Performance]", "[Capacity]"} {
 				view := m.View()
 				if err := boundedFrame(view, size[0], size[1]); err != nil {
 					return Result{}, fmt.Errorf("dashboard %s: %w", page, err)
 				}
 				plain := ansi.Strip(view)
+				rows := strings.Split(plain, "\n")
+				if footer != "" && rows[len(rows)-1] != footer {
+					return Result{}, fmt.Errorf("dashboard shortcuts changed at %v: %s", size, plain)
+				}
+				footer = rows[len(rows)-1]
 				if !strings.Contains(plain, page) || (size[0] >= 80 && !strings.Contains(plain, "┌─ Storage")) {
 					return Result{}, fmt.Errorf("dashboard %s at %v: %s", page, size, plain)
 				}
-				for _, key := range []string{"F findings", "D changes"} {
-					if strings.Count(strings.ToLower(plain), strings.ToLower(key)) != 1 {
+				for key, duplicate := range map[string]string{"[F]": "F findings", "[D]": "D changes"} {
+					if strings.Count(plain, key) != 1 || strings.Contains(footer, duplicate) {
 						return Result{}, fmt.Errorf("expected one %s at %v: %s", key, size, plain)
 					}
 				}
@@ -646,7 +652,7 @@ func walkPerformance(m *tui.Model) error {
 			if ansi.Strip(m.View()) != view {
 				return fmt.Errorf("cluster return changed comparison")
 			}
-			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg", "F Findings", "D Changes", "#4 → #5"} {
+			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg", "[F]", "[D]", "#4 → #5"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}

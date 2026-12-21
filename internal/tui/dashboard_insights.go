@@ -43,14 +43,14 @@ func (m *Model) ensureDashboardInsights(force bool) tea.Cmd {
 		(m.mode == modeDashboard || m.mode == modeDetail && m.detailFrom == modeDashboard) {
 		name = m.current().cc.Name
 	}
-	if !force && (name == p.name || p.name == "" && !m.dashboardCharts()) {
+	if !force && name == p.name {
 		return nil
 	}
 	if p.cancel != nil {
 		p.cancel()
 	}
 	*p = dashboardInsights{generation: p.generation + 1}
-	if name == "" || !m.dashboardCharts() {
+	if name == "" {
 		return nil
 	}
 	ctx, cancel := context.WithCancel(m.ctx)
@@ -129,9 +129,14 @@ func (m *Model) dashboardInsightLines() []string {
 	}
 	p := &m.insights
 	s := p.summary
-	if p.cancel != nil || p.name != m.current().cc.Name {
-		return []string{"  F Findings   D Changes", m.theme.dim.Render("  Reading stored captures…")}
+	health, diff, width := "[F] Health", "[D] Changes", 12
+	if m.width >= 80 {
+		health, diff, width = "[F] Health findings", "[D] Inventory changes", 23
 	}
+	if p.cancel != nil || p.name != m.current().cc.Name {
+		s = dashboardSummary{findings: "Reading stored captures…", changes: "Comparing captures…"}
+	}
+	overhead := width + 4
 	line := func(label, value, source string, at time.Time) string {
 		// Keep the capture IDs, then their age, visible when space is tight:
 		// old evidence must not pass for current.
@@ -139,9 +144,16 @@ func (m *Model) dashboardInsightLines() []string {
 			age := captureAge(at, m.now())
 			id, _, _ := strings.Cut(source, " · ")
 			switch full, short := source+" · "+age, id+" · "+age; {
-			case 16+ansi.StringWidth(value)+ansi.StringWidth(full) <= m.width:
+			case overhead+ansi.StringWidth(value)+ansi.StringWidth(full) <= m.width:
 				source = full
-			case m.width-16-ansi.StringWidth(short) >= 20:
+				if overhead+ansi.StringWidth(value)+ansi.StringWidth(full)+9 <= m.width {
+					prefix := "Capture "
+					if strings.Contains(id, "→") {
+						prefix = "Captures "
+					}
+					source = prefix + full
+				}
+			case m.width-overhead-ansi.StringWidth(short) >= 20:
 				// Trim the counts' tail before dropping the age.
 				source = short
 			default:
@@ -149,7 +161,7 @@ func (m *Model) dashboardInsightLines() []string {
 			}
 		}
 		if source != "" {
-			budget := max(1, m.width-16-ansi.StringWidth(source))
+			budget := max(1, m.width-overhead-ansi.StringWidth(source))
 			if ansi.StringWidth(value) > budget {
 				// Keep nonzero counts and coverage warnings ahead of zero categories.
 				var priority []string
@@ -167,7 +179,7 @@ func (m *Model) dashboardInsightLines() []string {
 			}
 			value = truncate(value, budget)
 		}
-		return joinEnds("  "+m.theme.accent.Render(pad(label, 12, false))+value, m.theme.dim.Render(source), m.width)
+		return joinEnds("  "+m.theme.accent.Render(pad(label, width, false))+value, m.theme.dim.Render(source), m.width)
 	}
-	return []string{line("F Findings", s.findings, s.healthSource, s.healthAt), line("D Changes", s.changes, s.diffSource, s.diffAt)}
+	return []string{line(health, s.findings, s.healthSource, s.healthAt), line(diff, s.changes, s.diffSource, s.diffAt)}
 }

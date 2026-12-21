@@ -20,6 +20,7 @@ var capacityWindows = []struct {
 
 type capacityHistoryState struct {
 	index, offset, returnOffset int
+	pageSize                    int
 	auditing                    bool
 	audit                       assessment.ResourceAudit
 	name                        string
@@ -112,15 +113,15 @@ func (m *Model) capacityHistoryKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case key.Matches(msg, k.Down):
 		h.offset++
 	case key.Matches(msg, k.PageUp):
-		h.offset -= m.bodyHeight() - 1
+		h.offset -= max(1, h.pageSize)
 	case key.Matches(msg, k.PageDown):
-		h.offset += m.bodyHeight() - 1
+		h.offset += max(1, h.pageSize)
 	case key.Matches(msg, k.Home):
 		h.offset = 0
 	case key.Matches(msg, k.End):
 		h.offset = 1 << 30
 	case key.Matches(msg, k.Reload, k.ReloadAll):
-		return tea.Batch(m.handleBrowseKey(msg), m.ensureCapacityHistory(true)), true
+		return tea.Batch(m.handleBrowseKey(msg), m.ensureCapacityHistory(true), m.ensureDashboardInsights(true)), true
 	default:
 		return nil, false
 	}
@@ -138,7 +139,11 @@ func (m *Model) capacityPage(lines []string) []string {
 		if h.auditing {
 			lines = []string{m.theme.title.Render("Capacity / Resource audit") + "  " + m.theme.dim.Render(h.name)}
 		}
-		lines[0] = joinEnds(lines[0], m.theme.accent.Render(strings.Join(windows, " ")), m.width)
+		window := strings.Join(windows, " ")
+		if m.width < 55 {
+			window = windows[h.index]
+		}
+		lines[0] = joinEnds(lines[0], m.theme.accent.Render(window), m.width)
 		lines = append(lines, m.capturedGrowth()...)
 		if !h.auditing && m.current().inv != nil && m.current().kind(vsphere.KindDatastore).loaded {
 			lines = append(lines, m.inventoryStores(m.current())...)
@@ -147,8 +152,24 @@ func (m *Model) capacityPage(lines []string) []string {
 	for i, line := range lines {
 		lines[i] = truncate(line, m.width)
 	}
-	h.offset = clamp(h.offset, 0, max(0, len(lines)-m.bodyHeight()))
-	return append(lines[:1], scrollLines(lines[1:], h.offset, m.bodyHeight()-1)...)
+	head := []string{lines[0]}
+	if m.showsCapacityHistory() && !h.auditing {
+		head = append(head, m.dashboardInsightLines()...)
+		var actions []string
+		if len(h.data.Samples) > 0 {
+			actions = append(actions, "Enter audit")
+		}
+		if len(lines)-1+len(head)+len(actions) > m.bodyHeight() {
+			actions = append(actions, "↑↓ scroll")
+		}
+		if len(actions) > 0 {
+			head = append(head, m.theme.dim.Render("  "+strings.Join(actions, " · ")))
+		}
+	}
+	room := max(0, m.bodyHeight()-len(head))
+	h.pageSize = room
+	h.offset = clamp(h.offset, 0, max(0, len(lines)-1-room))
+	return append(head, scrollLines(lines[1:], h.offset, room)...)
 }
 
 func (m *Model) capturedGrowth() []string {

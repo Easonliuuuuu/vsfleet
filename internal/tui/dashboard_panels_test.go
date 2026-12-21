@@ -24,7 +24,7 @@ func TestDashboardPanelLayout(t *testing.T) {
 	for _, size := range [][2]int{{60, 20}, {80, 24}, {120, 34}, {160, 45}} {
 		m.width, m.height = size[0], size[1]
 		view := ansi.Strip(m.View())
-		for _, want := range []string{"17 warnings", "2 resources", "F Findings", "D Changes"} {
+		for _, want := range []string{"17 warnings", "2 resources", "[F] Health", "[D] "} {
 			if strings.Count(view, want) != 1 {
 				t.Fatalf("want one %q at %v:\n%s", want, size, view)
 			}

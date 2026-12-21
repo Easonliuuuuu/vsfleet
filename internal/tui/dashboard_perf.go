@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/perf"
@@ -152,17 +153,22 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 	if !m.liveRefresh() {
 		source = strings.TrimPrefix(source, "live · ")
 	}
-	lines := []string{t.title.Render("[Performance]  Capacity") + "    " + t.accent.Render(rng.label) + " · " + t.dim.Render(source)}
+	tabs := m.dashboardTabs()
+	window := t.accent.Render(rng.label)
+	if ansi.StringWidth(tabs)+ansi.StringWidth(rng.label+" · "+source)+2 <= m.width {
+		window += " · " + t.dim.Render(source)
+	}
+	lines := []string{joinEnds(tabs, window, m.width)}
 	if cluster != nil {
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}
 	const panelWidth = 80
 	if cluster == nil && !p.expanded {
+		lines = append(lines, m.dashboardInsightLines()...)
 		if st.inv != nil && m.width >= panelWidth && m.bodyHeight() >= 19 {
 			lines = append(lines, m.inventoryPanels(st)...)
 			lines = append(lines, m.inventoryTimes(st))
 		}
-		lines = append(lines, m.dashboardInsightLines()...)
 	}
 	switch {
 	case st.loggedOut || st.credentialsRequired():
@@ -217,7 +223,12 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				lines = append(lines, "  ←/→ change cluster · Esc comparison")
 			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
 				// Leave room for a one-row plot and its axis on narrow screens.
-				reserve = min(2+min(4, len(p.data.Groups)), max(3, m.bodyHeight()-len(lines)-9))
+				n := min(4, len(p.data.Groups))
+				available := m.bodyHeight() - len(lines) - 9
+				reserve = min(2+n, max(3, available))
+				if m.width >= panelWidth && available >= 3*n {
+					reserve = 3 * n
+				}
 			}
 			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}

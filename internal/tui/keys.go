@@ -585,28 +585,17 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		return []key.Binding{k.Open, k.Filter, described(k.Sort, "s", "sort: name/status"), k.Reload, k.Back, k.Help, k.Quit}
 	case modeDashboard:
 		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
-		if _, ok := m.backend.(hostHistoryBackend); ok {
-			hints = append([]key.Binding{k.NextPaneBrief}, hints...)
-			if m.dashboardCharts() {
-				hints = append([]key.Binding{k.PerfRange}, hints...)
-			}
+		if m.showsCapacityHistory() && m.capacityHistory.auditing {
+			return []key.Binding{described(k.Back, "esc", "capacity"), k.PerfRange, described(k.Down, "↑↓", "scroll"), k.Reload, k.Help, k.Quit}
+		}
+		if m.dashboardCharts() || m.showsCapacityHistory() {
+			hints = append([]key.Binding{k.PerfRange}, hints...)
 		}
 		if !m.allScope && m.hasDashboardHistory() && !m.dashboard.expanded {
 			hints = append([]key.Binding{k.Captures}, hints...)
-		}
-		if m.showsCapacityHistory() {
-			action := described(k.Open, "enter", "audit")
-			if m.capacityHistory.auditing {
-				return []key.Binding{described(k.Back, "esc", "capacity"), k.PerfRange, described(k.Down, "↑↓", "scroll"), k.Reload, k.Help, k.Quit}
+			if m.bodyHeight() < 12 {
+				hints = append([]key.Binding{k.Findings, k.Changes}, hints...)
 			}
-			hints = append([]key.Binding{k.PerfRange, described(k.Down, "↑↓", "scroll")}, hints...)
-			if len(m.capacityHistory.data.Samples) > 0 {
-				hints = append([]key.Binding{action}, hints...)
-			}
-		}
-		// Performance already displays both shortcuts beside its summaries.
-		if !m.allScope && m.hasDashboardHistory() && !m.dashboard.expanded && (!m.dashboardCharts() || m.bodyHeight() < 12) {
-			hints = append([]key.Binding{k.Findings, k.Changes}, hints...)
 		}
 		if m.allScope {
 			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}

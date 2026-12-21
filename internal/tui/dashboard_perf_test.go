@@ -162,25 +162,21 @@ func TestDashboardClusterComparison(t *testing.T) {
 	m.backend = backend
 	m.width, m.height = 80, 24
 	press(t, m, "0")
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "—*") || !strings.Contains(view, "Host · solo") {
+	m.dashboard.data.CPU.Values = []float64{60, 70}
+	if g, f, v, ok := m.dashboard.busiest(); !ok || g != b || f != cpuChart || v != 70 {
+		t.Fatal(g, f, v)
+	}
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "[4] Clusters") || strings.Contains(view, "Enter trends") || strings.Contains(view, "Host · solo") {
 		t.Fatal(view)
 	}
-	press(t, m, "down", "enter", ">")
-	if view := ansi.Strip(m.View()); !strings.Contains(view, b.Path) || !strings.Contains(view, "last 70.0%") || !strings.Contains(view, "24h") {
-		t.Fatal(view)
-	}
-	press(t, m, "left")
-	if !strings.Contains(m.View(), a.Path) {
-		t.Fatal(m.View())
-	}
-	press(t, m, "right", "esc")
-	if len(backend.reads) != 2 || m.dashboard.selected != b || !strings.Contains(m.View(), "2/3") || !strings.Contains(m.View(), "24h") {
-		t.Fatal(m.View(), backend.reads)
+	press(t, m, "down", "enter")
+	if m.mode != modeDashboard {
+		t.Fatal("dashboard still selects clusters")
 	}
 	backend.groups = backend.groups[:1]
-	press(t, m, "enter", "r")
-	if m.dashboard.expanded || m.dashboard.selected != a {
-		t.Fatal("missing cluster silently replaced")
+	press(t, m, "r")
+	if _, _, _, ok := m.dashboard.busiest(); ok {
+		t.Fatal("reused old reading")
 	}
 }
 
@@ -266,7 +262,10 @@ func TestDashboardClusterRowsUseLatestReading(t *testing.T) {
 			m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 			m.backend = b
 			m.width, m.height = 100, 30
-			press(t, m, "0")
+			inv := b.inventories["prod"]
+			inv.Clusters[0].Name = "east"
+			inv.Clusters[0].Path = tt.groups[0].Path
+			press(t, m, "4")
 			data := &m.dashboard.data
 			data.CPU = vsphere.HostUsage{Values: []float64{30, 50, nan}}
 			data.Memory = vsphere.HostUsage{Values: []float64{60, 60, nan}}
@@ -291,22 +290,17 @@ func TestClusterPlotLayout(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
 	m.width, m.height = 120, 34
-	press(t, m, "0")
-	g := m.dashboard.data.Groups[0]
-	g.Name = "second"
-	m.dashboard.data.Groups = append(m.dashboard.data.Groups[:1], g)
-	press(t, m, "down")
-	rows := m.dashboardGroups(6)
-	if len(rows) != 6 || !strings.Contains(ansi.Strip(rows[4]), "▸ second") || !strings.Contains(ansi.Strip(rows[5]), "host") {
-		t.Fatal(rows)
-	}
-	for _, i := range []int{1, 4} {
-		if !strings.Contains(rows[i], "CPU") || !strings.Contains(rows[i], "Memory") || ansi.StringWidth(rows[i]) != m.width {
+	press(t, m, "4")
+	for _, size := range [][3]int{{120, 34, 2}, {80, 24, 1}, {40, 10, 1}} {
+		m.width, m.height = size[0], size[1]
+		rows := m.clusterComparison(mustRow(t, m))
+		if len(rows) != size[2] || !strings.Contains(rows[0], "CPU") {
 			t.Fatal(rows)
 		}
-	}
-	compact := m.dashboardGroups(4)
-	if len(compact) != 4 || !strings.Contains(ansi.Strip(compact[3]), "▸ second") {
-		t.Fatal(compact)
+		for _, line := range rows {
+			if ansi.StringWidth(line) > m.width {
+				t.Fatal(line)
+			}
+		}
 	}
 }

@@ -92,6 +92,14 @@ the host has not joined a switch using it.
 
 ## Cluster workspace
 
+Press `4` to compare clusters and standalone hosts within one vCenter.
+When performance history is available, each inventory row shows CPU and
+memory on a 0–100% scale. Use `<` and `>` to change the range.
+Each percentage uses the interval of the latest vCenter reading for that
+metric. A dash means the resource did not report in that interval.
+An asterisk flags partial coverage in the window. The charts retain peaks
+when several intervals share a column.
+
 `Enter` on a cluster starts on Summary. Use `0`–`2` for inventory pages
 and `3` for Trends when the connection supports performance history.
 Use `←` and `→` to change clusters while keeping the page and range.

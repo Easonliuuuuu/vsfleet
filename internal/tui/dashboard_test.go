@@ -121,7 +121,7 @@ func TestDashboardHelpGroupsKeysByPage(t *testing.T) {
 	}
 	for _, tt := range []struct{ title, want string }{
 		{"Capacity", "resource audit"},
-		{"Performance", "cluster trends"},
+		{"Performance", "compare clusters"},
 		{"Navigation", "contexts"},
 	} {
 		if !strings.Contains(section(tt.title), tt.want) {

@@ -135,7 +135,11 @@ func (m *Model) tableHeight() int {
 		st := m.ensureSearch(m.filter.Value())
 		chrome, unread = searchChrome, len(st.missing)+len(st.incomplete)
 	}
-	return max(1, m.bodyHeight()-chrome-unread)
+	height := m.bodyHeight() - chrome - unread
+	if m.mode != modeSearch && m.compareClusters() {
+		height /= 1 + m.clusterPlotHeight()
+	}
+	return max(1, height)
 }
 
 // viewHeader names the scope on the left and the sort order on the right.
@@ -339,6 +343,10 @@ func (m *Model) viewBrowse() []string {
 	w := m.width
 	lines := []string{t.rule.Render(strings.Repeat("─", w))}
 
+	compare := m.compareClusters()
+	if compare {
+		lines[0] = m.clusterComparisonHeader()
+	}
 	cols := m.browseColumns()
 	widths := layoutColumns(cols, w-glyphGutter)
 	m.fitColumns(cols, widths)
@@ -357,6 +365,9 @@ func (m *Model) viewBrowse() []string {
 	}
 	for i := m.offset; i < len(rows) && i < m.offset+h; i++ {
 		lines = append(lines, m.renderRow(rows[i], cols, widths, i == m.cursor))
+		if compare {
+			lines = append(lines, m.clusterComparison(rows[i])...)
+		}
 	}
 	// Failures are listed under the table rather than replacing it: the
 	// vCenters that did answer are still the answer to the question asked.
@@ -1262,8 +1273,7 @@ func (m *Model) helpLines() []string {
 			{"Performance", []key.Binding{
 				described(k.NextPane, "tab", "Capacity page"),
 				described(k.PerfRange, "< / >", "chart range"),
-				described(k.Down, "↑/↓", "choose cluster"),
-				described(k.Open, "enter", "cluster trends"),
+				described(k.Kind, "4", "compare clusters"),
 				described(k.Reload, "r", "refresh charts"),
 			}},
 			{"Capacity", []key.Binding{

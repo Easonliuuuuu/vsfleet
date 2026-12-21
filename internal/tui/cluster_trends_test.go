@@ -24,9 +24,7 @@ func TestClusterTrendsFromDashboard(t *testing.T) {
 	b.groups = append(b.groups, vsphere.GroupHistory{ComputeGroup: vsphere.ComputeGroup{Name: other.Name, Path: other.Path}, CPU: vsphere.HostUsage{Values: []float64{11, 15}}})
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
-	press(t, m, "down")
-	before := mustRow(t, m)
-	press(t, m, "0", "enter")
+	press(t, m, "0", "4", "enter", "3")
 	if view := ansi.Strip(m.View()); m.mode != modeDetail || !strings.Contains(view, "[3 Trends]") || !strings.Contains(view, "last 74.0%") {
 		t.Fatal(view)
 	}
@@ -35,12 +33,42 @@ func TestClusterTrendsFromDashboard(t *testing.T) {
 		t.Fatal(view, b.reads)
 	}
 	press(t, m, ">", "esc")
-	if m.mode != modeDashboard || m.dashboard.selected.Path != other.Path || !strings.Contains(m.View(), "24h") || len(b.reads) != 2 {
+	if m.mode != modeBrowse || mustRow(t, m).cluster.Path != other.Path || !strings.Contains(m.View(), "24h") || len(b.reads) != 2 {
 		t.Fatal(m.View(), b.reads)
 	}
-	press(t, m, "esc")
-	if m.mode != modeBrowse || mustRow(t, m).key != before.key {
-		t.Fatal("changed underlying resource")
+	press(t, m, "0")
+	if !strings.Contains(m.View(), "24h") {
+		t.Fatal(m.View())
+	}
+}
+
+func TestDashboardFocusesHighestCluster(t *testing.T) {
+	b := clusterHistoryFixture()
+	inv := b.inventories["prod"]
+	other := inv.Clusters[0]
+	other.Name, other.Path, other.ID = "west", "/Taipei/host/west", "prod-cl-2"
+	inv.Clusters = append(inv.Clusters, other)
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
+	m.backend = b
+	m.width, m.height = 100, 30
+	press(t, m, "0")
+	data := &m.dashboard.data
+	data.CPU.Values = []float64{60, 30}
+	data.Memory.Values = []float64{50, 65}
+	data.Groups = append(data.Groups, vsphere.GroupHistory{
+		ComputeGroup: vsphere.ComputeGroup{Name: other.Name, Path: other.Path},
+		Memory:       vsphere.HostUsage{Values: []float64{91, 82}},
+	})
+	if v := ansi.Strip(m.View()); !strings.Contains(v, "82.0%  west") || strings.Contains(v, "91.0%") {
+		t.Fatal(v)
+	}
+	press(t, m, "4")
+	if m.kind != vsphere.KindCluster || mustRow(t, m).cluster.Path != other.Path || len(b.reads) != 1 {
+		t.Fatal(m.View(), b.reads)
+	}
+	press(t, m, ">")
+	if !strings.Contains(m.View(), "24h") || len(b.reads) != 2 || strings.Contains(m.View(), "82.0%") {
+		t.Fatal(m.View(), b.reads)
 	}
 }
 
@@ -48,7 +76,7 @@ func TestClusterTrendsFollowsFleetRow(t *testing.T) {
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
-	press(t, m, "4", "R", "a", "enter")
+	press(t, m, "R", "a", "4", "enter")
 	if len(b.reads) != 0 {
 		t.Fatal("summary started a query")
 	}

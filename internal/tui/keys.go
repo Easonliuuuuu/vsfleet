@@ -591,7 +591,7 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		if m.dashboardCharts() || m.showsCapacityHistory() {
 			hints = append([]key.Binding{k.PerfRange}, hints...)
 		}
-		if !m.allScope && m.hasDashboardHistory() && !m.dashboard.expanded {
+		if !m.allScope && m.hasDashboardHistory() {
 			hints = append([]key.Binding{k.Captures}, hints...)
 			if m.bodyHeight() < 12 {
 				hints = append([]key.Binding{k.Findings, k.Changes}, hints...)

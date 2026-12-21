@@ -235,7 +235,7 @@ func (m *Model) dashboardFleet() []string {
 
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
-	if !m.allScope && m.current() != nil && m.hasDashboardHistory() && !m.dashboard.expanded {
+	if !m.allScope && m.current() != nil && m.hasDashboardHistory() {
 		switch {
 		case key.Matches(msg, k.Captures):
 			cmd := m.enterChanges()
@@ -254,26 +254,8 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 			return cmd
 		}
 	}
-	p := &m.dashboard
-	if m.dashboardCharts() {
-		switch {
-		case p.expanded && key.Matches(msg, k.Back):
-			p.expanded = false
-			return nil
-		case key.Matches(msg, k.Up) || (p.expanded && key.Matches(msg, k.PrevTab)):
-			p.moveGroup(-1)
-			return nil
-		case key.Matches(msg, k.Down) || (p.expanded && key.Matches(msg, k.NextTab)):
-			p.moveGroup(1)
-			return nil
-		case key.Matches(msg, k.Open) && p.groupIndex() >= 0:
-			m.openDashboardCluster()
-			return nil
-		}
-	}
 	switch {
 	case !m.allScope && (key.Matches(msg, k.NextPane) || key.Matches(msg, k.PrevPane)):
-		p.expanded = false
 		m.dashboardCapacityPage = !m.dashboardCapacityPage
 	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
 		m.dashboard.index = max(0, m.dashboard.index-1)
@@ -284,12 +266,15 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, k.Back), key.Matches(msg, k.Dashboard):
 		m.mode = modeBrowse
 	case key.Matches(msg, k.Kind):
+		if msg.String() == "4" && m.dashboardCharts() {
+			m.focusBusiest()
+			return nil
+		}
 		m.mode = modeBrowse
 		m.selectKindByNumber(msg.String())
 	case key.Matches(msg, k.Contexts):
 		m.openContexts()
 	case key.Matches(msg, k.AllScope):
-		p.expanded = false
 		m.ctxCursor = m.selected
 		return m.handleBrowseKey(msg)
 	case key.Matches(msg, k.NextTab):

@@ -26,7 +26,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 		t.Fatal("range change reloaded stored captures")
 	}
 	view := ansi.Strip(m.View())
-	for _, want := range []string{"[F] Health findings", "[D] Inventory changes", "0 VMs", "#1 → #2", "24h", "2/2"} {
+	for _, want := range []string{"[F] Health findings", "[D] Inventory changes", "0 VMs", "#1 → #2", "24h", "[4] Clusters"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q in %s", want, view)
 		}

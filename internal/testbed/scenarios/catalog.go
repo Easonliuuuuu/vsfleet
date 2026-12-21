@@ -636,7 +636,20 @@ func walkPerformance(m *tui.Model) error {
 			if err := boundedFrame(view, size[0], size[1]); err != nil {
 				return fmt.Errorf("performance %s: %w", label, err)
 			}
+			if err := press(m, "4"); err != nil {
+				return err
+			}
+			comparison := ansi.Strip(m.View())
+			if err := boundedFrame(comparison, size[0], size[1]); err != nil {
+				return err
+			}
+			if !strings.Contains(comparison, "CPU") || !strings.Contains(comparison, "Memory") || !strings.Contains(comparison, label) {
+				return fmt.Errorf("cluster comparison missing: %s", comparison)
+			}
 			if err := press(m, "enter"); err != nil {
+				return err
+			}
+			if err := press(m, "3"); err != nil {
 				return err
 			}
 			trends := ansi.Strip(m.View())
@@ -649,10 +662,16 @@ func walkPerformance(m *tui.Model) error {
 			if err := press(m, "esc"); err != nil {
 				return err
 			}
-			if ansi.Strip(m.View()) != view {
+			if ansi.Strip(m.View()) != comparison {
 				return fmt.Errorf("cluster return changed comparison")
 			}
-			for _, want := range []string{"[Performance]", "CLUSTER", "Enter trends", label, "CPU", "Memory", "peak", "avg", "[F]", "[D]", "#4 → #5"} {
+			if err := press(m, "0"); err != nil {
+				return err
+			}
+			if ansi.Strip(m.View()) != view {
+				return fmt.Errorf("changed dashboard")
+			}
+			for _, want := range []string{"[Performance]", "[4] Clusters", label, "CPU", "Memory", "peak", "avg", "[F]", "[D]", "#4 → #5"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}

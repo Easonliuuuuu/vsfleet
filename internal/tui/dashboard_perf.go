@@ -222,7 +222,7 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}
 			room := m.bodyHeight() - len(lines) - reserve
-			split := comparison && m.width >= panelWidth && room >= 5
+			split := m.width >= panelWidth && room >= 5
 			if split {
 				d.w = (m.width - 3) / 2
 				// Preserve sample times and partial host counts on the same line.
@@ -235,8 +235,8 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 			if split {
 				height = clamp(room-4, 1, 12)
 			}
-			left := m.dashboardSeries(d, "CPU", cpu, hosts, height, split)
-			right := m.dashboardSeries(d, "Memory", mem, hosts, height, split)
+			left := m.dashboardSeries(d, cpuChart, cpu, hosts, height, split)
+			right := m.dashboardSeries(d, memoryChart, mem, hosts, height, split)
 			if split {
 				lines = append(lines, joinSideBySide(t, left, right, d.w, d.w, max(len(left), len(right)))...)
 			} else {
@@ -254,8 +254,9 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 	return scrollLines(lines, 0, m.bodyHeight())
 }
 
-func (m *Model) dashboardSeries(d dash, name string, u vsphere.HostUsage, hosts, height int, split bool) []string {
+func (m *Model) dashboardSeries(d dash, family chartFamily, u vsphere.HostUsage, hosts, height int, split bool) []string {
 	t := m.theme
+	name := string(family)
 	var lines []string
 	if u.CounterMissing {
 		return []string{name + " · counter unavailable"}
@@ -297,7 +298,7 @@ func (m *Model) dashboardSeries(d dash, name string, u vsphere.HostUsage, hosts,
 		height = min(1, height)
 	}
 	if height > 0 {
-		lines = append(lines, t.styledChart(values, d.w, height, 100, math.Inf(1), t.metricInk(name))...)
+		lines = append(lines, t.styledChart(values, d.w, height, 100, math.Inf(1), t.metricInk(family))...)
 		lines = append(lines, d.axis(len(values)))
 	}
 	if missing > 0 || u.Partial > 0 {

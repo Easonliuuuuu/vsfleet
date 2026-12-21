@@ -26,6 +26,13 @@ or no filesystems reported by Tools.
 Charts sit beside the properties, or below them under 100 columns. An action
 menu can also move charts below the properties; closing it restores the layout.
 All five pages share one read, so changing pages makes no vCenter request.
+When the chart area has at least 97 columns, related charts sit side by
+side. Check each title for its unit and scale. CPU uses blue, memory uses
+teal, disk uses violet and network uses orange. Warning marks remain visible
+in monochrome.
+
+VM and vApp charts shrink to a single plotted row for sparse readings.
+An empty range shows a message. A measured zero still draws a baseline.
 
 | Key | Page | Shows |
 |---|---|---|

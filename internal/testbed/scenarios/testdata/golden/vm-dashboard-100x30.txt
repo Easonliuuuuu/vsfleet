@@ -20,7 +20,7 @@ vsfleet  DEMO · SAMPLE DATA  ◆ prod-vc  ·  1 connected
   Cluster             mgmt                         │ 23:00                                     00:00
   Datacenter          Taipei                       │ 
   Folder              /Infrastructure/Core/        │ Disk               avg 866 KB/s · peak 1.5 MB/s
-                      identity                     │ 
+                      identity                     │ read + write · latency 5 ms
   Datastores          local-esxi-mgmt-02           │                                  ▂▄▆███▇▅▃▁   ▁
   Inventory path      /Taipei/vm/Infrastructure/   │ ▁                     ▂▄▆▆▆▆▅▄▄▅▇███████████▇██
                       Core/identity/ad-dc-01       │ █▇▄▂    ▁▂▄▄▄▄▃▁   ▂▄██████████████████████████

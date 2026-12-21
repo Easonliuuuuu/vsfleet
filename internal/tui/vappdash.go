@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/humanize"
 	"github.com/easonliuuuuu/vsfleet/internal/perf"
@@ -280,7 +279,7 @@ func vappCeiling(vms []vsphere.VM, inv *vsphere.Inventory) (cpuMHz, memMB float6
 // members could use.
 func vappCPU(e *vappPerfEntry, v *vsphere.VApp, members int, ceiling float64) metric {
 	values, reporting := e.totals(perf.CPUUsageMHz)
-	mt := metric{name: "CPU usage", values: values, format: fmtMHz, minScale: 100, warnAt: math.Inf(1)}
+	mt := metric{family: cpuChart, name: "CPU usage", values: values, format: fmtMHz, minScale: 100, warnAt: math.Inf(1)}
 	mt.unit = fmt.Sprintf("%d of %d members", reporting, members)
 	if limit, ok := allocationLimit(v, true); ok {
 		mt.unit += " · limit " + fmtMHz(float64(limit))
@@ -300,7 +299,7 @@ func vappCPU(e *vappPerfEntry, v *vsphere.VApp, members int, ceiling float64) me
 // reservation is context, not a ceiling.
 func vappMemory(e *vappPerfEntry, v *vsphere.VApp, ceiling float64) metric {
 	values, fromUsage := e.activeMemory()
-	mt := metric{name: "Memory active", values: values, format: fmtMB, minScale: 256, warnAt: math.Inf(1)}
+	mt := metric{family: memoryChart, name: "Memory active", values: values, format: fmtMB, minScale: 256, warnAt: math.Inf(1)}
 	if limit, ok := allocationLimit(v, false); ok {
 		mt.unit = "limit " + humanize.MB(limit)
 		mt.scale, mt.warnAt = float64(limit), 0.95*float64(limit)
@@ -415,24 +414,10 @@ func (m *Model) vappPerfSection(root *vsphere.VApp, inv *vsphere.Inventory, w in
 	if w < dashSplitWidth || m.bodyHeight() < vappChartMinHeight {
 		return append(lines, indent([]string{m.metricRow(cpu, inner), m.metricRow(mem, inner)})...)
 	}
-	// Two charts side by side, CPU beside memory.
-	ruleW := ansi.StringWidth(dashRule)
-	half := (inner - ruleW) / 2
-	d := dash{m: m, set: perf.SeriesSet{WindowStart: e.start, WindowEnd: e.end}, rng: rng, w: half}
-	left, right := d.chart(cpu), d.chart(mem)
-	rule := t.faint.Render(dashRule)
-	for i := 0; i < max(len(left), len(right)); i++ {
-		var l, r string
-		if i < len(left) {
-			l = left[i]
-		}
-		if i < len(right) {
-			r = right[i]
-		}
-		lines = append(lines, "  "+pad(l, half, false)+rule+r)
-	}
-	// d.chart ends each chart with a blank line; the section adds its own.
-	return lines[:len(lines)-1]
+	d := dash{m: m, set: perf.SeriesSet{WindowStart: e.start, WindowEnd: e.end}, rng: rng, w: inner}
+	charts := d.charts(cpu, mem)
+	// The section provides its own trailing blank row.
+	return append(lines, indent(charts[:len(charts)-1])...)
 }
 
 // vappMemberPerfCells are a member row's performance cells: peak CPU in MHz,

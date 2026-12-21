@@ -93,12 +93,23 @@ func (t theme) statusStyle(s rowStatus) lipgloss.Style {
 	}
 }
 
+type chartFamily string
+
+const (
+	cpuChart     chartFamily = "CPU"
+	memoryChart  chartFamily = "Memory"
+	storageChart chartFamily = "Storage"
+	networkChart chartFamily = "Network"
+)
+
 // Metric colors distinguish series, independent of health severity.
-func (t theme) metricInk(label string) lipgloss.Style {
+func (t theme) metricInk(label chartFamily) lipgloss.Style {
 	switch label {
-	case "Memory":
+	case memoryChart:
 		return t.text.Foreground(lipgloss.AdaptiveColor{Light: "#006b70", Dark: "#65d9de"})
-	case "Storage":
+	case networkChart:
+		return t.text.Foreground(lipgloss.AdaptiveColor{Light: "#954206", Dark: "#ffa76e"})
+	case storageChart:
 		return t.text.Foreground(lipgloss.AdaptiveColor{Light: "#6436a3", Dark: "#c1a1ff"})
 	default:
 		return t.accent

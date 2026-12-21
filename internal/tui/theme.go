@@ -92,3 +92,15 @@ func (t theme) statusStyle(s rowStatus) lipgloss.Style {
 		return t.faint
 	}
 }
+
+// Metric colors distinguish series, independent of health severity.
+func (t theme) metricInk(label string) lipgloss.Style {
+	switch label {
+	case "Memory":
+		return t.text.Foreground(lipgloss.AdaptiveColor{Light: "#006b70", Dark: "#65d9de"})
+	case "Storage":
+		return t.text.Foreground(lipgloss.AdaptiveColor{Light: "#6436a3", Dark: "#c1a1ff"})
+	default:
+		return t.accent
+	}
+}

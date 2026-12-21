@@ -654,6 +654,7 @@ type Model struct {
 	ctxCursor                 int
 	contextsFrom, historyFrom mode
 	dashboard                 dashboardPerf
+	dashboardCapacityPage     bool
 	insights                  dashboardInsights
 	capacityHistory           capacityHistoryState
 	// returnTo is the screen the form or the delete confirmation was opened

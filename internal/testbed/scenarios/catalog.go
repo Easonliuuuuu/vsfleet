@@ -54,6 +54,7 @@ var definitions = []Definition{
 	{Name: "vm-dashboard", Profile: "presentation", Purpose: "every VM chart page and range stays inside the terminal at each size"},
 	{Name: "vm-timeline", Profile: "presentation", Purpose: "a VM's stored changes, live vCenter events and the combined view stay inside the terminal and keep their sources apart"},
 	{Name: "network-switches", Profile: "presentation", Purpose: "port groups group under their switch and every switch page stays inside the terminal"},
+	{Name: "vcenter-dashboard", Profile: "presentation", Purpose: "selected vCenter gauges, chart layout and shortcuts across both dashboard pages"},
 	{Name: "cluster-workspace", Profile: "presentation", Purpose: "a cluster's Summary, Hosts & VMs, Storage and Trends pages stay inside the terminal and surface its failover and storage gaps"},
 	{Name: "host-network", Profile: "presentation", Purpose: "a host's Network page stays inside the terminal and names the switch it is missing and the NICs no switch claims"},
 	{Name: "vlan-map", Profile: "presentation", Purpose: "the VLAN map and its cluster pair stay inside the terminal and name the VLANs a failover would strand"},
@@ -274,6 +275,33 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 		}
 		if err := walkNetworkSwitches(m); err != nil {
 			return Result{}, err
+		}
+	case "vcenter-dashboard":
+		if err := press(m, "0"); err != nil {
+			return Result{}, err
+		}
+		for _, size := range [][2]int{{60, 20}, {80, 24}, {120, 34}, {160, 45}} {
+			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return Result{}, err
+			}
+			for _, page := range []string{"[Performance]", "[Capacity]"} {
+				view := m.View()
+				if err := boundedFrame(view, size[0], size[1]); err != nil {
+					return Result{}, fmt.Errorf("dashboard %s: %w", page, err)
+				}
+				plain := ansi.Strip(view)
+				if !strings.Contains(plain, page) || (size[0] >= 80 && !strings.Contains(plain, "┌─ Storage")) {
+					return Result{}, fmt.Errorf("dashboard %s at %v: %s", page, size, plain)
+				}
+				for _, key := range []string{"F findings", "D changes"} {
+					if strings.Count(strings.ToLower(plain), strings.ToLower(key)) != 1 {
+						return Result{}, fmt.Errorf("expected one %s at %v: %s", key, size, plain)
+					}
+				}
+				if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+					return Result{}, err
+				}
+			}
 		}
 	case "cluster-workspace":
 		if err := press(m, "4"); err != nil {

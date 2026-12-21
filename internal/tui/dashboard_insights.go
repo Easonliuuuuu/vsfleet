@@ -117,6 +117,12 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 	return out
 }
 
+// Shorten the category names before cutting off a nonzero count.
+var compactDashboardCounts = strings.NewReplacer(
+	" · ", " ", "critical", "crit", "warnings", "warn", "warning", "warn",
+	"snapshots", "snap", "snapshot", "snap", "resources", "res", "resource", "res",
+)
+
 func (m *Model) dashboardInsightLines() []string {
 	if !m.hasDashboardHistory() || m.bodyHeight() < 12 {
 		return nil
@@ -124,7 +130,7 @@ func (m *Model) dashboardInsightLines() []string {
 	p := &m.insights
 	s := p.summary
 	if p.cancel != nil || p.name != m.current().cc.Name {
-		return []string{m.theme.dim.Render("  Reading stored captures…"), ""}
+		return []string{"  F Findings   D Changes", m.theme.dim.Render("  Reading stored captures…")}
 	}
 	line := func(label, value, source string, at time.Time) string {
 		// Keep the capture IDs, then their age, visible when space is tight:
@@ -143,7 +149,23 @@ func (m *Model) dashboardInsightLines() []string {
 			}
 		}
 		if source != "" {
-			value = truncate(value, max(1, m.width-16-ansi.StringWidth(source)))
+			budget := max(1, m.width-16-ansi.StringWidth(source))
+			if ansi.StringWidth(value) > budget {
+				// Keep nonzero counts and coverage warnings ahead of zero categories.
+				var priority []string
+				for _, part := range strings.Split(value, " · ") {
+					if !strings.HasPrefix(part, "0 ") {
+						priority = append(priority, part)
+					}
+				}
+				if len(priority) > 0 {
+					value = strings.Join(priority, " · ")
+				}
+			}
+			if ansi.StringWidth(value) > budget {
+				value = compactDashboardCounts.Replace(value)
+			}
+			value = truncate(value, budget)
 		}
 		return joinEnds("  "+m.theme.accent.Render(pad(label, 12, false))+value, m.theme.dim.Render(source), m.width)
 	}

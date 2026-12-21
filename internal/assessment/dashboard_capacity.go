@@ -24,7 +24,10 @@ type CapacityHistory struct {
 	// Earlier is the newest capture before the window. It is set only when
 	// the window holds no usable sample, so an empty range can say where
 	// the evidence is.
-	Earlier time.Time
+	Earlier           time.Time
+	Latest            Allocation
+	Cores, PhysicalMB int64
+	latestGroups      map[string]Allocation
 }
 
 type StoreGrowth struct {
@@ -139,6 +142,16 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		return out, nil
 	}
 	slices.Reverse(out.Samples)
+	// Only the latest qualifying capture needs an allocation summary here.
+	// The full audit reuses this read and adds the older observations.
+	last := out.Samples[len(out.Samples)-1]
+	out.Latest, out.latestGroups, err = s.Store.allocations(ctx, last.contextID, last.VMs)
+	if err != nil {
+		return CapacityHistory{}, err
+	}
+	if err := s.Store.physicalCapacity(ctx, last.contextID, &out); err != nil {
+		return CapacityHistory{}, err
+	}
 	out.SeenStores = len(seen)
 	for id, readings := range series {
 		if readings[0].id != latest {

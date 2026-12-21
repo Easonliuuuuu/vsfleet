@@ -32,12 +32,15 @@ func (s *Service) ResourceAudit(ctx context.Context, name string, since, until t
 	if err != nil || len(h.Samples) == 0 {
 		return ResourceAudit{History: h}, err
 	}
-	a := ResourceAudit{History: h}
+	a := ResourceAudit{History: h, Cores: h.Cores, PhysicalMB: h.PhysicalMB}
 	var first, last map[string]Allocation
 	for i, p := range h.Samples {
-		total, groups, err := s.Store.allocations(ctx, p.contextID, p.VMs)
-		if err != nil {
-			return ResourceAudit{}, err
+		total, groups := h.Latest, h.latestGroups
+		if i < len(h.Samples)-1 {
+			total, groups, err = s.Store.allocations(ctx, p.contextID, p.VMs)
+			if err != nil {
+				return ResourceAudit{}, err
+			}
 		}
 		a.Allocations = append(a.Allocations, total)
 		if i == 0 {
@@ -45,7 +48,13 @@ func (s *Service) ResourceAudit(ctx context.Context, name string, since, until t
 		}
 		last = groups
 	}
-	latest := h.Samples[len(h.Samples)-1]
+	if len(h.Samples) > 1 {
+		a.Changes = clusterGrowth(first, last)
+	}
+	return a, nil
+}
+
+func (s *Store) physicalCapacity(ctx context.Context, id int64, h *CapacityHistory) error {
 	// An incomplete host denominator would inflate the overcommit ratio.
 	const hosts = `WITH hardware AS (
  SELECT c.item_count,r.moref,json_extract(r.payload,'$.cpu_cores') AS cores,json_extract(r.payload,'$.memory_mb') AS mb
@@ -53,13 +62,10 @@ func (s *Service) ResourceAudit(ctx context.Context, name string, since, until t
  WHERE c.context_run_id=? AND c.kind='host' AND c.status='success' GROUP BY r.moref)
  SELECT CASE WHEN count(*)=max(item_count) AND count(*)=count(cores) AND min(cores)>0 THEN sum(cores) ELSE 0 END,
  CASE WHEN count(*)=max(item_count) AND count(*)=count(mb) AND min(mb)>0 THEN sum(mb) ELSE 0 END FROM hardware`
-	if err := s.Store.db.QueryRowContext(ctx, hosts, latest.contextID).Scan(&a.Cores, &a.PhysicalMB); err != nil {
-		return ResourceAudit{}, fmt.Errorf("read physical capacity: %w", err)
+	if err := s.db.QueryRowContext(ctx, hosts, id).Scan(&h.Cores, &h.PhysicalMB); err != nil {
+		return fmt.Errorf("read physical capacity: %w", err)
 	}
-	if len(h.Samples) > 1 {
-		a.Changes = clusterGrowth(first, last)
-	}
-	return a, nil
+	return nil
 }
 
 // Aggregate in SQLite so a year of captures never loads VM payloads into memory.

@@ -604,6 +604,10 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 				hints = append([]key.Binding{action}, hints...)
 			}
 		}
+		// Performance already displays both shortcuts beside its summaries.
+		if !m.allScope && m.hasDashboardHistory() && !m.dashboard.expanded && (!m.dashboardCharts() || m.bodyHeight() < 12) {
+			hints = append([]key.Binding{k.Findings, k.Changes}, hints...)
+		}
 		if m.allScope {
 			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}
 		}

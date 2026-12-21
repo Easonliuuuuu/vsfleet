@@ -26,7 +26,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 		t.Fatal("range change reloaded stored captures")
 	}
 	view := ansi.Strip(m.View())
-	for _, want := range []string{"F Findings", "D Changes", "0 VMs", "#1 → #2", "24h", "2/2"} {
+	for _, want := range []string{"[F] Health findings", "[D] Inventory changes", "0 VMs", "#1 → #2", "24h", "2/2"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q in %s", want, view)
 		}
@@ -48,11 +48,11 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 		t.Fatal("dashboard changed on return", got)
 	}
 	press(t, m, "a")
-	if strings.Contains(m.View(), "F Findings") {
+	if strings.Contains(m.View(), "[F] Health findings") {
 		t.Fatal("fleet showed single-site findings")
 	}
 	press(t, m, "up", "enter")
-	if !strings.Contains(m.View(), "1 VM ·") || m.insights.name != "customer-a" {
+	if !strings.Contains(ansi.Strip(m.View()), "1 VM ") || !strings.HasPrefix(m.insights.summary.changes, "1 VM ·") || m.insights.name != "customer-a" {
 		t.Fatal(m.View())
 	}
 	press(t, m, "D")
@@ -137,5 +137,32 @@ func TestDashboardInsightsShowCaptureAge(t *testing.T) {
 				t.Fatalf("missing %q:\n%s", tt.want, view)
 			}
 		})
+	}
+}
+
+func TestDashboardSharedNavigation(t *testing.T) {
+	b := clusterHistoryFixture()
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
+	m.width, m.height = 100, 30
+	press(t, m, "0")
+	footer := m.viewKeys()
+	for _, page := range []string{"[Performance]", "[Capacity]"} {
+		view := strings.Split(ansi.Strip(m.View()), "\n")
+		if strings.Index(view[1], "0 Dashboard") != strings.Index(view[2], "└─") || !strings.Contains(view[2], page) || !strings.Contains(view[2], "Tab") || !strings.Contains(view[3], "[F] Health findings") || !strings.Contains(view[4], "[D] Inventory changes") || footer != m.viewKeys() {
+			t.Fatal(m.View())
+		}
+		for _, dest := range []struct{ key, title string }{{"F", "Health"}, {"D", "Changes"}} {
+			press(t, m, dest.key)
+			header := ansi.Strip(m.viewHeader())
+			if !strings.Contains(header, "history  ·  "+dest.title) || !strings.Contains(header, "Esc dashboard") {
+				t.Fatal(header)
+			}
+			press(t, m, "esc")
+			if !strings.Contains(m.View(), page) {
+				t.Fatal(m.View())
+			}
+		}
+		press(t, m, "tab")
 	}
 }

@@ -1264,7 +1264,6 @@ func (m *Model) helpLines() []string {
 				described(k.PerfRange, "< / >", "chart range"),
 				described(k.Down, "↑/↓", "choose cluster"),
 				described(k.Open, "enter", "cluster trends"),
-				k.Findings, k.Changes, k.Captures,
 				described(k.Reload, "r", "refresh charts"),
 			}},
 			{"Capacity", []key.Binding{
@@ -1276,6 +1275,7 @@ func (m *Model) helpLines() []string {
 				k.ReloadAll,
 			}},
 			{"Navigation", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
+			{"Stored captures", []key.Binding{described(k.Findings, "F", "health findings"), described(k.Changes, "D", "compare captures"), k.Captures}},
 		}
 		if m.allScope {
 			sections = []helpSection{

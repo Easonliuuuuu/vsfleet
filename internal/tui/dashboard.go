@@ -82,6 +82,26 @@ func dashboardStatus(st *contextState) string {
 	}
 }
 
+// Keep the page switch directly under its parent, even while Capacity scrolls.
+func (m *Model) dashboardTabs() string {
+	t := m.theme
+	prefix := strings.Repeat(" ", tabIndent) + t.rule.Render("└─ ")
+	if _, ok := m.backend.(hostHistoryBackend); !ok {
+		return prefix + t.title.Render("Capacity")
+	}
+	tab := func(label string, active bool) string {
+		if active {
+			return t.title.Render("[" + label + "]")
+		}
+		return t.dim.Render(" " + label + " ")
+	}
+	hint := "  ⇥ Tab"
+	if m.width < 45 {
+		hint = " Tab"
+	}
+	return prefix + tab("Performance", !m.dashboardCapacityPage) + " " + tab("Capacity", m.dashboardCapacityPage) + t.accent.Render(hint)
+}
+
 func (m *Model) viewDashboard() []string {
 	t := m.theme
 	if len(m.states) == 0 {
@@ -96,16 +116,13 @@ func (m *Model) viewDashboard() []string {
 	}
 	status := dashboardStatus(st)
 	if st.inv == nil {
-		return m.capacityPage([]string{t.title.Render("Capacity"), "", t.dim.Render("  " + status + " · r reload")})
+		return m.capacityPage([]string{m.dashboardTabs(), "", t.dim.Render("  " + status + " · r reload")})
 	}
-	if status == "" {
-		status = "loaded inventory"
+
+	lines := []string{m.dashboardTabs()}
+	if status != "" {
+		lines = append(lines, t.warn.Render("  "+status))
 	}
-	title := "Capacity"
-	if _, ok := m.backend.(hostHistoryBackend); ok {
-		title = "Performance  [Capacity]"
-	}
-	lines := []string{t.title.Render(title) + "  " + t.dim.Render(status)}
 	var counts []string
 	for _, k := range []vsphere.Kind{vsphere.KindCluster, vsphere.KindHost, vsphere.KindVM, vsphere.KindDatastore} {
 		n := "— " + tabTitle(k)
@@ -162,6 +179,9 @@ func (m *Model) viewDashboard() []string {
 		} else {
 			lines = append(lines, "  "+pad(row.label, 9, false)+" "+t.accent.Render(pad(bar, barWidth+5, false))+" "+pad(amount, 23, false)+" "+coverage)
 		}
+	}
+	if m.width >= 55 && st.kind(vsphere.KindHost).loadedAt.Equal(st.kind(vsphere.KindDatastore).loadedAt) && !st.hasKindErrors() {
+		return m.capacityPage(append(lines, m.inventoryTimes(st)))
 	}
 	lines = append(lines, "", t.header.Render("  INVENTORY     LAST SUCCESSFUL READ"))
 	for _, kind := range []vsphere.Kind{vsphere.KindHost, vsphere.KindDatastore} {

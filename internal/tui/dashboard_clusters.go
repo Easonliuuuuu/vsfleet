@@ -55,7 +55,7 @@ func latestReading(values []float64) int {
 // The percentage is bucket at, the one the vCenter chart's last reading
 // comes from, so every row compares the same interval. Never substitute an
 // older sample for a missing one when comparing rows side by side.
-func (m *Model) groupMetric(family chartFamily, u vsphere.HostUsage, at, w int) string {
+func groupReading(u vsphere.HostUsage, at int) string {
 	last := "—"
 	if at >= 0 && at < len(u.Values) && !math.IsNaN(u.Values[at]) {
 		last = fmtPct(u.Values[at])
@@ -64,11 +64,40 @@ func (m *Model) groupMetric(family chartFamily, u vsphere.HostUsage, at, w int) 
 	if u.Partial > 0 {
 		marker = "*"
 	}
-	value := pad(last, 6, true) + marker
-	if w == 0 {
-		return value
+	return pad(last, 6, true) + marker
+}
+
+// Show a two-row plot per cluster when the whole visible page fits.
+// Keep the cursor on the name so chart colors never interrupt selection.
+func (m *Model) clusterPlots(height, cpuAt, memAt int) []string {
+	groups, cursor, t := m.dashboard.data.Groups, m.dashboard.groupIndex(), m.theme
+	rows := (height + 1) / 3
+	start := max(0, cursor-rows+1)
+	name := clamp(m.width/4, 22, 38)
+	plot := (m.width-name-6)/2 - 8
+	divider := t.rule.Render(" │ ")
+	lines := []string{}
+	for i := start; i < min(len(groups), start+rows); i++ {
+		g := groups[i]
+		if i > start {
+			lines = append(lines, t.rule.Render(strings.Repeat("─", m.width)))
+		}
+		label := listCursor(i == cursor) + " " + pad(groupName(g), name-2, false)
+		if i == cursor {
+			label = t.focused.Render(label)
+		}
+		pair := []string{label, t.dim.Render("  " + pad(groupScope(g), name-2, false))}
+		add := func(family chartFamily, u vsphere.HostUsage, at int) {
+			ink := t.metricInk(family)
+			chart := t.styledChart(u.Values, plot, 2, 100, math.Inf(1), ink)
+			pair[0] += divider + ink.Render(pad(string(family), 8, false)) + chart[0]
+			pair[1] += divider + groupReading(u, at) + " " + chart[1]
+		}
+		add(cpuChart, g.CPU, cpuAt)
+		add(memoryChart, g.Memory, memAt)
+		lines = append(lines, pair...)
 	}
-	return value + m.theme.styledChart(u.Values, w, 1, 100, math.Inf(1), m.theme.metricInk(family))[0]
+	return lines
 }
 
 func (m *Model) dashboardGroups(height int) []string {
@@ -82,29 +111,40 @@ func (m *Model) dashboardGroups(height int) []string {
 	for _, g := range groups {
 		partial = partial || g.CPU.Partial > 0 || g.Memory.Partial > 0
 	}
-	spark := clamp((m.width-50)/2, 0, 20)
-	nameWidth := max(6, m.width-32-2*spark)
-	format := func(name, hosts, vms, cpu, mem string) string {
-		return pad(name, nameWidth, false) + " " + pad(hosts, 5, true) + " " + pad(vms, 5, true) + " " + cpu + " " + mem
+	hint := fmt.Sprintf("  ↑↓ %d/%d · Enter trends", cursor+1, len(groups))
+	legend := ""
+	if partial {
+		legend = m.theme.dim.Render("* partial coverage")
 	}
-	header := format("CLUSTER", "HOSTS", "VMS", pad("   CPU", 7+spark, false), " MEMORY")
+	if m.width >= 80 && height >= 3*min(4, len(groups)) {
+		return append([]string{joinEnds(m.theme.header.Render("  CLUSTERS")+hint, legend, m.width)}, m.clusterPlots(height-1, cpuAt, memAt)...)
+	}
+	metric := func(family chartFamily, u vsphere.HostUsage, at, w int) string {
+		value := groupReading(u, at)
+		if w == 0 {
+			return value
+		}
+		return value + m.theme.styledChart(u.Values, w, 1, 100, math.Inf(1), m.theme.metricInk(family))[0]
+	}
+	spark := max(0, (m.width-32-max(18, m.width/4))/2)
+	nameWidth := max(6, m.width-32-2*spark)
+	format := func(hosts, vms, cpu, mem string) string {
+		return " " + pad(hosts, 5, true) + " " + pad(vms, 5, true) + " " + cpu + " " + mem
+	}
+	header := pad("CLUSTER", nameWidth, false) + format("HOSTS", "VMS", pad("   CPU", 7+spark, false), " MEMORY")
 	lines := []string{m.theme.header.Render("  " + header)}
 	if height >= 3 {
-		hint := fmt.Sprintf("  ↑↓ %d/%d · Enter trends", cursor+1, len(groups))
-		legend := ""
-		if partial {
-			legend = m.theme.dim.Render("* partial coverage")
-		}
 		lines = append([]string{joinEnds(hint, legend, m.width)}, lines...)
 	}
 	rows := height - len(lines)
 	start := max(0, cursor-rows+1)
 	for i := start; i < min(len(groups), start+rows); i++ {
 		g := groups[i]
-		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), groupVMCount(g), m.groupMetric(cpuChart, g.CPU, cpuAt, spark), m.groupMetric(memoryChart, g.Memory, memAt, spark))
+		name := listCursor(i == cursor) + " " + pad(groupName(g), nameWidth, false)
 		if i == cursor {
-			line = m.theme.focused.Render(line)
+			name = m.theme.focused.Render(name)
 		}
+		line := name + format(fmt.Sprint(g.Hosts), groupVMCount(g), metric(cpuChart, g.CPU, cpuAt, spark), metric(memoryChart, g.Memory, memAt, spark))
 		lines = append(lines, line)
 	}
 	return lines

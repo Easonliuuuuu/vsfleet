@@ -84,6 +84,7 @@ func TestMain(m *testing.M) {
 
 func TestPTYJourneys(t *testing.T) {
 	t.Run("SSH failure restores the TUI", func(t *testing.T) {
+		t.Parallel()
 		s := startSessionWithSSH(t, "ssh-failure", 30, 100, "fail")
 		s.authenticate()
 		mark := s.mark()
@@ -106,6 +107,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("SSH hang cancels and restores the TUI", func(t *testing.T) {
+		t.Parallel()
 		s := startSessionWithSSH(t, "ssh-cancel", 30, 100, "hang")
 		s.authenticate()
 		mark := s.mark()
@@ -131,6 +133,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("cancel credential prompt and keep using UI", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "credential-cancel", 30, 100)
 		s.waitFor(0, "credentials required")
 		mark := s.mark()
@@ -150,6 +153,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("browse datastore find recursively and navigate back", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "datastore-browser", 30, 120)
 		s.authenticate()
 
@@ -191,6 +195,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("switch history panes and return without leaked state", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "history-panes", 30, 100)
 		s.waitFor(0, "credentials required")
 		mark := s.mark()
@@ -218,6 +223,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("resize narrow to wide without corrupting state", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "resize", 20, 60)
 		s.waitFor(0, "credentials required")
 		mark := s.mark()
@@ -237,6 +243,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("VM dashboard pages, ranges, resize, and quit mid-query", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "vm-dashboard", 30, 120)
 		s.authenticate()
 		// Virtual machines are the default kind, so enter opens the first VM.
@@ -269,6 +276,7 @@ func TestPTYJourneys(t *testing.T) {
 	})
 
 	t.Run("ctrl-c cancels active background work", func(t *testing.T) {
+		t.Parallel()
 		s := startSession(t, "ctrl-c-background", 30, 100)
 		s.waitFor(0, "credentials required")
 		mark := s.mark()

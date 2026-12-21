@@ -10,6 +10,7 @@ import (
 // from the first object alone would let one failed tag lookup further down
 // the page disappear from coverage.
 func TestMetadataCoverageCountsEveryObject(t *testing.T) {
+	t.Parallel()
 	ok := vsphere.Metadata{TagsStatus: vsphere.MetadataAvailable, CustomAttributesStatus: vsphere.MetadataAvailable}
 	failed := ok
 	failed.TagsStatus, failed.TagsError = vsphere.MetadataUnavailable, "get tag urn:x: 500"

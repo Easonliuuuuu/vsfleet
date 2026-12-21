@@ -6,6 +6,7 @@ import (
 )
 
 func TestClusterDatastoreCoverageTellsGapsFromLocalDisks(t *testing.T) {
+	t.Parallel()
 	hosts := []Host{
 		{Name: "a", Datastores: []string{"shared", "local-a"}},
 		{Name: "b", Datastores: []string{"shared", "partial"}},
@@ -26,6 +27,7 @@ func TestClusterDatastoreCoverageTellsGapsFromLocalDisks(t *testing.T) {
 }
 
 func TestHostMountsRead(t *testing.T) {
+	t.Parallel()
 	if HostMountsRead([]Host{{Name: "a"}, {Name: "b"}}) {
 		t.Fatal("hosts without mounts read as mounts read")
 	}

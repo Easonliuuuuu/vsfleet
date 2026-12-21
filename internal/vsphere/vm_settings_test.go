@@ -14,6 +14,7 @@ import (
 // retrieval, so each newer property is requested only from a vCenter that
 // has it. A listing reads none of them.
 func TestPropsForAPIRequestsOnlyPropertiesTheVCenterHas(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, api string
 		detail    Detail
@@ -50,6 +51,7 @@ func TestPropsForAPIRequestsOnlyPropertiesTheVCenterHas(t *testing.T) {
 // lab's vcsa, plus the settings the lab leaves at their defaults. vcsa's
 // numaInfo leaves vnumaOnCpuHotaddExposed out, which means it is off.
 func TestVMSettingsAndStateConvertVCenterValues(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 9, 27, 15, 45, 42, 0, time.UTC)
 	booted := time.Date(2026, 11, 2, 12, 25, 6, 0, time.UTC)
 	no, yes := false, true
@@ -111,6 +113,7 @@ func TestVMSettingsAndStateConvertVCenterValues(t *testing.T) {
 // (a 475-byte descriptor and an empty thin extent), snap-2 the first delta.
 // RVTools reports 0.0092 MiB (vmsn) and 0.000453 and 0.0042 MiB (total).
 func TestSnapshotFilesComeFromTheFileLayout(t *testing.T) {
+	t.Parallel()
 	file := func(key int32, name string, size int64) types.VirtualMachineFileLayoutExFileInfo {
 		return types.VirtualMachineFileLayoutExFileInfo{Key: key, Name: name, Size: size}
 	}
@@ -155,6 +158,7 @@ func TestSnapshotFilesComeFromTheFileLayout(t *testing.T) {
 // with its own extension key and type. Another extension's VM, such as an
 // ESX Agent Manager cluster agent, is not a placeholder.
 func TestVMSettingsMarksOnlySRMPlaceholders(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		managedBy *types.ManagedByInfo

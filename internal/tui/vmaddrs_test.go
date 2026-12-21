@@ -43,6 +43,7 @@ func detailValue(r row, label string) (string, bool) {
 // Opening a VM from a live listing reads its adapters once, then shows the
 // addresses besides the primary under "IP address" and offers SSH to each.
 func TestOpeningAVMShowsItsOtherAddresses(t *testing.T) {
+	t.Parallel()
 	m, b := addrModel(t, nil)
 	r := findRow(t, m, vsphere.KindVM, "app-01")
 	b.nics = []vsphere.VMNIC{
@@ -71,6 +72,7 @@ func TestOpeningAVMShowsItsOtherAddresses(t *testing.T) {
 // A VM with only its primary address, or one whose read failed, shows no
 // "Other IPs" line: the pane looks as it did before.
 func TestNoOtherAddressesAddsNoLine(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		nics []vsphere.VMNIC
@@ -94,6 +96,7 @@ func TestNoOtherAddressesAddsNoLine(t *testing.T) {
 // A VM whose row already has its adapters, as one from a capture does, is
 // not read again.
 func TestAVMWithAdaptersIsNotRead(t *testing.T) {
+	t.Parallel()
 	b := &addrFakeBackend{fakeBackend: twoHealthy()}
 	b.inventories["prod"].VMs[0].NICs = []vsphere.VMNIC{{Network: "VM Network", IPv4: []string{"10.20.0.11"}}}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})

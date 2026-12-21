@@ -28,6 +28,7 @@ func newTopologyTestHistoryDB(t *testing.T) string {
 }
 
 func TestTopologyCommandAmbiguityAndContextNarrowing(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "analyze", "topology", "datastore", "datastore1")
 	if err != nil || !strings.Contains(stdout, "[AMBIGUOUS] 2 distinct datastores") || !strings.Contains(stdout, "prod") || !strings.Contains(stdout, "edge") {
@@ -44,6 +45,7 @@ func TestTopologyCommandAmbiguityAndContextNarrowing(t *testing.T) {
 }
 
 func TestTopologyCommandRejectsBadKind(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	_, _, err := runCLI(t, dbPath, "analyze", "topology", "widget", "anything")
 	if err == nil || !strings.Contains(err.Error(), `unknown kind "widget"`) {

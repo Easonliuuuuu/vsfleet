@@ -74,6 +74,7 @@ func coverageFor(t *testing.T, data assessment.ExportData, sheet string) (status
 }
 
 func TestDefaultExportHasNoLicenseSheetOrCoverageRow(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	got := sheetNames(t, data)
 	if strings.Join(got, ",") != strings.Join(rvtoolsTabOrder, ",") {
@@ -96,6 +97,7 @@ func TestDefaultExportHasNoLicenseSheetOrCoverageRow(t *testing.T) {
 }
 
 func TestLicenseExportReportsProductUsageAndExpiration(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := withSyntheticLicenses(sampleExportData(when))
 	var buf bytes.Buffer
@@ -176,6 +178,7 @@ func TestLicenseExportReportsProductUsageAndExpiration(t *testing.T) {
 // The central acceptance case: an account without the license privilege must
 // never yield an export that looks like a complete, license-free estate.
 func TestUnavailableLicensesAreExplicitInCoverage(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	denied := "permission denied reading license list: the account lacks the Global.Licenses privilege"
 	data := withLicenseCollection(sampleExportData(when), vsphere.LicenseStatusUnavailable, denied)
@@ -195,6 +198,7 @@ func TestUnavailableLicensesAreExplicitInCoverage(t *testing.T) {
 }
 
 func TestPartialLicenseCollectionMarksAssignmentsUnavailable(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := withSyntheticLicenses(sampleExportData(when))
 	for i := range data.Contexts[0].Collections {
@@ -214,6 +218,7 @@ func TestPartialLicenseCollectionMarksAssignmentsUnavailable(t *testing.T) {
 }
 
 func TestLicenseCoverageAppearsForEveryContext(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := withSyntheticLicenses(sampleExportData(when))
 	// A second context whose capture never reached the license collection.

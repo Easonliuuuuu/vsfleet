@@ -10,6 +10,7 @@ import (
 // The "recorded" cells are vapp-web's in the real RVTools 4.8.2.1 export of
 // the nested lab, where an unshared size of 0 is a value, not a gap.
 func TestVInfoStorageAndFilesAreImported(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	columns := []string{"Provisioned MiB", "Unshared MiB", "Consolidation Needed", "Path", "Log directory", "Snapshot directory", "Suspend directory"}
 	for _, tc := range []struct {

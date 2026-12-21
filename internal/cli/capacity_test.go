@@ -13,6 +13,7 @@ import (
 )
 
 func TestCapacityCommandJSONAndFilters(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "analyze", "capacity", "--run", "latest", "-o", "json")
 	if err != nil {
@@ -57,6 +58,7 @@ func newProjectionCapacityHistoryDB(t *testing.T) string {
 }
 
 func TestCapacityCommandFailOnProjection(t *testing.T) {
+	t.Parallel()
 	dbPath := newProjectionCapacityHistoryDB(t)
 	_, _, err := runCLI(t, dbPath, "analyze", "capacity", "--run", "latest", "--since", "10d", "--fail-on-projection", "30d")
 	var coded interface{ ExitCode() int }

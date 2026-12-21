@@ -37,6 +37,7 @@ func requireFooter(t *testing.T, m *Model, want, forbid []string) {
 // footer used to keep saying "1-7 kind  H history  c contexts" while those
 // keys were being typed into the query.
 func TestFooterWhileTypingAFilterListsOnlyWhatWorks(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	requireFooter(t, m, []string{"H history", "c contexts"}, nil)
 
@@ -59,6 +60,7 @@ func TestFooterWhileTypingAFilterListsOnlyWhatWorks(t *testing.T) {
 }
 
 func TestFooterInSearchInputListsOnlyWhatWorks(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "tab")
 	if m.mode != modeSearch || !m.filtering {
@@ -74,6 +76,7 @@ func TestFooterInSearchInputListsOnlyWhatWorks(t *testing.T) {
 }
 
 func TestFooterInDatastoreInputsListsOnlyWhatWorks(t *testing.T) {
+	t.Parallel()
 	b := browsing()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -102,6 +105,7 @@ func TestFooterInDatastoreInputsListsOnlyWhatWorks(t *testing.T) {
 }
 
 func TestFooterWhileEditingARunListsOnlyWhatWorks(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -123,6 +127,7 @@ func TestFooterWhileEditingARunListsOnlyWhatWorks(t *testing.T) {
 }
 
 func TestFooterUnderCredentialPromptListsOnlyItsKeys(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	m.credPrompt = &credPromptState{}

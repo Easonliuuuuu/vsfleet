@@ -93,6 +93,7 @@ func mustRunCLI(t *testing.T, dbPath string, args ...string) string {
 }
 
 func TestTopDoesNotInferSizingFromOneSampleOrMissingData(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	seedPerformance(t, dbPath)
 	out := mustTopVM(t, dbPath)
@@ -119,6 +120,7 @@ func TestTopDoesNotInferSizingFromOneSampleOrMissingData(t *testing.T) {
 }
 
 func TestDescribeCaptureStatesWhichContextsHavePerformanceHistory(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	seedPerformance(t, dbPath)
 	out := mustRunCLI(t, dbPath, "describe", "capture", "latest")
@@ -143,6 +145,7 @@ func TestDescribeCaptureStatesWhichContextsHavePerformanceHistory(t *testing.T) 
 // At statistics level 1 the table fills active memory from mem.usage, marks
 // it, and drops the hint to raise the level, which would change nothing.
 func TestTopReadsActiveMemoryFromMemUsage(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	seedPerformance(t, dbPath)
 	out := mustTopVM(t, dbPath)
@@ -171,6 +174,7 @@ func TestTopReadsActiveMemoryFromMemUsage(t *testing.T) {
 }
 
 func TestTopNarrowsAndRefuses(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	seedPerformance(t, dbPath)
 	t.Run("glob narrows the VMs", func(t *testing.T) {

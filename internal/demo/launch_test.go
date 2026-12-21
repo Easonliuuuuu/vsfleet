@@ -12,6 +12,7 @@ import (
 // History promise lives: five seeded in-memory runs whose newest carries the
 // orphaned-VM and zombie-VMDK evidence the help text advertises.
 func TestLaunchSeedsHistoryWithHealthFindings(t *testing.T) {
+	t.Parallel()
 	_, opts, cleanup, err := Launch(func(string) string { return "" })
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +55,7 @@ func TestLaunchSeedsHistoryWithHealthFindings(t *testing.T) {
 }
 
 func TestLaunchWelcomeHonorsOptOut(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		env  map[string]string

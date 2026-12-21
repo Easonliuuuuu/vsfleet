@@ -12,6 +12,7 @@ import (
 // vHost's adapter counts are not stored; they only flag vNIC or vHBA rows
 // that did not reach their host.
 func TestHostAdapterCountsWarnWhenRowsDisagree(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		data.Run.InventorySchemaVersion = assessment.CurrentInventorySchemaVersion
 		editHost(t, data, "host-a1", func(h *vsphere.Host) {

@@ -20,6 +20,7 @@ func fieldValue(fields []field, label string) (string, bool) {
 }
 
 func TestClusterFieldsJudgeFailoverCapacity(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{
 		Name: "compute", Hosts: 4, EffectiveHost: 3, HAEnabled: true, DRSEnabled: true, DRSBehavior: "manual",
 		OverallStatus: "red", ConfigIssues: []string{"Insufficient vSphere HA failover resources", "second"},
@@ -58,6 +59,7 @@ func TestClusterFieldsJudgeFailoverCapacity(t *testing.T) {
 }
 
 func TestClusterRowWarnsWhenAdmissionControlRefusesPowerOns(t *testing.T) {
+	t.Parallel()
 	short := &vsphere.ClusterHA{AdmissionControl: true, Policy: vsphere.HAPolicyResources, CPUReservePct: 25, MemReservePct: 25, CPUFailoverPct: 40, MemFailoverPct: 11}
 	off := *short
 	off.AdmissionControl = false
@@ -82,6 +84,7 @@ func TestClusterRowWarnsWhenAdmissionControlRefusesPowerOns(t *testing.T) {
 }
 
 func TestClusterFieldsDoNotInventEvidence(t *testing.T) {
+	t.Parallel()
 	// An older capture or an RVTools import has none of the health fields:
 	// they read as unknown, never as "none" or "off".
 	c := vsphere.Cluster{Name: "compute", Hosts: 2, EffectiveHost: 2, HAEnabled: true, DRSEnabled: true}
@@ -97,6 +100,7 @@ func TestClusterFieldsDoNotInventEvidence(t *testing.T) {
 }
 
 func TestClusterFieldsKeepUnavailableHostStatesDistinct(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{Name: "compute", Hosts: 5, EffectiveHost: 1}
 	members := clusterMembers{hosts: []vsphere.Host{
 		{ConnectionState: "connected"},
@@ -117,6 +121,7 @@ func TestClusterFieldsKeepUnavailableHostStatesDistinct(t *testing.T) {
 }
 
 func TestClusterFieldsSummarizeAlarms(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{Name: "compute", OverallStatus: "red", AlarmsRead: true}
 	fields, marks := clusterFields(c, clusterMembers{})
 	if v, _ := fieldValue(fields, "Alarms"); v != "none" {
@@ -164,6 +169,7 @@ func TestClusterFieldsSummarizeAlarms(t *testing.T) {
 }
 
 func TestClusterFieldsDoNotCompareHostUseWithEffectiveCapacity(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{
 		Name: "compute", TotalCPUMHz: 20000, EffectiveCPUMHz: 15000,
 		TotalMemoryMB: 20412, EffectiveMemoryMB: 15204,
@@ -192,6 +198,7 @@ func TestClusterFieldsDoNotCompareHostUseWithEffectiveCapacity(t *testing.T) {
 }
 
 func TestStandaloneHostHasNoClusterSections(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{Name: "esx-edge-01", Standalone: true, Hosts: 1, EffectiveHost: 1, OverallStatus: "green"}
 	fields, _ := clusterFields(c, clusterMembers{})
 	for _, label := range []string{"Resilience", "HA", "DRS", "EVC mode"} {
@@ -204,6 +211,7 @@ func TestStandaloneHostHasNoClusterSections(t *testing.T) {
 }
 
 func TestDatastoreHostsNamesTheHostWithoutIt(t *testing.T) {
+	t.Parallel()
 	inv := &vsphere.Inventory{Hosts: []vsphere.Host{
 		{Name: "esx-1", Cluster: "prod", Datastores: []string{"ds"}},
 		{Name: "esx-2", Cluster: "prod", Datastores: []string{"ds"}},
@@ -219,6 +227,7 @@ func TestDatastoreHostsNamesTheHostWithoutIt(t *testing.T) {
 }
 
 func TestClusterPaneHeadingsAreNotCursorStops(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "4", "enter")
 	r, ok := m.detailRow()
@@ -234,6 +243,7 @@ func TestClusterPaneHeadingsAreNotCursorStops(t *testing.T) {
 }
 
 func TestClusterPagesShowHostsAndStorage(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "4", "enter")
 	view := ansi.Strip(m.View())
@@ -266,6 +276,7 @@ func TestClusterPagesShowHostsAndStorage(t *testing.T) {
 }
 
 func TestClusterHostsPageOpensTheHost(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "4", "enter", "1", "enter")
 	if m.mode != modeBrowse || m.kind != vsphere.KindHost || m.filter.Value() != "esxi-01" {

@@ -29,6 +29,7 @@ func testPerfWindow(contextName, vcenter string, end time.Time, status string) p
 }
 
 func TestPerfWindowRoundTripKeepsUnknownAsNull(t *testing.T) {
+	t.Parallel()
 	store, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +66,7 @@ func TestPerfWindowRoundTripKeepsUnknownAsNull(t *testing.T) {
 }
 
 func TestLatestPerfWindowSkipsFailedAndMatchesIdentity(t *testing.T) {
+	t.Parallel()
 	store, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -86,6 +88,7 @@ func TestLatestPerfWindowSkipsFailedAndMatchesIdentity(t *testing.T) {
 }
 
 func TestPruneRemovesOldPerfWindowsButSparesNewestPerContext(t *testing.T) {
+	t.Parallel()
 	store, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -123,6 +126,7 @@ func TestPruneRemovesOldPerfWindowsButSparesNewestPerContext(t *testing.T) {
 }
 
 func TestPerfSchemaIsAdditiveOnAnExistingDatabase(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "history.db")
 	store, err := Open(path)
 	if err != nil {

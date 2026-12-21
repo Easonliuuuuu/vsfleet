@@ -37,6 +37,7 @@ func checkCells(t *testing.T, got, want map[string]string) {
 // The "lab" values are what the real RVTools 4.8.2.1 export of the nested
 // lab writes for 192.168.150.11.
 func TestWriteRVToolsVHostConfiguration(t *testing.T) {
+	t.Parallel()
 	no := false
 	one := int64(1)
 	lab := &vsphere.HostDetails{ConfigStatus: "yellow", InQuarantine: &no, MemoryTiering: "noTiering", ATSHeartbeat: &one, ATSLocking: &one,
@@ -73,6 +74,7 @@ func TestWriteRVToolsVHostConfiguration(t *testing.T) {
 }
 
 func TestWriteRVToolsHostAdapterColumns(t *testing.T) {
+	t.Parallel()
 	speed, yes := int32(1000), true
 	wwpn := int64(0x2100001b32a1b2c3)
 	details := &vsphere.HostDetails{Gateway: "192.168.150.1"}

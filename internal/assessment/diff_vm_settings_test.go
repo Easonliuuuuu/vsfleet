@@ -10,6 +10,7 @@ import (
 // Settings fields added in inventory schema 29 change only between two runs
 // that recorded them; state needs --include-runtime, like power state.
 func TestCompareVMsReportsSchema29FieldsOnlyWhenBothRunsRecordedThem(t *testing.T) {
+	t.Parallel()
 	i64 := func(v int64) *int64 { return &v }
 	yes, no := true, false
 	for _, tc := range []struct {
@@ -58,6 +59,7 @@ func TestCompareVMsReportsSchema29FieldsOnlyWhenBothRunsRecordedThem(t *testing.
 // OS VMware Tools reports, which is state. A run from before schema 31 has
 // settings without the placeholder flag, which is not a change.
 func TestCompareVMsReportsSRMPlaceholderAndToolsOS(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	for _, tc := range []struct {
 		name          string
@@ -102,6 +104,7 @@ func TestCompareVMsReportsSRMPlaceholderAndToolsOS(t *testing.T) {
 // compared only with runtime fields: a host upgrade changes the first, and
 // the guest itself the others.
 func TestCompareVMsReportsVMSheetSettings(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	low, normal := int32(500), int32(1000)
 	for _, tc := range []struct {

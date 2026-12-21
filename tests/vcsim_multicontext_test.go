@@ -16,7 +16,6 @@ import (
 
 func addFixtureContexts(t *testing.T, r *runner, fixture *vcsimFixture) {
 	t.Helper()
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
 	for name, endpoint := range fixture.Endpoints {
 		r.addNonInteractiveContext(name, endpoint.asVCenter(), "env:VSFLEET_E2E_PASSWORD")
 	}
@@ -67,6 +66,7 @@ func topologyJSON(t *testing.T, r *runner, historyDB, contextName, direction, ki
 // spans independent processes and that identical generated names retain
 // context provenance in both live and offline command paths.
 func TestVCSIMMultiContextInventoryAndProvenance(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureBasicMultivcenter(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)
@@ -151,6 +151,7 @@ func TestVCSIMMultiContextInventoryAndProvenance(t *testing.T) {
 // TestVCSIMDuplicateNamesStayDistinct verifies the identity joins and the
 // local-datastore context rule using two identical external fixtures.
 func TestVCSIMDuplicateNamesStayDistinct(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureDuplicateNames(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

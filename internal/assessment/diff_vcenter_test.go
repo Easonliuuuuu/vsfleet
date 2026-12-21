@@ -41,6 +41,7 @@ func saveSharedVCenterRun(t *testing.T, s *Store, when time.Time, contexts []str
 }
 
 func TestDiffComparesAVMOncePerVCenterAcrossContexts(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	vm := testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	vm.Snapshots = []vsphere.VMSnapshot{{ID: "snapshot-1", Name: "before-upgrade", CreateTime: when.Add(-time.Hour)}}

@@ -15,10 +15,9 @@ import (
 // Cluster-DR: HA off, yet vSphere keeps every HA setting, and RVTools reports
 // them.
 func TestListClustersReadsSettingsWhileHAIsOff(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 
 	cluster := model.Map().Any("ClusterComputeResource").(*simulator.ClusterComputeResource)

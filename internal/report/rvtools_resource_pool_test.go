@@ -13,6 +13,7 @@ import (
 // powered on (vcsa, 2 vCPUs); the real RVTools 4.8.2.1 export of 2026-11-05
 // writes it as below. Three of the seven stand in for the lab's VMs here.
 func TestWriteRVToolsResourcePoolCounts(t *testing.T) {
+	t.Parallel()
 	pool := vsphere.ResourcePool{Location: vsphere.Location{Datacenter: "DC-Lab", Path: "/DC-Lab/host/Cluster-Lab/Resources"}, ID: "resgroup-10",
 		Name: "Resources", Root: true, Status: "green", VMRefs: []string{"vm-vcsa", "vm-off", "vm-tpl"}}
 	vms := []vsphere.VM{
@@ -58,6 +59,7 @@ func TestWriteRVToolsResourcePoolCounts(t *testing.T) {
 // on a worksheet it does write, and say why. A column exported later but
 // left on the list would make explain rvtools contradict the workbook.
 func TestOmittedColumnsAreNotWritten(t *testing.T) {
+	t.Parallel()
 	profile, err := Profile()
 	if err != nil {
 		t.Fatal(err)

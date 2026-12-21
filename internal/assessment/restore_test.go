@@ -11,6 +11,7 @@ import (
 )
 
 func TestRestoreRequiresForceOnlyOverExistingHistory(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		existing bool

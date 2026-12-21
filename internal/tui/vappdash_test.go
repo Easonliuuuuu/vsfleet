@@ -68,6 +68,7 @@ func openChartedVApp(t *testing.T, mhz map[string]int64, fail map[string]error) 
 }
 
 func TestVAppWorkspaceChartsMembersAgainstTheLimit(t *testing.T) {
+	t.Parallel()
 	m, b := openChartedVApp(t, map[string]int64{"prod-vm-1": 700, "prod-vm-db": 300}, nil)
 	if len(b.groupCalls) != 1 || b.groupCalls[0].interval != vsphere.RealtimePerfInterval ||
 		strings.Join(b.groupCalls[0].vms, ",") != "prod-vm-1,prod-vm-db" {
@@ -93,6 +94,7 @@ func TestVAppWorkspaceChartsMembersAgainstTheLimit(t *testing.T) {
 }
 
 func TestVAppWorkspaceRangeKeysReReadTheMembers(t *testing.T) {
+	t.Parallel()
 	m, b := openChartedVApp(t, map[string]int64{"prod-vm-1": 100, "prod-vm-db": 100}, nil)
 	press(t, m, ">")
 	if len(b.groupCalls) != 2 || b.groupCalls[1].interval != 300 {
@@ -109,6 +111,7 @@ func TestVAppWorkspaceRangeKeysReReadTheMembers(t *testing.T) {
 }
 
 func TestVAppWorkspaceLeavesOutUnreadableMembers(t *testing.T) {
+	t.Parallel()
 	m, _ := openChartedVApp(t, map[string]int64{"prod-vm-1": 400}, map[string]error{"prod-vm-db": errors.New("gone")})
 	out := ansi.Strip(m.View())
 	if !strings.Contains(out, "1 of 2 members could not be read") {
@@ -123,6 +126,7 @@ func TestVAppWorkspaceLeavesOutUnreadableMembers(t *testing.T) {
 }
 
 func TestVAppWorkspaceSortsBusiestFirst(t *testing.T) {
+	t.Parallel()
 	m, _ := openChartedVApp(t, map[string]int64{"prod-vm-1": 900, "prod-vm-db": 50}, nil)
 	order := func() (int, int) {
 		out := m.View()
@@ -143,6 +147,7 @@ func TestVAppWorkspaceSortsBusiestFirst(t *testing.T) {
 }
 
 func TestVAppWorkspaceReturningFromAMemberKeepsTheChartsCached(t *testing.T) {
+	t.Parallel()
 	m, b := openChartedVApp(t, map[string]int64{"prod-vm-1": 100, "prod-vm-db": 100}, nil)
 	press(t, m, "down", "enter")
 	if m.mode != modeVAppVMDetail {
@@ -157,6 +162,7 @@ func TestVAppWorkspaceReturningFromAMemberKeepsTheChartsCached(t *testing.T) {
 // A member that is off now may have run earlier in the chart's window, so
 // the ceiling counts every member.
 func TestVAppCeilingCountsEveryMember(t *testing.T) {
+	t.Parallel()
 	inv := &vsphere.Inventory{Hosts: []vsphere.Host{{Name: "esx-1", CPUMHz: 2400}}}
 	cpu, mem := vappCeiling([]vsphere.VM{
 		{ID: "on", Host: "esx-1", PowerState: "poweredOn", CPU: 2, MemoryMB: 4096},
@@ -171,6 +177,7 @@ func TestVAppCeilingCountsEveryMember(t *testing.T) {
 // A member whose mem.active is not kept adds its mem.usage share of its
 // configured memory to the vApp's active memory.
 func TestVAppActiveMemoryFallsBackToMemUsage(t *testing.T) {
+	t.Parallel()
 	b := &groupPerfBackend{perfFakeBackend: perfHealthy(), mhz: map[string]int64{"prod-vm-1": 700, "prod-vm-db": 300}}
 	b.notKept = map[perf.Metric]bool{perf.MemActive: true}
 	withAllocatedVApp(b.fakeBackend)

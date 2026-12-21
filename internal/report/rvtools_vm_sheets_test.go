@@ -12,6 +12,7 @@ import (
 // and 9 for the same 9651 and 475 bytes. A capture predating inventory schema 32 leaves every new
 // cell blank rather than writing false or zero.
 func TestWriteRVToolsVMSheetConfigurationColumns(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	cpuShares, memShares, bus := int32(2000), int32(143360), int32(0)
 	vmsn, total := int64(9651), int64(475)
@@ -42,10 +43,12 @@ func TestWriteRVToolsVMSheetConfigurationColumns(t *testing.T) {
 		{"captured before schema 32", func(*vsphere.VM, []vsphere.VMSnapshot) {}, func(string, string) string { return "" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 			tc.mutate(&data.VMs[0].Observation.VM, data.VMs[0].Snapshots)
+			wb := exportRVToolsWorkbook(t, data)
 			for sheet, cells := range lab {
-				got := firstRowByHeader(t, data, sheet)
+				got := workbookFirstRow(t, wb, sheet)
 				for header := range cells {
 					if cell, found := got[header]; !found || cell != tc.want(sheet, header) {
 						t.Errorf("%s/%s = %q (column present: %v), want %q", sheet, header, cell, found, tc.want(sheet, header))
@@ -60,6 +63,7 @@ func TestWriteRVToolsVMSheetConfigurationColumns(t *testing.T) {
 // one by the UUID its backing names and a standard one through the VM host's
 // port groups. A port group the capture has no switch for is blank.
 func TestWriteRVToolsNamesEachNICsSwitch(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, network, switchID, want string
 	}{

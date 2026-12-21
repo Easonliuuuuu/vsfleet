@@ -12,6 +12,7 @@ import (
 )
 
 func TestHostCPUCapacityHelper(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		payload map[string]any
@@ -76,6 +77,7 @@ func TestHostCPUCapacityHelper(t *testing.T) {
 }
 
 func TestHostMetricProjectionAndFallbackSymmetry(t *testing.T) {
+	t.Parallel()
 	host := vsphere.Host{
 		ID:          "host-1",
 		Name:        "esxi-01",
@@ -119,6 +121,7 @@ func TestHostMetricProjectionAndFallbackSymmetry(t *testing.T) {
 }
 
 func TestHostClusterCapacityUnitCompatibility(t *testing.T) {
+	t.Parallel()
 	// A cluster with 4 hosts, each 32 cores @ 2,400 MHz (76,800 MHz total each)
 	// Cluster total CPU = 4 * 76,800 = 307,200 MHz.
 	hosts := make([]storedResource, 4)
@@ -160,6 +163,7 @@ func TestHostClusterCapacityUnitCompatibility(t *testing.T) {
 }
 
 func TestMigrateV4RecomputesHostCPUCapacity(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "legacy.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {

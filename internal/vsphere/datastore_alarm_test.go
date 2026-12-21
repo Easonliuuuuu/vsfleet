@@ -9,11 +9,10 @@ import (
 )
 
 func TestListDatastoresReadsTriggeredAlarms(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	model.Datastore = 2
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 
 	alarms := model.Map().AllReference("Alarm")

@@ -61,6 +61,7 @@ func assertNothingLoaded(t *testing.T, a *App) {
 }
 
 func TestExplainRVToolsCoversEveryWorksheet(t *testing.T) {
+	t.Parallel()
 	_, out, _, err := runExplain(t, "rvtools")
 	if err != nil {
 		t.Fatalf("explain rvtools: %v", err)
@@ -73,6 +74,7 @@ func TestExplainRVToolsCoversEveryWorksheet(t *testing.T) {
 }
 
 func TestExplainRVToolsJSONIsMachineReadable(t *testing.T) {
+	t.Parallel()
 	_, out, _, err := runExplain(t, "rvtools.vDatastore", "-o", "json")
 	if err != nil {
 		t.Fatalf("explain rvtools.vDatastore: %v", err)
@@ -113,6 +115,7 @@ func TestExplainRVToolsJSONIsMachineReadable(t *testing.T) {
 // vsfleetCoverage is vsfleet's own worksheet. The report must say so rather
 // than letting a reader assume every tab in the workbook is an RVTools layout.
 func TestExplainRVToolsMarksTheVsfleetExtension(t *testing.T) {
+	t.Parallel()
 	_, out, _, err := runExplain(t, "rvtools.vsfleetcoverage")
 	if err != nil {
 		t.Fatalf("explain rvtools.vsfleetcoverage: %v", err)
@@ -123,6 +126,7 @@ func TestExplainRVToolsMarksTheVsfleetExtension(t *testing.T) {
 }
 
 func TestExplainRVToolsRejectsAnUnknownWorksheet(t *testing.T) {
+	t.Parallel()
 	_, _, _, err := runExplain(t, "rvtools.vNoSuchSheet")
 	if err == nil {
 		t.Fatal("expected an error for a worksheet this profile does not write")
@@ -137,6 +141,7 @@ func TestExplainRVToolsRejectsAnUnknownWorksheet(t *testing.T) {
 // Every kind explain maps to a worksheet must name one the export writes, or
 // "explain KIND" silently drops that worksheet.
 func TestKindSheetsExist(t *testing.T) {
+	t.Parallel()
 	profile, err := report.Profile()
 	if err != nil {
 		t.Fatal(err)
@@ -154,6 +159,7 @@ func TestKindSheetsExist(t *testing.T) {
 }
 
 func TestExplainKind(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		args    []string
@@ -191,6 +197,7 @@ func TestExplainKind(t *testing.T) {
 // An RVTools worksheet vsfleet does not write is explained, not rejected:
 // the answer to "where is vMetaData?" is the reason it is left out.
 func TestExplainRVToolsNamesAWorksheetItDoesNotWrite(t *testing.T) {
+	t.Parallel()
 	_, out, _, err := runExplain(t, "rvtools.vMetaData", "-o", "json")
 	if err != nil {
 		t.Fatalf("explain rvtools.vMetaData: %v", err)

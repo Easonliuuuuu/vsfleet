@@ -131,6 +131,7 @@ func openFixture(t *testing.T, path string) *excelize.File {
 }
 
 func TestParseRecognizesMappedAndIgnoresUnmappedWorksheets(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	result, err := Parse(openFixture(t, path), Options{SourceLabel: "fixture.xlsx"})
 	if err != nil {
@@ -159,6 +160,7 @@ func TestParseRecognizesMappedAndIgnoresUnmappedWorksheets(t *testing.T) {
 // exactly the unsafe name-only merge the importer's identity rules exist to
 // refuse.
 func TestParseKeepsSameNamedVMsAcrossContextsDistinct(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	result, err := Parse(openFixture(t, path), Options{})
 	if err != nil {
@@ -187,6 +189,7 @@ func TestParseKeepsSameNamedVMsAcrossContextsDistinct(t *testing.T) {
 }
 
 func TestWritePersistsAnAtomicRunWithVMHostClusterDatastore(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	result, err := Parse(openFixture(t, path), Options{Label: "imported-lab", SourceLabel: "fixture.xlsx"})
 	if err != nil {
@@ -266,6 +269,7 @@ func TestWritePersistsAnAtomicRunWithVMHostClusterDatastore(t *testing.T) {
 }
 
 func TestVMRenameAcrossTwoImportedRunsIsJoinedByInstanceUUID(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.OpenMemory()
 	if err != nil {
 		t.Fatalf("OpenMemory: %v", err)
@@ -313,6 +317,7 @@ func TestVMRenameAcrossTwoImportedRunsIsJoinedByInstanceUUID(t *testing.T) {
 }
 
 func TestMissingVInfoWorksheetFailsWithoutWritingAnything(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	f := openFixture(t, path)
 	if err := f.DeleteSheet(sheetVInfo); err != nil {
@@ -328,6 +333,7 @@ func TestMissingVInfoWorksheetFailsWithoutWritingAnything(t *testing.T) {
 }
 
 func TestUnknownExtraWorksheetAndColumnDoNotCrash(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	f := openFixture(t, path)
 	if _, err := f.NewSheet("vFutureThing"); err != nil {
@@ -363,6 +369,7 @@ func TestUnknownExtraWorksheetAndColumnDoNotCrash(t *testing.T) {
 // A missing optional column must degrade the field to absent, never to a
 // value that reads as a confirmed zero.
 func TestMissingOptionalColumnDegradesHonestly(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	f := openFixture(t, path)
 	rows, err := f.GetRows(sheetVDisk)
@@ -400,6 +407,7 @@ func TestMissingOptionalColumnDegradesHonestly(t *testing.T) {
 }
 
 func TestContextMapRenamesAReconstructedContext(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	result, err := Parse(openFixture(t, path), Options{ContextMap: map[string]string{"alpha": "prod-renamed"}})
 	if err != nil {

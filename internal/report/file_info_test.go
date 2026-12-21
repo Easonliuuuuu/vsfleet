@@ -81,6 +81,7 @@ func csvByName(t *testing.T, data assessment.ExportData) map[string][][]string {
 }
 
 func TestVFileInfoRowsCarrySizesPathsAndStableOrder(t *testing.T) {
+	t.Parallel()
 	sheets := csvByName(t, fileInfoFixture(t))
 	rows := sheets["vFileInfo"]
 	if got := strings.Join(rows[0], "|"); got != "Friendly Path Name|File Name|File Type|File Size in bytes|Path|Internal Sort Column|VI SDK Server|VI SDK UUID|Datastore|Datastore ID|Datacenter|vsfleet Context" {
@@ -116,6 +117,7 @@ func TestVFileInfoRowsCarrySizesPathsAndStableOrder(t *testing.T) {
 }
 
 func TestVFileInfoSizeIsAnIntegerCellInXLSX(t *testing.T) {
+	t.Parallel()
 	data := fileInfoFixture(t)
 	var out bytes.Buffer
 	if err := WriteRVToolsWith(&out, data, healthReport(data), ExportOptions{}); err != nil {
@@ -156,6 +158,7 @@ func TestVFileInfoSizeIsAnIntegerCellInXLSX(t *testing.T) {
 }
 
 func TestVFileInfoReExportIsByteIdenticalRegardlessOfStoredOrder(t *testing.T) {
+	t.Parallel()
 	data := fileInfoFixture(t)
 	shuffled := data
 	shuffled.Resources = append([]assessment.ResourceObservation(nil), data.Resources...)
@@ -200,6 +203,7 @@ func fileInfoCoverageFor(sheets map[string][][]string, sheet, ctx string) []stri
 }
 
 func TestVFileInfoCoverageNamesEveryIncompleteDatastore(t *testing.T) {
+	t.Parallel()
 	sheets := csvByName(t, fileInfoFixture(t))
 	for _, tc := range []struct {
 		sheet, ctx, status, count, contains string
@@ -235,6 +239,7 @@ func TestVFileInfoCoverageNamesEveryIncompleteDatastore(t *testing.T) {
 }
 
 func TestVFileInfoWithoutCaptureIsAnExplainedPlaceholderNotAnEmptyTab(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	sheets := csvByName(t, data)
 	rows := sheets["vFileInfo"]
@@ -259,6 +264,7 @@ func TestVFileInfoWithoutCaptureIsAnExplainedPlaceholderNotAnEmptyTab(t *testing
 }
 
 func TestVFileInfoWhenEveryDatastoreFailedSaysSoInsteadOfLookingEmpty(t *testing.T) {
+	t.Parallel()
 	data := fileInfoFixture(t)
 	data.Resources = []assessment.ResourceObservation{
 		inventoryDatastore(t, "prod", "datastore-3", "ds-prod-denied", true, &vsphere.DatastoreFileInventory{Status: vsphere.FileInventoryDenied, Error: "Permission to perform this operation was denied."}),
@@ -278,6 +284,7 @@ func TestVFileInfoWhenEveryDatastoreFailedSaysSoInsteadOfLookingEmpty(t *testing
 }
 
 func TestVFileInfoPredatingSchemaSaysSo(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	data.Run.InventorySchemaVersion = "16"
 	row := fileInfoCoverageFor(csvByName(t, data), "vFileInfo", "prod")
@@ -287,6 +294,7 @@ func TestVFileInfoPredatingSchemaSaysSo(t *testing.T) {
 }
 
 func TestXLSXRefusesAWorksheetBeyondTheRowLimit(t *testing.T) {
+	t.Parallel()
 	over := sheet{name: "vFileInfo", rows: make([][]any, maxXLSXRows)}
 	if err := checkXLSXRows([]sheet{over}); err == nil || !strings.Contains(err.Error(), "--format csv") {
 		t.Fatalf("err = %v, want a refusal that points at CSV", err)

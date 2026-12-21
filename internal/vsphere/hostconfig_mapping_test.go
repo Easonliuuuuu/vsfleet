@@ -7,6 +7,7 @@ import (
 )
 
 func TestMapHostMultipathsPreservesStorageLocality(t *testing.T) {
+	t.Parallel()
 	local, shared := true, false
 	storage := &types.HostStorageDeviceInfo{ScsiLun: []types.BaseScsiLun{
 		&types.HostScsiDisk{ScsiLun: types.ScsiLun{Key: "local-key", Uuid: "local-uuid", CanonicalName: "naa.local"}, LocalDisk: &local},

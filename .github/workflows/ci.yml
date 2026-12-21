@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GO_VERSION: "1.26"
 
@@ -63,10 +67,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          check-latest: true
+          cache-scope: build
 
       - name: Verify formatting
         if: runner.os == 'Linux'
@@ -129,6 +133,17 @@ jobs:
 
       - name: Build
         run: go build ./...
+
+      - name: Run deterministic semantic scenarios
+        run: go run ./cmd/vsfleet-harness test --results-dir "${{ runner.temp }}/vsfleet-scenarios"
+
+      - name: Upload scenario diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tui-scenario-results-${{ matrix.os }}
+          path: ${{ runner.temp }}/vsfleet-scenarios
+          if-no-files-found: ignore
 
   platform-status:
     name: Publish platform build and test status
@@ -201,39 +216,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          check-latest: true
+          cache-scope: staticcheck
       - uses: dominikh/staticcheck-action@9716614d4101e79b4340dd97b10e54d68234e431 # v1.4.1
         with:
           version: "2026.2.2"
           install-go: false
-
-  tui-scenarios:
-    name: TUI scenario harness
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          check-latest: true
-      - name: Run deterministic semantic scenarios
-        run: go run ./cmd/vsfleet-harness test --results-dir "${{ runner.temp }}/vsfleet-scenarios"
-      - name: Upload scenario diagnostics
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tui-scenario-results-${{ matrix.os }}
-          path: ${{ runner.temp }}/vsfleet-scenarios
-          if-no-files-found: ignore
 
   tui-pty:
     name: TUI real-terminal PTY journeys
@@ -243,10 +233,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          check-latest: true
+          cache-scope: tui-pty
       - name: Run actual testbed process in a PTY
         run: scripts/testbed pty --results-dir "${{ runner.temp }}/vsfleet-pty"
       - name: Upload PTY failure artifacts
@@ -272,12 +262,30 @@ jobs:
       # Dockerfile, or cross-compile fails here instead of at tag time. Both
       # use GO_VERSION, not go.mod: setup-go reads go.mod's `go 1.26.0` as
       # an exact patch release and would build with its unpatched stdlib.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          check-latest: true
+          cache-scope: release-snapshot
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Compute daily grype cache key
+        id: grype-day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache vulnerability scanners
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/scanners
+          key: scanners-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/install-scanners.sh') }}
+
+      - name: Cache grype vulnerability database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/grype/db
+          key: grype-db-${{ runner.os }}-${{ runner.arch }}-${{ steps.grype-day.outputs.day }}
+          restore-keys: |
+            grype-db-${{ runner.os }}-${{ runner.arch }}-
 
       # A snapshot builds and loads one image per platform, and buildx
       # refuses index annotations on a single-platform export. Everything
@@ -323,17 +331,38 @@ jobs:
         env:
           RESULTS: ${{ runner.temp }}/vulnerability-results
         run: |
-          failed=0
+          go build -o "${RUNNER_TEMP}/vsfleet-vulngate" ./cmd/vsfleet-vulngate
+          export VSFLEET_VULNGATE_BIN="${RUNNER_TEMP}/vsfleet-vulngate"
+          # Refresh the cached grype database once so concurrent image scans
+          # do not race on DB updates while still enforcing the 120h max age.
+          GRYPE_CHECK_FOR_APP_UPDATE=false grype db update || true
+          pids=()
+          summaries=()
           for bin in dist/vsfleet_*/vsfleet dist/vsfleet_*/vsfleet.exe; do
             [[ -e "$bin" ]] || continue
             target="$(basename "$(dirname "$bin")")"
-            scripts/vulnscan govulncheck "snapshot ${target#vsfleet_}" "$RESULTS" -mode binary "$bin" || failed=1
+            name="snapshot ${target#vsfleet_}"
+            summaries+=("${RESULTS}/${name//[^A-Za-z0-9._-]/_}.md")
+            GITHUB_STEP_SUMMARY="" scripts/vulnscan govulncheck "$name" "$RESULTS" -mode binary "$bin" &
+            pids+=($!)
           done
           # One scan per image ID; the snapshot tags each image several ways.
           images="$(docker image ls --format '{{.ID}} {{.Repository}}:{{.Tag}}' | grep ' ghcr.io/easonliuuuuu/vsfleet:' | sort -u -k1,1 | cut -d' ' -f2)"
           test -n "$images"
           for image in $images; do
-            scripts/vulnscan grype "snapshot image ${image##*:}" "$RESULTS" "docker:${image}" || failed=1
+            name="snapshot image ${image##*:}"
+            summaries+=("${RESULTS}/${name//[^A-Za-z0-9._-]/_}.md")
+            GITHUB_STEP_SUMMARY="" GRYPE_DB_AUTO_UPDATE=false scripts/vulnscan grype "$name" "$RESULTS" "docker:${image}" &
+            pids+=($!)
+          done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          for summary in "${summaries[@]}"; do
+            if [[ -f "$summary" ]]; then
+              { cat "$summary"; printf '\n'; } >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
           exit "$failed"
 
@@ -354,10 +383,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
-          go-version: "${{ env.GO_VERSION }}"
-          check-latest: true
+          go-version: ${{ env.GO_VERSION }}
+          cache-scope: integration-vcsim
 
       # govmomi v0.56.0 exposes simulator as a library rather than an
       # installable github.com/vmware/govmomi/vcsim module. This launcher is
@@ -382,7 +411,7 @@ jobs:
 
   result:
     name: CI result
-    needs: [changes, build, staticcheck, tui-scenarios, tui-pty, release-snapshot, integration-vcsim]
+    needs: [changes, build, staticcheck, tui-pty, release-snapshot, integration-vcsim]
     if: always()
     runs-on: ubuntu-latest
     steps:

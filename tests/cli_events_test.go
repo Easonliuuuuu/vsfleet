@@ -10,7 +10,7 @@ import (
 // When every event read is routine (here the newest one, vcsim's power-on),
 // no bare header row is printed: stdout stays empty and stderr says why.
 func TestEventsWithOnlyRoutineEventsPrintsNoEmptyTable(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 1 })
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")

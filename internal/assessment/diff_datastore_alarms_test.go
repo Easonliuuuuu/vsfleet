@@ -9,6 +9,7 @@ import (
 )
 
 func TestDatastoreAlarmChanges(t *testing.T) {
+	t.Parallel()
 	usage := func(status string) vsphere.Alarm {
 		return vsphere.Alarm{Name: "Datastore usage on disk", Status: status, Entity: "san-01", EntityType: "Datastore"}
 	}

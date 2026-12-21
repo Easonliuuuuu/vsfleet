@@ -66,6 +66,7 @@ func destroyVCSIMVM(t *testing.T, endpoint *simEndpoint, vmName string) {
 // from inventory is still found by name through the assessments that saw it,
 // and that its event log, which vCenter keeps, ends with the removal (#374).
 func TestVCSIMVMEventsReadsADeletedVMThroughStoredHistory(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureHistory(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

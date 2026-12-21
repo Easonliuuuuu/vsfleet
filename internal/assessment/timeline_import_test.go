@@ -15,6 +15,7 @@ import (
 // it into a VM's history reported the difference as changes and undid them at
 // the next capture. Real changes across the import must still be reported.
 func TestTimelineLeavesImportsOutOfALiveHistory(t *testing.T) {
+	t.Parallel()
 	live := testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	live.ConfigurationAvailable, live.Firmware, live.Folder = true, "bios", "/"
 	live.NICs = []vsphere.VMNIC{{Key: 4000, Adapter: "Vmxnet3", MACAddress: "00:50:56:b9:02:2b"}}

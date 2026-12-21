@@ -11,6 +11,7 @@ import (
 // RVTools writes the hardware version as a bare number. The cell values are
 // those of the real RVTools 4.8.1.4 export of the nested lab.
 func TestVInfoHardwareVersionIsReadAsAVersionKey(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	for _, tc := range []struct {
 		name                            string
@@ -63,6 +64,7 @@ func vInfoRow(t *testing.T, f *excelize.File, name string) int {
 // RVTools roots Folder at the datacenter; a live capture records the path
 // below it, and the two must agree for an imported run to diff cleanly.
 func TestVInfoFolderIsReadBelowTheDatacenter(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	for _, tc := range []struct{ folder, want string }{
 		{"/dc-a", "/"},

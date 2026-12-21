@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
@@ -92,7 +94,11 @@ type Result struct {
 // Run executes a deterministic model-boundary scenario. Presentation cases
 // use the offline demo backend; the connected profile boots the loopback lab
 // and production backend for the scenarios that need connection plumbing.
-func Run(ctx context.Context, name string, opts RunOptions) (result Result, runErr error) {
+func Run(ctx context.Context, name string, opts RunOptions) (Result, error) {
+	return runScenario(ctx, name, opts, nil)
+}
+
+func runScenario(ctx context.Context, name string, opts RunOptions, sharedLab *testbed.Lab) (result Result, runErr error) {
 	definition, err := Lookup(name)
 	if err != nil {
 		return Result{}, err
@@ -122,7 +128,7 @@ func Run(ctx context.Context, name string, opts RunOptions) (result Result, runE
 	// deterministic backend and the focused prompt tests, while the context
 	// addition scenario exercises the connected production path below.
 	connected := name == "add-context-no-secret" || name == "credential-source-missing"
-	backend, service, closeBackend, err := setupBackend(ctx, connected, name == "credential-source-missing")
+	backend, service, closeBackend, err := setupBackend(ctx, connected, name == "credential-source-missing", sharedLab)
 	if err != nil {
 		return Result{}, err
 	}
@@ -1050,7 +1056,7 @@ func (b *promptDemoBackend) BeginInventory(ctx context.Context, cc *config.Conte
 // points prod-vc at an env: reference whose variable is never set — resolved
 // by an Env provider that does not read the process environment, so the
 // scenario cannot be changed by whatever the developer has exported.
-func setupBackend(ctx context.Context, connected, missingSource bool) (tui.Backend, *assessment.Service, func(), error) {
+func setupBackend(ctx context.Context, connected, missingSource bool, sharedLab *testbed.Lab) (tui.Backend, *assessment.Service, func(), error) {
 	if !connected {
 		backend := demo.NewBackend()
 		service, closeHistory, err := backend.AssessmentService()
@@ -1060,29 +1066,26 @@ func setupBackend(ctx context.Context, connected, missingSource bool) (tui.Backe
 		return backend, service, closeHistory, nil
 	}
 
-	root, err := os.MkdirTemp("", "vsfleet-scenario-")
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("create connected scenario root: %w", err)
+	lab := sharedLab
+	ownsLab := false
+	var root string
+	if lab == nil {
+		var err error
+		lab, root, err = startConnectedLab()
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		ownsLab = true
 	}
-	// The lab uses a contiguous block for five simulator listeners and three
-	// proxy/failure slots. Probe a per-process range first: Windows runners can
-	// reserve otherwise-valid fixed ports, which makes a static base flaky.
-	portBase, err := availablePortBase()
-	if err != nil {
-		_ = os.RemoveAll(root)
-		return nil, nil, nil, err
-	}
-	labCtx, cancelLab := context.WithTimeout(context.Background(), time.Minute)
-	defer cancelLab()
-	lab, err := testbed.Start(labCtx, testbed.Options{Root: root, PortBase: portBase})
-	if err != nil {
-		_ = os.RemoveAll(root)
-		return nil, nil, nil, fmt.Errorf("start connected scenario lab: %w", err)
+	cleanupLab := func() {
+		if ownsLab {
+			lab.Close(context.Background())
+			_ = os.RemoveAll(root)
+		}
 	}
 	cfg, err := config.Load(lab.ConfigPath)
 	if err != nil {
-		lab.Close(ctx)
-		_ = os.RemoveAll(root)
+		cleanupLab()
 		return nil, nil, nil, err
 	}
 	keyring := credentials.NewStatic(credentials.SchemeKeyring, map[string]credentials.Credential{})
@@ -1107,8 +1110,7 @@ func setupBackend(ctx context.Context, connected, missingSource bool) (tui.Backe
 	store, err := assessment.Open(lab.HistoryPath)
 	if err != nil {
 		manager.Close(ctx)
-		lab.Close(ctx)
-		_ = os.RemoveAll(root)
+		cleanupLab()
 		return nil, nil, nil, err
 	}
 	service := &assessment.Service{Store: store, Collector: &assessment.Collector{Store: store, Manager: manager}}
@@ -1116,11 +1118,35 @@ func setupBackend(ctx context.Context, connected, missingSource bool) (tui.Backe
 	closeAll := func() {
 		store.Close()
 		manager.Close(context.Background())
-		lab.Close(context.Background())
-		_ = os.RemoveAll(root)
+		cleanupLab()
 	}
 	return backend, service, closeAll, nil
 }
+
+func startConnectedLab() (*testbed.Lab, string, error) {
+	root, err := os.MkdirTemp("", "vsfleet-scenario-")
+	if err != nil {
+		return nil, "", fmt.Errorf("create connected scenario root: %w", err)
+	}
+	// The lab uses a contiguous block for five simulator listeners and three
+	// proxy/failure slots. Probe a per-process range first: Windows runners can
+	// reserve otherwise-valid fixed ports, which makes a static base flaky.
+	portBase, err := availablePortBase()
+	if err != nil {
+		_ = os.RemoveAll(root)
+		return nil, "", err
+	}
+	labCtx, cancelLab := context.WithTimeout(context.Background(), time.Minute)
+	defer cancelLab()
+	lab, err := testbed.Start(labCtx, testbed.Options{Root: root, PortBase: portBase})
+	if err != nil {
+		_ = os.RemoveAll(root)
+		return nil, "", fmt.Errorf("start connected scenario lab: %w", err)
+	}
+	return lab, root, nil
+}
+
+var scenarioPortSequence atomic.Int64
 
 // availablePortBase finds a usable loopback range for the connected fixture.
 // The listeners are only a probe; Start owns the real listeners immediately
@@ -1133,7 +1159,8 @@ func availablePortBase() (int, error) {
 		attempts  = 120
 	)
 	for attempt := 0; attempt < attempts; attempt++ {
-		base := firstPort + ((os.Getpid()+attempt*211)%attempts)*stride
+		seq := int(scenarioPortSequence.Add(1))
+		base := firstPort + ((os.Getpid()+seq*211)%attempts)*stride
 		listeners := make([]net.Listener, 0, 8)
 		available := true
 		for _, offset := range []int{0, 1, 2, 3, 4, 100, 101, 102} {
@@ -1304,7 +1331,7 @@ func writeResult(root string, result Result) error {
 	return os.WriteFile(filepath.Join(dir, "observation.txt"), []byte(fmt.Sprintf("%+v\n", result.Observation)), 0o600)
 }
 
-// RunAll executes the catalogue in a stable order.
+// RunAll executes the catalogue concurrently and reports results in a stable order.
 func RunAll(ctx context.Context, names []string, opts RunOptions, out io.Writer) error {
 	if len(names) == 0 {
 		for _, definition := range definitions {
@@ -1314,11 +1341,67 @@ func RunAll(ctx context.Context, names []string, opts RunOptions, out io.Writer)
 		}
 	}
 	sort.Strings(names)
+	var (
+		connectedCount int
+		sharedLab      *testbed.Lab
+		sharedLabRoot  string
+	)
 	for _, name := range names {
-		result, err := Run(ctx, name, opts)
-		if err != nil {
-			return err
+		if def, err := Lookup(name); err == nil && def.Profile == "connected" {
+			connectedCount++
 		}
+	}
+	// Start the shared loopback lab concurrently with presentation scenarios
+	// when more than one connected scenario is requested; each connected
+	// scenario loads its own config and store handle against the read-only lab.
+	var labReady chan struct{}
+	var labErr error
+	if connectedCount > 1 {
+		labReady = make(chan struct{})
+		go func() {
+			defer close(labReady)
+			sharedLab, sharedLabRoot, labErr = startConnectedLab()
+		}()
+		defer func() {
+			<-labReady
+			if sharedLab != nil {
+				_ = sharedLab.Close(context.Background())
+				_ = os.RemoveAll(sharedLabRoot)
+			}
+		}()
+	}
+
+	results := make([]Result, len(names))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(max(2, runtime.GOMAXPROCS(0)))
+	for i, name := range names {
+		g.Go(func() error {
+			var lab *testbed.Lab
+			if labReady != nil {
+				if def, err := Lookup(name); err == nil && def.Profile == "connected" {
+					select {
+					case <-labReady:
+					case <-gctx.Done():
+						return gctx.Err()
+					}
+					if labErr != nil {
+						return labErr
+					}
+					lab = sharedLab
+				}
+			}
+			result, err := runScenario(gctx, name, opts, lab)
+			if err != nil {
+				return err
+			}
+			results[i] = result
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
+	}
+	for _, result := range results {
 		if _, err := fmt.Fprintf(out, "PASS %s (%s)\n", result.Name, result.Profile); err != nil {
 			return err
 		}

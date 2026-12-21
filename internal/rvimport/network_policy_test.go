@@ -57,6 +57,7 @@ func importedDVSwitch(t *testing.T, result *Result) *vsphere.DVSwitch {
 }
 
 func TestNetworkPolicyColumnsAreReadBack(t *testing.T) {
+	t.Parallel()
 	result, err := Parse(openFixture(t, networkPolicyFixture(t)), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -96,6 +97,7 @@ func TestNetworkPolicyColumnsAreReadBack(t *testing.T) {
 // name as Contact and the details as Contact detail, where RVTools' Contact
 // is the details. Such a workbook keeps its meaning.
 func TestOlderDVSwitchContactColumnsAreRead(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, networkPolicyFixture(t))
 	for current, older := range map[string]string{"Contact": "Contact detail", "Admin Name": "Contact"} {
 		setColumnValue(t, f, sheetDVSwitch, current, 1, older)
@@ -112,6 +114,7 @@ func TestOlderDVSwitchContactColumnsAreRead(t *testing.T) {
 // A port group captured before inventory schema 36 is exported with blank
 // failure-detection and override cells, which read back as not recorded.
 func TestBlankDVPortPolicyCellsStayUnrecorded(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		data.Resources = append(data.Resources, dvsResource(t, "alpha", "vc-alpha-uuid", vsphere.DVSwitch{
 			Location: vsphere.Location{Context: "alpha", Datacenter: "dc-a"}, ID: "dvs-1002", Name: "dvSwitch-Lab",

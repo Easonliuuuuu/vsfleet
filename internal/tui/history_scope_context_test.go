@@ -89,6 +89,7 @@ func twoContextStore(t *testing.T) *assessment.Store {
 // churn as their own, and a run that failed to reach a site read as a fleet
 // -wide drop rather than as the missing evidence it was.
 func TestHistoryScopesToTheSelectedVCenter(t *testing.T) {
+	t.Parallel()
 	store := twoContextStore(t)
 
 	// prod is unchanged across both runs, so a correctly scoped Changes pane
@@ -136,6 +137,7 @@ func TestHistoryScopesToTheSelectedVCenter(t *testing.T) {
 // TestHistoryAllContextsScopePoolsTheEstate pins the other half of the rule:
 // the all-vCenters view is exactly where pooling is the right answer.
 func TestHistoryAllContextsScopePoolsTheEstate(t *testing.T) {
+	t.Parallel()
 	store := twoContextStore(t)
 	m := newTestModel(t, twoHealthy(), Options{AllContexts: true, Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
@@ -163,6 +165,7 @@ func TestHistoryAllContextsScopePoolsTheEstate(t *testing.T) {
 // they are looking at, and the pane has to say that rather than show a raw
 // "unknown capture context" error.
 func TestHistoryExplainsAVCenterWithNothingStored(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -213,6 +216,7 @@ func TestHistoryExplainsAVCenterWithNothingStored(t *testing.T) {
 // complete assessments must empty Trends without putting an error banner over
 // the comparison Changes can still make from partial runs.
 func TestTrendsFailureLeavesTheChangesPaneAlone(t *testing.T) {
+	t.Parallel()
 	store := twoContextStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
@@ -231,6 +235,7 @@ func TestTrendsFailureLeavesTheChangesPaneAlone(t *testing.T) {
 // rather than on the newest runs overall (which prod was never part of), and
 // must never draw an unset run as "#0" or the zero time.
 func TestScopedChangesDefaultsToRunsThatReachedTheContext(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -294,6 +299,7 @@ func TestScopedChangesDefaultsToRunsThatReachedTheContext(t *testing.T) {
 }
 
 func TestHealthIgnoresLateFleetReport(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", AllContexts: true, Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	pending := m.loadHistoryHealthCmd()
 	press(t, m, "a", "H")

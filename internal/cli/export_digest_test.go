@@ -13,6 +13,7 @@ import (
 )
 
 func TestExportDigest(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 1, 1, 6, 0, 0, 0, time.UTC)
 	const schema = assessment.CurrentInventorySchemaVersion
 	empty := assessment.ContextResult{Name: "prod", VCenterID: "vc-prod", Status: "empty", Collections: collections()}
@@ -79,6 +80,7 @@ func TestExportDigest(t *testing.T) {
 }
 
 func TestDigestUsesNewestTargetEvenWithoutPredecessor(t *testing.T) {
+	t.Parallel()
 	db := seedPerContextCaptures(t, "first", "first", "new")
 	out := mustRunCLI(t, db, "export", "digest")
 	if !strings.Contains(out, "Capture #3") || !strings.Contains(out, "No comparable baseline") {

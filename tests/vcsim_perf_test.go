@@ -37,6 +37,7 @@ func decodePerfWindows(t *testing.T, raw string) map[string]perf.Window {
 // dead endpoint must be stored and shown as a failed window with its error and
 // must not be reported as a clean collection.
 func TestVCSIMPerfCollectRecordsProvenanceAndFailures(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureBasicMultivcenter(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

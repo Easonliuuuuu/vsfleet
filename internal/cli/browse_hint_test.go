@@ -9,6 +9,7 @@ import (
 )
 
 func TestAssessmentOrphansNamesDeniedPrivilegeNotFlag(t *testing.T) {
+	t.Parallel()
 	strong := vsphere.DatastoreBacking{VMFSUUID: "uuid-1"}
 	const denied = "ServerFaultCode: Permission to perform this operation was denied."
 
@@ -37,6 +38,7 @@ func TestAssessmentOrphansNamesDeniedPrivilegeNotFlag(t *testing.T) {
 }
 
 func TestPrintRunAppendsNotes(t *testing.T) {
+	t.Parallel()
 	run := assessment.Run{ID: 2, Status: assessment.RunComplete, RequestedContexts: 1, SuccessfulContexts: 1}
 	var out strings.Builder
 	printRun(&out, run, "datastore browse denied on 3/3 datastores")

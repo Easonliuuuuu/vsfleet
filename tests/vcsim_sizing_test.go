@@ -53,6 +53,7 @@ func sizingMeasure(t *testing.T, result sizing.Result, name string) float64 {
 // instead of fit, and a scenario that the partial demand alone would satisfy
 // is still not reported as fit.
 func TestVCSIMSizingCompleteAndPartialRuns(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureBasicMultivcenter(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

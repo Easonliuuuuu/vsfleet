@@ -7,6 +7,7 @@ import (
 )
 
 func TestApplyComputeSummaryReadsClusterAndStandaloneSummaries(t *testing.T) {
+	t.Parallel()
 	base := types.ComputeResourceSummary{
 		NumCpuCores: 4, TotalCpu: 9984, TotalMemory: 20412 << 20,
 		NumEffectiveHosts: 1, NumHosts: 1,
@@ -27,6 +28,7 @@ func TestApplyComputeSummaryReadsClusterAndStandaloneSummaries(t *testing.T) {
 }
 
 func TestApplyComputeSummaryToleratesMissingSummaries(t *testing.T) {
+	t.Parallel()
 	var nilCluster *types.ClusterComputeResourceSummary
 	var nilBase *types.ComputeResourceSummary
 	for _, summary := range []types.BaseComputeResourceSummary{nil, nilCluster, nilBase} {

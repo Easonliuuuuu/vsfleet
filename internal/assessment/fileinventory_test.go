@@ -18,6 +18,7 @@ func inventoryResource(t *testing.T, ctx, name string, inv *vsphere.DatastoreFil
 }
 
 func TestFileInventoryCoverageOnlyCallsFullyListedContextsComplete(t *testing.T) {
+	t.Parallel()
 	complete := &vsphere.DatastoreFileInventory{Status: vsphere.FileInventorySuccess, Files: []vsphere.DatastoreInventoryFile{{Path: "[a] f", Type: "FileInfo", SizeBytes: 1}}}
 	data := ExportData{
 		Contexts: []ContextRun{{Name: "all-good"}, {Name: "mixed"}, {Name: "none"}, {Name: "empty"}, {Name: "asked-not-answered"}},

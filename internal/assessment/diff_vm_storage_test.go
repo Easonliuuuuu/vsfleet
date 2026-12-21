@@ -10,6 +10,7 @@ import (
 // Fields added in inventory schema 28 change only between two runs that
 // recorded them; storage figures are volatile and need --include-runtime.
 func TestCompareVMsReportsSchema28FieldsOnlyWhenBothRunsRecordedThem(t *testing.T) {
+	t.Parallel()
 	gib := func(n int64) *int64 { v := n << 30; return &v }
 	yes, no := true, false
 	moved := func(vm *vsphere.VM) {

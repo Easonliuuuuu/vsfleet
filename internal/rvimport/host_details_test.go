@@ -11,6 +11,7 @@ import (
 // The "lab" cells are those of 192.168.150.11 in the real RVTools 4.8.1.4
 // export of the nested lab, taken on a collector in America/Los_Angeles.
 func TestVHostDetailsAreReadBack(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	zone, err := time.LoadLocation("America/Los_Angeles")
 	if err != nil {

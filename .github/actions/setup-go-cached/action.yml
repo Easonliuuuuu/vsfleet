@@ -1,0 +1,62 @@
+name: Set up Go with separate module and build caches
+description: Installs Go and caches GOMODCACHE (keyed by go.sum) separately from per-job GOCACHE so code changes still reuse compiled dependencies and stdlib.
+
+inputs:
+  go-version:
+    description: Go version range (e.g. "1.26")
+    required: false
+    default: ""
+  go-version-file:
+    description: Path to go.mod when pinning to the module version
+    required: false
+    default: ""
+  cache-scope:
+    description: Job-specific GOCACHE namespace (e.g. build, release-snapshot, tui-pty)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: ${{ inputs.go-version }}
+        go-version-file: ${{ inputs.go-version-file }}
+        check-latest: true
+        cache: false
+
+    - name: Configure Go cache directories
+      id: cache-env
+      shell: bash
+      run: |
+        mod_dir="${RUNNER_TEMP}/go-mod-cache"
+        build_dir="${RUNNER_TEMP}/go-build-cache"
+        mkdir -p "$mod_dir" "$build_dir"
+        {
+          echo "GOMODCACHE=${mod_dir}"
+          echo "GOCACHE=${build_dir}"
+        } >> "$GITHUB_ENV"
+        if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          echo "build-suffix=main-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        else
+          ref_slug="${GITHUB_REF_NAME//[^A-Za-z0-9._-]/-}"
+          echo "build-suffix=pr-${ref_slug}" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Cache Go module downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/go-mod-cache
+        key: go-mod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+        restore-keys: |
+          go-mod-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Cache Go build artifacts
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/go-build-cache
+        key: go-build-${{ inputs.cache-scope }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ steps.cache-env.outputs.build-suffix }}
+        restore-keys: |
+          go-build-${{ inputs.cache-scope }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-main-
+          go-build-${{ inputs.cache-scope }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
+          go-build-${{ inputs.cache-scope }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-

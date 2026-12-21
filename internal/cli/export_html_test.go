@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sync/errgroup"
 	"time"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
@@ -12,6 +14,7 @@ import (
 )
 
 func TestExportHTML(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	cluster := vsphere.Cluster{Name: "private<cluster>", Hosts: 4, TotalCPUMHz: 32000, TotalMemoryMB: 65536}
 	db := seedHistory(t, at, assessment.CurrentInventorySchemaVersion,
@@ -90,9 +93,25 @@ func TestExportHTML(t *testing.T) {
 }
 
 func TestExportHTMLDemo(t *testing.T) {
+	t.Parallel()
 	db := filepath.Join(t.TempDir(), "unused.db")
-	out, _, err := runCLI(t, db, "export", "report", "--format", "html", "--demo")
-	if err != nil {
+	key := filepath.Join(t.TempDir(), "key")
+	if err := os.WriteFile(key, []byte("fictional-test-key"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var out, masked string
+	var g errgroup.Group
+	g.Go(func() error {
+		var err error
+		out, _, err = runCLI(t, db, "export", "report", "--format", "html", "--demo")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		masked, _, err = runCLI(t, db, "export", "report", "--format", "html", "--demo", "--profile", "full-inventory", "--pseudonymize", "--pseudonymize-key-file", key)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(db); !os.IsNotExist(err) {
@@ -102,14 +121,6 @@ func TestExportHTMLDemo(t *testing.T) {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q", s)
 		}
-	}
-	key := filepath.Join(t.TempDir(), "key")
-	if err := os.WriteFile(key, []byte("fictional-test-key"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	masked, _, err := runCLI(t, db, "export", "report", "--format", "html", "--demo", "--profile", "full-inventory", "--pseudonymize", "--pseudonymize-key-file", key)
-	if err != nil {
-		t.Fatal(err)
 	}
 	for _, s := range []string{"prod-vc", "edge-vc", "dr-site", "compute-a", "installer.iso"} {
 		if !strings.Contains(out, s) || strings.Contains(masked, s) {
@@ -122,6 +133,7 @@ func TestExportHTMLDemo(t *testing.T) {
 }
 
 func TestExportHTMLRejectsConflicts(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"--demo"}, {"--format", "pdf"}, {"--format", "html", "-o", "json"}, {"--format", "html", "--profile", "unknown"}, {"--format", "html", "--pseudonymize"}, {"--format", "html", "--profile", "full-inventory", "--pseudonymize"}, {"--profile", "sizing-summary"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			out, _, err := runCLI(t, newExportTestHistoryDB(t), append([]string{"export", "report"}, args...)...)

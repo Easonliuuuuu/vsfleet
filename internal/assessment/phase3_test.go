@@ -14,6 +14,7 @@ import (
 )
 
 func TestInfrastructureRoundTripDiffAndRestore(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +86,7 @@ func TestInfrastructureRoundTripDiffAndRestore(t *testing.T) {
 }
 
 func TestChangedResourceFieldsIgnoresRuntimeUnlessAsked(t *testing.T) {
+	t.Parallel()
 	if got := changedResourceFields("host", json.RawMessage(`{"power_state":"poweredOn"}`), json.RawMessage(`{"power_state":"poweredOff"}`), false); len(got) != 0 {
 		t.Fatalf("default runtime diff=%+v", got)
 	}
@@ -94,6 +96,7 @@ func TestChangedResourceFieldsIgnoresRuntimeUnlessAsked(t *testing.T) {
 }
 
 func TestOperationLeaseExpiryReclaimsSidecar(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)

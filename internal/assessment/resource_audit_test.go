@@ -7,6 +7,7 @@ import (
 )
 
 func TestResourceAudit(t *testing.T) {
+	t.Parallel()
 	store := newTrendTestStore(t)
 	service := Service{Store: store}
 	ctx := t.Context()

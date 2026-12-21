@@ -15,6 +15,7 @@ import (
 // so a capture's summary must say which context collected the window it
 // shows and where that window falls against the capture.
 func TestPerformanceSummaryPlacesTheWindowAgainstTheCapture(t *testing.T) {
+	t.Parallel()
 	captured := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	type window struct {
 		context string

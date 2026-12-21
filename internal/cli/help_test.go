@@ -44,6 +44,7 @@ func walk(cmd *cobra.Command, fn func(*cobra.Command)) {
 // success, so "vsfleet capture lst --all-contexts" looked to a scheduled job
 // exactly like a capture that worked. Every parent must now fail instead.
 func TestUnknownSubcommandFails(t *testing.T) {
+	t.Parallel()
 	for _, parent := range [][]string{
 		{"capture"},
 		{"analyze"},
@@ -68,6 +69,7 @@ func TestUnknownSubcommandFails(t *testing.T) {
 // A bare parent is a reasonable question — "what is under export?" — so it
 // still answers with help and still succeeds.
 func TestBareParentPrintsHelp(t *testing.T) {
+	t.Parallel()
 	out, _, err := runArgs(t, "export")
 	if err != nil {
 		t.Fatalf("bare parent command failed: %v", err)
@@ -81,6 +83,7 @@ func TestBareParentPrintsHelp(t *testing.T) {
 // requires a terminal", which the WinGet validator reports as a broken
 // executable. It now prints the help and succeeds.
 func TestBareRootWithoutTerminalPrintsHelp(t *testing.T) {
+	t.Parallel()
 	out, _, err := runArgs(t, "--config", filepath.Join(t.TempDir(), "config.yaml"))
 	if err != nil {
 		t.Fatalf("bare vsfleet without a terminal failed: %v", err)
@@ -93,6 +96,7 @@ func TestBareRootWithoutTerminalPrintsHelp(t *testing.T) {
 // Root cannot use cobra's default argument validator, because a bare "vsfleet"
 // opens the terminal interface. That choice should not also cost the near miss.
 func TestTyposSuggestTheIntendedCommand(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ args, want []string }{
 		{[]string{"descibe"}, []string{"describe"}},
 		{[]string{"capture", "lst"}, []string{"list"}},
@@ -118,6 +122,7 @@ func TestTyposSuggestTheIntendedCommand(t *testing.T) {
 // command tree keeps growing. A new command arrives with its examples or this
 // fails.
 func TestEveryCommandHasExamples(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	if root.Example == "" {
 		t.Error("the root command has no examples")
@@ -132,6 +137,7 @@ func TestEveryCommandHasExamples(t *testing.T) {
 // An example that does not name its own command is a copy-and-paste slip, and
 // the reader has no way to tell.
 func TestExamplesInvokeTheirOwnCommand(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	walk(root, func(cmd *cobra.Command) {
 		if !strings.Contains(cmd.Example, cmd.CommandPath()) {
@@ -143,6 +149,7 @@ func TestExamplesInvokeTheirOwnCommand(t *testing.T) {
 // A rule ID in an example is pasted as-is, and rules get renamed. Every
 // --disable-rule an example passes must still be a registered rule.
 func TestExampleHealthRulesAreRegistered(t *testing.T) {
+	t.Parallel()
 	disableRule := regexp.MustCompile(`--disable-rule[ =](\S+)`)
 	root := NewRootCommand(&App{})
 	walk(root, func(cmd *cobra.Command) {
@@ -158,6 +165,7 @@ func TestExampleHealthRulesAreRegistered(t *testing.T) {
 // added without a group silently falls into "Additional Commands" below the
 // generated ones, which is where it stops being found.
 func TestEveryTopLevelCommandIsGrouped(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	groups := map[string]bool{}
 	for _, g := range root.Groups() {
@@ -180,6 +188,7 @@ func TestEveryTopLevelCommandIsGrouped(t *testing.T) {
 // that does real work bare, such as "cluster-info" beside "cluster-info dump",
 // keeps cobra's template and is rightly advertised both ways.
 func TestParentsDoNotAdvertiseABareFlagsInvocation(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	walk(root, func(cmd *cobra.Command) {
 		if !cmd.HasAvailableSubCommands() || cmd.UsageTemplate() != parentUsageTemplate {
@@ -198,6 +207,7 @@ func TestParentsDoNotAdvertiseABareFlagsInvocation(t *testing.T) {
 // The parent template is inherited by descendants, so a leaf under a parent
 // must still print the usage line that tells the reader how to invoke it.
 func TestLeafCommandsStillShowTheirUsageLine(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	walk(root, func(cmd *cobra.Command) {
 		if cmd.HasAvailableSubCommands() {
@@ -212,6 +222,7 @@ func TestLeafCommandsStillShowTheirUsageLine(t *testing.T) {
 // KIND is a closed vocabulary, so completion should offer it. The values have
 // to stay in step with apiresource.ParseInventory, which is what enforces them.
 func TestTopologyKindsAreOfferedForCompletion(t *testing.T) {
+	t.Parallel()
 	root := NewRootCommand(&App{})
 	for _, name := range []string{"topology", "deps", "blast-radius"} {
 		cmd, _, err := root.Find([]string{"analyze", name})
@@ -232,6 +243,7 @@ func TestTopologyKindsAreOfferedForCompletion(t *testing.T) {
 // Completion and help advertise the kinds; apiresource.ParseInventory is what
 // actually accepts them. A kind offered but not parsed is worse than one never offered.
 func TestOfferedTopologyKindsAllParse(t *testing.T) {
+	t.Parallel()
 	for _, kind := range topologyKinds {
 		if _, err := apiresource.ParseInventory(kind, topologyInventoryKinds); err != nil {
 			t.Errorf("kind %q is offered in help but rejected by ParseKind: %v", kind, err)

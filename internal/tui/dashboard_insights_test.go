@@ -14,6 +14,7 @@ import (
 )
 
 func TestDashboardInsightsNavigation(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	b.groups = append(b.groups, vsphere.GroupHistory{ComputeGroup: vsphere.ComputeGroup{Name: "solo", Standalone: true}})
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
@@ -62,6 +63,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 }
 
 func TestDashboardInsightsMissingEvidence(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.OpenMemory()
 	if err != nil {
 		t.Fatal(err)
@@ -97,6 +99,7 @@ func TestDashboardInsightsMissingEvidence(t *testing.T) {
 }
 
 func TestDashboardInsightsIgnoreLateResult(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
@@ -116,6 +119,7 @@ func TestDashboardInsightsIgnoreLateResult(t *testing.T) {
 // Old evidence must not pass for current: the age survives narrowing,
 // after the date and before the capture ID.
 func TestDashboardInsightsShowCaptureAge(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
@@ -141,6 +145,7 @@ func TestDashboardInsightsShowCaptureAge(t *testing.T) {
 }
 
 func TestDashboardSharedNavigation(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b

@@ -13,6 +13,7 @@ import (
 // The "current" row is what the real RVTools 4.8.1.4 export of the nested lab
 // writes for a version-21 VM with no scheduled upgrade.
 func TestWriteRVToolsVInfoHardwareVersion(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		version string

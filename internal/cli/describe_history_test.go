@@ -13,6 +13,7 @@ import (
 // event names its snapshot. The name is apart from the time, which stays a plain
 // value for -o json and for the interface to format.
 func TestDescribeHistoryNamesEachSnapshot(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	result := func(snapshots ...vsphere.VMSnapshot) assessment.ContextResult {
 		vm := vsphere.VM{Location: vsphere.Location{Context: "prod"}, ID: "vm-1", Name: "app", InstanceUUID: "instance-1", Snapshots: snapshots}

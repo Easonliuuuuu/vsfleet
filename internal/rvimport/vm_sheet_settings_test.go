@@ -13,6 +13,7 @@ import (
 // vsfleet export writes imports back as it was captured. The values are the
 // nested lab's vcsa and vm-snapshot.
 func TestVMSheetConfigurationRoundTrips(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	cpuShares, memShares, bus := int32(2000), int32(143360), int32(0)
 	vmsn, total := int64(9651), int64(475)
@@ -59,6 +60,7 @@ func TestVMSheetConfigurationRoundTrips(t *testing.T) {
 
 // vsfleet wrote vNetwork's Type as Mac Address type before inventory schema 32.
 func TestVNetworkTypeImportsUnderEitherName(t *testing.T) {
+	t.Parallel()
 	for _, header := range []string{"Type", "Mac Address type"} {
 		t.Run(header, func(t *testing.T) {
 			f := openFixture(t, writeFixtureWorkbook(t, func(data *assessment.ExportData) {

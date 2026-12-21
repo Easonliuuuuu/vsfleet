@@ -42,7 +42,7 @@ func columnIndex(t *testing.T, header []string, name string) int {
 // vsfleetCoverage, and re-exports byte-identically through a runner that has no
 // configured contexts at all, so the export can only have used the stored run.
 func TestAssessmentCaptureExportsAttributedVSource(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	tune := func(version, build, uuid string) func(*simulator.Model) {
 		return func(m *simulator.Model) {
 			m.Datacenter, m.Cluster, m.ClusterHost, m.Machine = 1, 1, 1, 1

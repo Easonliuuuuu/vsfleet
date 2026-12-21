@@ -139,6 +139,7 @@ func summary(w perf.Window, vm string, m perf.Metric) perf.Summary {
 }
 
 func TestCollectPerfChoosesFinestIntervalCoveringWindow(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		window time.Duration
 		want   int
@@ -162,6 +163,7 @@ func TestCollectPerfChoosesFinestIntervalCoveringWindow(t *testing.T) {
 }
 
 func TestCollectPerfRejectsUnboundedRequests(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(500)
 	o := opts()
@@ -178,6 +180,7 @@ func TestCollectPerfRejectsUnboundedRequests(t *testing.T) {
 }
 
 func TestCollectPerfSummarisesAndClassifies(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = func(_ string, key int32, n int) []int64 {
 		out := make([]int64, n)
@@ -209,6 +212,7 @@ func TestCollectPerfSummarisesAndClassifies(t *testing.T) {
 }
 
 func TestCollectPerfDeniedCounterIsUnavailableNotZero(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	base := constant(500)
 	f.data = func(vm string, key int32, n int) []int64 {
@@ -235,6 +239,7 @@ func TestCollectPerfDeniedCounterIsUnavailableNotZero(t *testing.T) {
 // kept. They must not be requested and must say why. mem.usage (level 1)
 // stands in for mem.active, so the VM still gets a full reading.
 func TestCollectPerfSkipsCountersAboveStatisticsLevel(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.levels = map[string]int32{}
 	for _, c := range perf.Counters {
@@ -288,6 +293,7 @@ func TestCollectPerfSkipsCountersAboveStatisticsLevel(t *testing.T) {
 // A VM that was off for the whole window returns nothing for any counter.
 // That is too little evidence, not a counter that cannot be read.
 func TestCollectPerfPoweredOffVMIsInsufficient(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	vms := vmsN(2)
 	vms[1].PowerState = "poweredOff"
@@ -314,12 +320,14 @@ func TestCollectPerfPoweredOffVMIsInsufficient(t *testing.T) {
 }
 
 func TestDefaultPerfBatchFitsMaxQueryMetrics(t *testing.T) {
+	t.Parallel()
 	if n := DefaultPerfBatchVMs * len(perf.Counters); n > DefaultMaxQueryMetrics {
 		t.Fatalf("a default batch asks for %d metrics, over vCenter's default limit of %d", n, DefaultMaxQueryMetrics)
 	}
 }
 
 func TestCollectPerfCounterMissingOnServer(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	delete(f.keys, "mem.vmmemctl.average")
 	f.data = constant(500)
@@ -330,6 +338,7 @@ func TestCollectPerfCounterMissingOnServer(t *testing.T) {
 }
 
 func TestCollectPerfSparseHistoryIsInsufficient(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = func(_ string, _ int32, n int) []int64 {
 		out := make([]int64, n)
@@ -349,6 +358,7 @@ func TestCollectPerfSparseHistoryIsInsufficient(t *testing.T) {
 }
 
 func TestCollectPerfIsolatesAFailingVMWithinABatch(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(500)
 	f.fault = func(specs []types.PerfQuerySpec) error {
@@ -377,6 +387,7 @@ func TestCollectPerfIsolatesAFailingVMWithinABatch(t *testing.T) {
 }
 
 func TestCollectPerfStopsOnPermissionDenied(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(500)
 	f.fault = func([]types.PerfQuerySpec) error { return soap.WrapVimFault(&types.NoPermission{}) }
@@ -400,6 +411,7 @@ func TestCollectPerfStopsOnPermissionDenied(t *testing.T) {
 }
 
 func TestCollectPerfHonoursRequestAndVMBudgets(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(500)
 	o := opts()
@@ -420,6 +432,7 @@ func TestCollectPerfHonoursRequestAndVMBudgets(t *testing.T) {
 }
 
 func TestCollectPerfSkipsTemplatesAndStopsWhenCancelled(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(500)
 	vms := vmsN(3)

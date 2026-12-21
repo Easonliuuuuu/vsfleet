@@ -56,6 +56,7 @@ func vappIndex(t *testing.T) (*index, map[string]types.ManagedObjectReference) {
 }
 
 func TestVMInsideVAppResolvesThroughItsVApp(t *testing.T) {
+	t.Parallel()
 	idx, refs := vappIndex(t)
 	c := &Client{Context: &config.Context{Name: "prod"}}
 	cases := []struct {
@@ -89,6 +90,7 @@ func TestVMInsideVAppResolvesThroughItsVApp(t *testing.T) {
 // A VM created after the index was built is not in it; its parentVApp still
 // places it, the way a parent folder places an ordinary new VM.
 func TestNewVAppMemberMissingFromIndexResolvesThroughParentVApp(t *testing.T) {
+	t.Parallel()
 	idx, refs := vappIndex(t)
 	outer := refs["outer"]
 	m := &mo.VirtualMachine{ParentVApp: &outer}
@@ -102,6 +104,7 @@ func TestNewVAppMemberMissingFromIndexResolvesThroughParentVApp(t *testing.T) {
 // Placement still follows the compute side: the folder-side link changes a
 // vApp's path, not the cluster it runs on.
 func TestVAppKeepsComputePlacementWithFolderPath(t *testing.T) {
+	t.Parallel()
 	idx, refs := vappIndex(t)
 	raw := &mo.VirtualApp{}
 	raw.Self = refs["outer"]

@@ -74,6 +74,7 @@ func lineWith(out, needle string) (int, string) {
 }
 
 func TestVMDetailPutsChartsBesideTheProperties(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -94,6 +95,7 @@ func TestVMDetailPutsChartsBesideTheProperties(t *testing.T) {
 }
 
 func TestVMDetailStacksChartsOnANarrowTerminal(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -113,6 +115,7 @@ func TestVMDetailStacksChartsOnANarrowTerminal(t *testing.T) {
 }
 
 func TestVMDetailWrapsFullPropertyValues(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{60, 80, 99, 100, 140} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			b := twoHealthy()
@@ -150,6 +153,7 @@ func TestVMDetailWrapsFullPropertyValues(t *testing.T) {
 }
 
 func TestVMDetailWrappedFieldNavigationAndActions(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.inventories["prod"].VMs[0].GuestOS = strings.Repeat("Synthetic OS description ", 8)
 	b.inventories["prod"].VMs[0].GuestHostName = strings.Repeat("synthetic", 12) + ".example.invalid"
@@ -214,6 +218,7 @@ func TestVMDetailWrappedFieldNavigationAndActions(t *testing.T) {
 }
 
 func TestVMActionMenuReflowsThePropertyColumn(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{100, 140, 200} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			b := perfHealthy()
@@ -270,6 +275,7 @@ func TestVMActionMenuReflowsThePropertyColumn(t *testing.T) {
 }
 
 func TestVMOverviewNetworkSparklinesHaveAGutter(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -286,6 +292,7 @@ func TestVMOverviewNetworkSparklinesHaveAGutter(t *testing.T) {
 }
 
 func TestVMDetailCanPageThroughAValueTallerThanThePane(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.inventories["prod"].VMs[0].GuestOS = strings.Repeat("Synthetic long OS description ", 25) + "END-OF-VALUE"
 	b.inventories["prod"].VMs[0].GuestState = "syntheticGuestState"
@@ -311,6 +318,7 @@ func TestVMDetailCanPageThroughAValueTallerThanThePane(t *testing.T) {
 }
 
 func TestVMDetailRangeKeysReadEachRangeOnce(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -336,6 +344,7 @@ func TestVMDetailRangeKeysReadEachRangeOnce(t *testing.T) {
 }
 
 func TestVMDetailKeepsTheRangeWhenMovingBetweenVMs(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -347,6 +356,7 @@ func TestVMDetailKeepsTheRangeWhenMovingBetweenVMs(t *testing.T) {
 }
 
 func TestVMDetailWithoutTheLiveQuerySaysWhy(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "enter")
 	if out := ansi.Strip(m.View()); !strings.Contains(out, "need a live vCenter connection") {
@@ -355,6 +365,7 @@ func TestVMDetailWithoutTheLiveQuerySaysWhy(t *testing.T) {
 }
 
 func TestVMDetailShowsAFailedReadInPlaceOfCharts(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	b.err = errors.New("permission denied reading performance data")
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
@@ -367,6 +378,7 @@ func TestVMDetailShowsAFailedReadInPlaceOfCharts(t *testing.T) {
 }
 
 func TestSupersededVMPerfReplyIsDropped(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -407,6 +419,7 @@ func fire(t *testing.T, m *Model, fires *[]func(time.Time) tea.Msg, i int) {
 }
 
 func TestLiveRefreshRereadsTheOpenPaneOnTheRangeInterval(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m, fires, delays := liveModel(t, b)
 	press(t, m, "enter")
@@ -428,6 +441,7 @@ func TestLiveRefreshRereadsTheOpenPaneOnTheRangeInterval(t *testing.T) {
 }
 
 func TestLiveRefreshStopsWhenThePaneCloses(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m, fires, _ := liveModel(t, b)
 	press(t, m, "enter", "esc")
@@ -438,6 +452,7 @@ func TestLiveRefreshStopsWhenThePaneCloses(t *testing.T) {
 }
 
 func TestLiveRefreshResumesWhenThePaneComesBack(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m, fires, _ := liveModel(t, b)
 	press(t, m, "enter", "?")
@@ -452,6 +467,7 @@ func TestLiveRefreshResumesWhenThePaneComesBack(t *testing.T) {
 }
 
 func TestLiveRefreshIsOffWhenBackgroundRefreshIs(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -467,6 +483,7 @@ func TestLiveRefreshIsOffWhenBackgroundRefreshIs(t *testing.T) {
 }
 
 func TestFailedRefreshKeepsTheLastGoodCharts(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m, fires, _ := liveModel(t, b)
 	press(t, m, "enter")
@@ -484,6 +501,7 @@ func TestFailedRefreshKeepsTheLastGoodCharts(t *testing.T) {
 }
 
 func TestReturningToAStaleCachedRangeRereadsIt(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m, _, _ := liveModel(t, b)
 	press(t, m, "enter")
@@ -496,6 +514,7 @@ func TestReturningToAStaleCachedRangeRereadsIt(t *testing.T) {
 }
 
 func TestChartAxisShowsClockTimes(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -513,6 +532,7 @@ func TestChartAxisShowsClockTimes(t *testing.T) {
 }
 
 func TestVMFieldMarksFollowTheHealthDefaults(t *testing.T) {
+	t.Parallel()
 	base := vsphere.VM{PowerState: "poweredOn", ToolsState: "guestToolsRunning", ConfigurationAvailable: true}
 
 	old := base
@@ -563,6 +583,7 @@ func TestVMFieldMarksFollowTheHealthDefaults(t *testing.T) {
 }
 
 func TestVMDetailDrawsFieldMarks(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	b.inventories["prod"].VMs[0].ConfigurationAvailable = true
 	b.inventories["prod"].VMs[0].Snapshots = []vsphere.VMSnapshot{{Name: "pre-patch", CreateTime: dashNow.Add(-41 * 24 * time.Hour)}}
@@ -586,6 +607,7 @@ func TestVMDetailDrawsFieldMarks(t *testing.T) {
 }
 
 func TestVMDetailMarkFollowsTheWholeValue(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	vm := &b.inventories["prod"].VMs[0]
 	vm.PowerState = "poweredOn"
@@ -619,6 +641,7 @@ func TestVMDetailMarkFollowsTheWholeValue(t *testing.T) {
 }
 
 func TestVMDashboardPageTabsFitTheChartColumn(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{60, 100, 101, 140} {
 		m := newTestModel(t, twoHealthy(), Options{})
 		for page, name := range perfPages {
@@ -647,6 +670,7 @@ func TestVMDashboardPageTabsFitTheChartColumn(t *testing.T) {
 }
 
 func TestBlockChartKeepsPeaksAndMarksGaps(t *testing.T) {
+	t.Parallel()
 	values := []float64{10, 90, 10, 10, math.NaN(), math.NaN()}
 	if got := bucketMax(values, 3); got[0] != 90 || got[1] != 10 || !math.IsNaN(got[2]) {
 		t.Fatalf("bucketMax = %v; want each bucket's peak and NaN for an all-gap bucket", got)
@@ -666,6 +690,7 @@ func TestBlockChartKeepsPeaksAndMarksGaps(t *testing.T) {
 }
 
 func TestVMDetailFooterOffersTheRangeKeys(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -676,6 +701,7 @@ func TestVMDetailFooterOffersTheRangeKeys(t *testing.T) {
 }
 
 func TestVMDetailPageKeysSwitchChartsWithoutANewRead(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -711,6 +737,7 @@ func TestVMDetailPageKeysSwitchChartsWithoutANewRead(t *testing.T) {
 }
 
 func TestVMDetailSaysWhenThereIsNoCPULimit(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	b.inventories["prod"].VMs[0].CPUAllocation = &vsphere.VMResourceAllocation{Limit: func() *int64 { v := int64(-1); return &v }()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
@@ -723,6 +750,7 @@ func TestVMDetailSaysWhenThereIsNoCPULimit(t *testing.T) {
 }
 
 func TestVMDetailSumsDiskReadAndWrite(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -739,6 +767,7 @@ func TestVMDetailSumsDiskReadAndWrite(t *testing.T) {
 }
 
 func TestVMDetailShowsUptimeFromTheLastSample(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -750,6 +779,7 @@ func TestVMDetailShowsUptimeFromTheLastSample(t *testing.T) {
 }
 
 func TestMetricRowKeepsAGapBeforeAWidePeak(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	pinned := make([]float64, 60)
 	for i := range pinned {
@@ -768,6 +798,7 @@ func TestMetricRowKeepsAGapBeforeAWidePeak(t *testing.T) {
 }
 
 func TestFixedScaleChartStretchesForAReadingAboveIt(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	d := dash{m: m, w: 60}
 	values := make([]float64, 60)
@@ -794,6 +825,7 @@ func TestFixedScaleChartStretchesForAReadingAboveIt(t *testing.T) {
 }
 
 func TestChartLeavesARowBetweenTitleAndBars(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	d := dash{m: m, w: 60}
 	values := make([]float64, 60)
@@ -807,6 +839,7 @@ func TestChartLeavesARowBetweenTitleAndBars(t *testing.T) {
 }
 
 func TestMetricStatsAreGatedLikeSummaries(t *testing.T) {
+	t.Parallel()
 	few := []float64{1, 2, 3}
 	if _, ok := statsOf(few); ok {
 		t.Error("three samples should not support statistics")
@@ -832,6 +865,7 @@ func TestMetricStatsAreGatedLikeSummaries(t *testing.T) {
 }
 
 func TestHumanRateUsesReadableUnits(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[float64]string{512: "512 KB/s", 1536: "1.5 MB/s", 3 * 1024 * 1024: "3.0 GB/s"} {
 		if got := humanRate(in); got != want {
 			t.Errorf("humanRate(%v) = %q; want %q", in, got, want)
@@ -840,6 +874,7 @@ func TestHumanRateUsesReadableUnits(t *testing.T) {
 }
 
 func TestChartTitleGivesUpDetailBeforeThePeak(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	values := make([]float64, 60)
 	for i := range values {
@@ -866,6 +901,7 @@ func TestChartTitleGivesUpDetailBeforeThePeak(t *testing.T) {
 // A title whose statistics fit with one column to spare, but not the two
 // joinEnds keeps between the ends, used to lose its statistics altogether.
 func TestChartTitleKeepsStatisticsAtEveryWidth(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	values := make([]float64, 60)
 	for i := range values {
@@ -883,6 +919,7 @@ func TestChartTitleKeepsStatisticsAtEveryWidth(t *testing.T) {
 // At statistics level 1 the chart and the signal read active memory from
 // mem.usage, and say so, instead of reporting it as not kept.
 func TestVMDetailChartsActiveMemoryFromMemUsage(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	// The steady 2000 would read as ballooning and swap-in, which outrank
 	// the utilisation signal under test.
@@ -911,6 +948,7 @@ func TestVMDetailChartsActiveMemoryFromMemUsage(t *testing.T) {
 
 // cpu-only leaves memory unknown, so it is not drawn as a good reading.
 func TestVMDetailCPUOnlySignalIsNotMarkedOK(t *testing.T) {
+	t.Parallel()
 	b := perfHealthy()
 	b.notKept = map[perf.Metric]bool{perf.MemActive: true, perf.MemUsage: true, perf.MemSwapped: true, perf.MemBalloon: true, perf.MemSwapinRate: true}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})

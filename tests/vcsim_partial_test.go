@@ -16,6 +16,7 @@ import (
 // partial status, coverage diagnostics and exit-code policy after one
 // external endpoint is terminated between captures.
 func TestVCSIMPartialCoverageSurvivesProcessLoss(t *testing.T) {
+	t.Parallel()
 	fixture := fixturePartialFailure(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

@@ -51,6 +51,7 @@ func vlanRowOf(e *vlanEstate, key string) *vlanRow {
 }
 
 func TestVLANMapPlacesEachVLANAcrossVCenters(t *testing.T) {
+	t.Parallel()
 	m, _ := vlanSites(t)
 	press(t, m, "v")
 	if m.mode != modeVLANMap {
@@ -101,6 +102,7 @@ func TestVLANMapPlacesEachVLANAcrossVCenters(t *testing.T) {
 }
 
 func TestVLANMapPairNamesTheStrandedVMs(t *testing.T) {
+	t.Parallel()
 	m, _ := vlanSites(t)
 	press(t, m, "v", "p")
 	if m.vmap.pick == nil {
@@ -151,6 +153,7 @@ func TestVLANMapPairNamesTheStrandedVMs(t *testing.T) {
 }
 
 func TestVLANMapFitsTheTerminal(t *testing.T) {
+	t.Parallel()
 	m, _ := vlanSites(t)
 	press(t, m, "v")
 	for _, size := range [][2]int{{60, 20}, {80, 24}, {100, 30}} {
@@ -165,6 +168,7 @@ func TestVLANMapFitsTheTerminal(t *testing.T) {
 // Missing access never improves a verdict: a pair whose target cannot read
 // its distributed switch is incomplete, not ready.
 func TestVLANMapSaysWhatTheAccountCannotRead(t *testing.T) {
+	t.Parallel()
 	m, b := vlanSites(t)
 	b.topo["customer-a"].Switches = nil
 	press(t, m, "v", "r")

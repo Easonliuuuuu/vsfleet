@@ -9,11 +9,10 @@ import (
 )
 
 func TestListClustersReadsTriggeredAlarms(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	model.ClusterHost = 2
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 
 	var hostAlarm, vmAlarm types.ManagedObjectReference

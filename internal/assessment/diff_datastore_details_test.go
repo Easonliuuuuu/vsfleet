@@ -12,6 +12,7 @@ import (
 // only with runtime fields, and a capture before schema 35 is not compared.
 // The datastore is the nested lab's nfs-shared.
 func TestDatastoreDetailChanges(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	threshold := int32(30)
 	lab := func(edit func(*vsphere.DatastoreDetails)) *vsphere.DatastoreDetails {
@@ -67,6 +68,7 @@ func TestDatastoreDetailChanges(t *testing.T) {
 // every diff. The LUN is esxi01's local-esxi01 disk; the second path is
 // what a multipathed SAN LUN would add.
 func TestHostMultipathChanges(t *testing.T) {
+	t.Parallel()
 	const disk = "t10.ATA_____QEMU_HARDDISK___________________________esxi01local_________"
 	lun := func(paths ...vsphere.HostMultipathPath) vsphere.HostMultipath {
 		return vsphere.HostMultipath{LUN: "Local ATA Disk (" + disk + ")", Policy: "FIXED", PathCount: len(paths), Device: &vsphere.HostMultipathLUN{CanonicalName: disk, Paths: paths}}

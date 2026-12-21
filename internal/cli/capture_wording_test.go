@@ -26,6 +26,7 @@ func sayCapture(t *testing.T, where, text string) {
 // spaces. Hidden commands are the rename hints, which name the old commands,
 // and cobra writes the completion help.
 func TestHelpSaysCaptureAndIndentsWithSpaces(t *testing.T) {
+	t.Parallel()
 	var walk func(cmd *cobra.Command)
 	walk = func(cmd *cobra.Command) {
 		if cmd.Hidden || cmd.Name() == "completion" {
@@ -45,6 +46,7 @@ func TestHelpSaysCaptureAndIndentsWithSpaces(t *testing.T) {
 
 // Issue #541: output read back from the history says capture too.
 func TestStoredOutputSaysCapture(t *testing.T) {
+	t.Parallel()
 	dbPath := newDecommissionTestHistoryDB(t, vsphere.VM{ID: "vm-1", Name: "app", ConfigurationAvailable: true})
 	for _, args := range [][]string{
 		{"analyze", "decommission", "vm/app"},

@@ -11,6 +11,7 @@ import (
 // An empty file is a measured size, not a missing one: it must read 0B, and
 // only a folder keeps the "-" placeholder.
 func TestDatastoreFilesShowsEmptyFilesAsZeroBytes(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	a := &App{Out: &out}
 	entries := []vsphere.DatastoreEntry{

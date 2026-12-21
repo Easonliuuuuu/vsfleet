@@ -16,11 +16,36 @@ import (
 	"github.com/vmware/govmomi/simulator"
 
 	"github.com/easonliuuuuu/vsfleet/internal/cli"
-	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
 const testPassword = "correct-horse"
+
+// simCreateMu serializes simulator.Model.Create because upstream govmomi
+// LicenseManager.init appends to the package-level EvalLicense slice.
+var simCreateMu sync.Mutex
+
+func createSimModel(t *testing.T, model *simulator.Model) {
+	t.Helper()
+	simCreateMu.Lock()
+	err := model.Create()
+	simCreateMu.Unlock()
+	if err != nil {
+		t.Fatalf("create simulator model: %v", err)
+	}
+}
+
+func TestMain(m *testing.M) {
+	stateDir, err := os.MkdirTemp("", "vsfleet-tests-state-")
+	if err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("VSFLEET_STATE", filepath.Join(stateDir, "state.json"))
+	_ = os.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	code := m.Run()
+	_ = os.RemoveAll(stateDir)
+	os.Exit(code)
+}
 
 // vcenter is a simulated vCenter with the details a context needs.
 type vcenter struct {
@@ -54,9 +79,7 @@ func startVCenterWith(t *testing.T, tune func(*simulator.Model), endpoints bool)
 	if tune != nil {
 		tune(model)
 	}
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	model.Service.RegisterEndpoints = endpoints
 	// vcsim serves plain HTTP unless a TLS configuration is set. A real
@@ -70,14 +93,14 @@ func startVCenterWith(t *testing.T, tune func(*simulator.Model), endpoints bool)
 	u.User = nil
 	u.Path = ""
 
-	vc := &vcenter{URL: u.String(), Host: u.Hostname(), Port: u.Port(), Address: u.Host, Service: model.Service}
-	cc := &config.Context{Name: "probe", Endpoint: vc.URL, Username: "u", TLS: config.TLSConfig{Mode: config.TLSInsecure}}
-	cc.Normalize()
-	sha256, _, _, _, err := vsphere.FetchThumbprint(context.Background(), cc, vsphere.ConnectOptions{})
-	if err != nil {
-		t.Fatalf("fetch simulator thumbprint: %v", err)
+	vc := &vcenter{
+		URL:        u.String(),
+		Host:       u.Hostname(),
+		Port:       u.Port(),
+		Address:    u.Host,
+		Thumbprint: vsphere.ThumbprintSHA256(server.Certificate()),
+		Service:    model.Service,
 	}
-	vc.Thumbprint = sha256
 	return vc
 }
 
@@ -85,6 +108,7 @@ func startVCenterWith(t *testing.T, tune func(*simulator.Model), endpoints bool)
 type runner struct {
 	t          *testing.T
 	configPath string
+	dbPath     string
 }
 
 type lockedBuffer struct {
@@ -106,13 +130,14 @@ func (b *lockedBuffer) String() string {
 
 func newRunner(t *testing.T) *runner {
 	t.Helper()
-	// --config alone leaves the history database and the interface state at
-	// their per-user defaults, so a command that opens history would migrate
-	// and write the developer's own database. Keep both inside the test.
+	// --config alone leaves the history database at its per-user default, so
+	// keep each runner's config and history database inside its own TempDir.
 	dir := t.TempDir()
-	t.Setenv("VSFLEET_DB", filepath.Join(dir, "history.db"))
-	t.Setenv("VSFLEET_STATE", filepath.Join(dir, "state.json"))
-	return &runner{t: t, configPath: filepath.Join(dir, "config.toml")}
+	return &runner{
+		t:          t,
+		configPath: filepath.Join(dir, "config.toml"),
+		dbPath:     filepath.Join(dir, "history.db"),
+	}
 }
 
 // run executes one command. stdin feeds interactive prompts, which is how the
@@ -133,13 +158,25 @@ func (r *runner) runContext(ctx context.Context, stdin string, args ...string) (
 		Err: &errOut,
 	}
 	root := cli.NewRootCommand(app)
-	root.SetArgs(append([]string{"--config", r.configPath}, args...))
+	hasDB := false
+	for _, a := range args {
+		if a == "--db" || strings.HasPrefix(a, "--db=") {
+			hasDB = true
+			break
+		}
+	}
+	fullArgs := []string{"--config", r.configPath}
+	if !hasDB {
+		fullArgs = append(fullArgs, "--db", r.dbPath)
+	}
+	root.SetArgs(append(fullArgs, args...))
 	defer func() { _ = app.Close(context.Background()) }()
 	err = root.ExecuteContext(ctx)
 	return out.String(), errOut.String(), err
 }
 
 func TestRunnerClosesHistoryDatabase(t *testing.T) {
+	t.Parallel()
 	r := newRunner(t)
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 
@@ -178,6 +215,7 @@ func (r *runner) addContext(name string, vc *vcenter, extra ...string) {
 }
 
 func TestContextLifecycleAndInventory(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -240,6 +278,7 @@ func TestContextLifecycleAndInventory(t *testing.T) {
 }
 
 func TestGetAllAcrossVCenters(t *testing.T) {
+	t.Parallel()
 	a := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	b := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	r := newRunner(t)
@@ -275,6 +314,7 @@ func TestGetAllAcrossVCenters(t *testing.T) {
 // TestFailureIsolation is the behaviour that separates this tool from a set of
 // per-vCenter scripts: one broken environment costs one line of output.
 func TestFailureIsolation(t *testing.T) {
+	t.Parallel()
 	good := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addContext("healthy", good)
@@ -317,6 +357,7 @@ func TestFailureIsolation(t *testing.T) {
 // must not fail before the interface claims the terminal: in this headless
 // integration test the expected first failure is the missing TTY itself.
 func TestUIStartsTheInterfaceBeforeResolvingCredentials(t *testing.T) {
+	t.Parallel()
 	r := newRunner(t)
 	r.mustRun("", "config", "set-context",
 		"lab",
@@ -343,6 +384,7 @@ func TestUIStartsTheInterfaceBeforeResolvingCredentials(t *testing.T) {
 // so that path needs a real terminal and is exercised in internal/tui, where
 // the model is driven directly rather than through a live TTY.
 func TestUINamedContextMustExist(t *testing.T) {
+	t.Parallel()
 	r := newRunner(t)
 
 	_, _, err := r.run("", "ui", "--context", "does-not-exist")
@@ -370,6 +412,7 @@ func TestUINamedContextMustExist(t *testing.T) {
 // avoid it. The interface's actual behaviour is exercised in internal/tui,
 // driven directly through its model rather than a live terminal.
 func TestBareCommandRoutesToTheInterface(t *testing.T) {
+	t.Parallel()
 	app := &cli.App{}
 	root := cli.NewRootCommand(app)
 
@@ -389,6 +432,7 @@ func TestBareCommandRoutesToTheInterface(t *testing.T) {
 // as such rather than being silently swallowed by the interface launch that
 // a bare "vsfleet" now performs.
 func TestUnknownSubcommandIsRejected(t *testing.T) {
+	t.Parallel()
 	r := newRunner(t)
 
 	_, _, err := r.run("", "statas")

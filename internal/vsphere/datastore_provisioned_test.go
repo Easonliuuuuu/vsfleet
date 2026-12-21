@@ -8,6 +8,7 @@ import (
 // Every accessible datastore records its uncommitted space, so provisioned
 // space and overcommit can be judged; the amount is the simulator's.
 func TestAccessibleDatastoresRecordUncommittedSpace(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	datastores, err := c.ListDatastores(context.Background())
 	if err != nil {

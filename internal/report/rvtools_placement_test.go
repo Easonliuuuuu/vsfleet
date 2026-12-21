@@ -77,6 +77,7 @@ func labPlacementData(t *testing.T) assessment.ExportData {
 }
 
 func TestWriteRVToolsVInfoMatchesRVToolsPlacement(t *testing.T) {
+	t.Parallel()
 	data := labPlacementData(t)
 	var buf bytes.Buffer
 	if err := WriteRVToolsWith(&buf, data, healthReport(data), ExportOptions{}); err != nil {

@@ -23,7 +23,7 @@ import (
 // port group is confirmed deleted, so the collection stays complete and the
 // stale backing is an informational finding instead.
 func TestAssessmentReportsDeletedPortGroupAsDanglingReference(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

@@ -8,6 +8,7 @@ import (
 // The key hints belong on the last row of the frame on every history pane,
 // including the empty ones whose body is only a line or two.
 func TestHistoryPanesKeepFooterOnBottomRow(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width, m.height = 100, 30
 	m.mode = modeChanges

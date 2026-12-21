@@ -19,6 +19,7 @@ import (
 // observed in the RVTools 4.8.1.4 workbook reported in #268. All inventory
 // values are synthetic; the real lab workbook is not shipped as a fixture.
 func TestSyntheticRVTools48Multipath(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, host, uuid, objectID, dc, cluster, display, warning string
 		duplicate, ambiguity                                      bool
@@ -155,6 +156,7 @@ func TestSyntheticRVTools48Multipath(t *testing.T) {
 // path, beyond the eight path columns. The LUN is the nested lab's
 // local-esxi01 disk.
 func TestMultipathExportRoundTrip(t *testing.T) {
+	t.Parallel()
 	local := true
 	depth, level := int32(31), int32(5)
 	const disk = "t10.ATA_____QEMU_HARDDISK___________________________esxi01local_________"

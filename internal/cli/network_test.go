@@ -38,6 +38,7 @@ func newNetworkHistoryDB(t *testing.T) string {
 }
 
 func TestNetworkCompareCommandJSONShape(t *testing.T) {
+	t.Parallel()
 	dbPath := newNetworkHistoryDB(t)
 	stdout, stderr, err := runCLI(t, dbPath, "analyze", "readiness", "network", "cluster-prod", "cluster-dr", "-o", "json")
 	if err != nil || stderr != "" {
@@ -58,6 +59,7 @@ func TestNetworkCompareCommandJSONShape(t *testing.T) {
 // The verdict is the answer; -o wide adds the comparison behind it, and
 // cluster/NAME names the same clusters as NAME.
 func TestNetworkReadinessVerdictAndWideComparison(t *testing.T) {
+	t.Parallel()
 	dbPath := newNetworkHistoryDB(t)
 	verdict, _, err := runCLI(t, dbPath, "analyze", "readiness", "network", "cl/cluster-prod", "cluster/cluster-dr")
 	if err != nil {
@@ -76,6 +78,7 @@ func TestNetworkReadinessVerdictAndWideComparison(t *testing.T) {
 }
 
 func TestNetworkCommandsValidateArgumentsAndFlags(t *testing.T) {
+	t.Parallel()
 	dbPath := newNetworkHistoryDB(t)
 	_, _, err := runCLI(t, dbPath, "analyze", "readiness", "network", "only-one-cluster")
 	if err == nil || !strings.Contains(err.Error(), "accepts 2 arg(s)") {

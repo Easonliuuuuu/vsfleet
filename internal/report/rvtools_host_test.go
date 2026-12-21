@@ -12,6 +12,7 @@ import (
 // The "lab" row is what the real RVTools 4.8.1.4 export of the nested lab
 // writes for 192.168.150.11, which runs only vcsa (2 vCPUs, 14336 MiB).
 func TestWriteRVToolsVHostDetails(t *testing.T) {
+	t.Parallel()
 	no, yes := false, true
 	zero := int32(0)
 	boot := time.Date(2026, 10, 4, 13, 24, 29, 0, time.UTC)
@@ -78,6 +79,7 @@ func TestWriteRVToolsVHostDetails(t *testing.T) {
 // The lab RVTools 4.8.1.4 export writes 2 NICs and 1 HBA on each host. An
 // empty adapter list is a count only when the host's configuration was read.
 func TestWriteRVToolsVHostAdapterCounts(t *testing.T) {
+	t.Parallel()
 	nics := []vsphere.HostNIC{{Key: "nic-0", Device: "vmnic0"}, {Key: "nic-1", Device: "vmnic1"}}
 	hbas := []vsphere.HostHBA{{Key: "hba-0", Device: "vmhba0"}}
 	vmks := []vsphere.HostVMKernel{{Key: "vmk-0", Device: "vmk0"}}

@@ -11,6 +11,7 @@ import (
 // the much slower integration tests in tests/.
 
 func TestDiagRunnerSkipsEverythingAfterTheFirstFailure(t *testing.T) {
+	t.Parallel()
 	d := &Diagnosis{}
 	r := &diagRunner{d: d}
 
@@ -48,6 +49,7 @@ func TestDiagRunnerSkipsEverythingAfterTheFirstFailure(t *testing.T) {
 }
 
 func TestDiagRunnerRunClassifiedRenamesOnlyAMatchingFailure(t *testing.T) {
+	t.Parallel()
 	sentinel := errors.New("proxy said no")
 
 	t.Run("matching error uses the alternate name", func(t *testing.T) {
@@ -116,6 +118,7 @@ func TestDiagRunnerRunClassifiedRenamesOnlyAMatchingFailure(t *testing.T) {
 }
 
 func TestDiagnosisOKAndErr(t *testing.T) {
+	t.Parallel()
 	t.Run("all passing or skipped is OK", func(t *testing.T) {
 		d := &Diagnosis{Checks: []Check{
 			{Name: "a", Status: CheckPass},

@@ -4,6 +4,7 @@ import "testing"
 
 // nvme-01 in the fixture holds 2 TiB with 1 TiB free, so 1 TiB in use.
 func TestVDatastoreProvisionedIsImportedAsUncommitted(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	for _, tc := range []struct {
 		name        string

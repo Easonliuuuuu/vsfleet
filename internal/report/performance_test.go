@@ -26,6 +26,7 @@ func performanceWindow(when time.Time) perf.Window {
 }
 
 func TestPerformanceRowsKeepUnknownEmptyAndExplainIt(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	data := sampleExportData(when)
 	data.Performance = []perf.Window{performanceWindow(when)}
@@ -65,6 +66,7 @@ func TestPerformanceRowsKeepUnknownEmptyAndExplainIt(t *testing.T) {
 }
 
 func TestPerformanceRowsSayNotCollected(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
 	rows := performanceRows(data)
 	for _, row := range rows {
@@ -90,6 +92,7 @@ func TestPerformanceRowsSayNotCollected(t *testing.T) {
 }
 
 func TestPerformanceMatchedByVCenterIdentityNotContextName(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	data := sampleExportData(when)
 	w := performanceWindow(when)
@@ -103,6 +106,7 @@ func TestPerformanceMatchedByVCenterIdentityNotContextName(t *testing.T) {
 }
 
 func TestPerformanceLeavesInventoryRowsUntouched(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	plain := sampleExportData(when)
 	withPerf := sampleExportData(when)

@@ -11,6 +11,7 @@ import (
 // The raw policies are what the nested lab's vCenter 8.0.3 returns for
 // vSwitch0 on 192.168.150.12 and dvpg-mgmt on dvSwitch-Lab (2026-11-05).
 func TestHostNICPolicy(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	for _, tc := range []struct {
 		name   string
@@ -39,6 +40,7 @@ func TestHostNICPolicy(t *testing.T) {
 }
 
 func TestMapDVPortGroupPolicy(t *testing.T) {
+	t.Parallel()
 	yes, no := true, false
 	shaping := &types.DVSTrafficShapingPolicy{Enabled: &types.BoolPolicy{Value: &no}, AverageBandwidth: &types.LongPolicy{Value: 100000000},
 		PeakBandwidth: &types.LongPolicy{Value: 100000000}, BurstSize: &types.LongPolicy{Value: 104857600}}

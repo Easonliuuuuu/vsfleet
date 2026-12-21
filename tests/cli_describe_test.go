@@ -13,7 +13,7 @@ import (
 )
 
 func TestDescribeCommandsRenderIdentityForEveryKind(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -51,7 +51,7 @@ func TestDescribeCommandsRenderIdentityForEveryKind(t *testing.T) {
 }
 
 func TestDescribeJSONIncludesStableIdentity(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -77,7 +77,7 @@ func TestDescribeJSONIncludesStableIdentity(t *testing.T) {
 }
 
 func TestDescribeReportsNotFound(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")
@@ -98,7 +98,7 @@ func TestDescribeReportsNotFound(t *testing.T) {
 // guess, and naming --context must resolve it. It uses kubectl's -A and -n
 // spellings, the short forms of --all-contexts and --context.
 func TestDescribeIsAmbiguousAcrossContextsUntilNarrowed(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	tune := func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 }
 	left := startVCenter(t, tune)
 	right := startVCenter(t, tune)

@@ -135,6 +135,7 @@ func hasGap(r Report, evidence string) bool {
 // A missing worksheet must become an explicit coverage gap, never a confirmed
 // answer of "this estate has no hosts".
 func TestMissingWorksheetIsUnavailableNotEmpty(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	dropSheet(t, f, sheetVHost)
 	result, run, store := importFixture(t, f, Options{})
@@ -166,6 +167,7 @@ func TestMissingWorksheetIsUnavailableNotEmpty(t *testing.T) {
 // The distinction the whole change rests on: a worksheet that is present and
 // rowless IS an answer.
 func TestPresentButRowlessWorksheetIsEmpty(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		kept := data.Resources[:0]
 		for _, r := range data.Resources {
@@ -184,6 +186,7 @@ func TestPresentButRowlessWorksheetIsEmpty(t *testing.T) {
 // A capacity column that is absent would import as zero capacity, which reads
 // as a less-utilized estate.
 func TestMissingCapacityColumnMakesTheKindUnavailable(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ sheet, header, kind string }{
 		{sheetVDatastore, "Free MiB", "datastore"},
 		{sheetVHost, "# Memory", "host"},
@@ -219,6 +222,7 @@ func TestMissingCapacityColumnMakesTheKindUnavailable(t *testing.T) {
 // vCPU carries the CPU column when vInfo lacks it; when neither does, the
 // count is a named gap rather than a zero that reads as an idle VM.
 func TestVMCPUFallsBackToVCPUAndOtherwiseIsAGap(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	blankHeader(t, f, sheetVInfo, "CPUs")
 	result, err := Parse(f, Options{})
@@ -243,6 +247,7 @@ func TestVMCPUFallsBackToVCPUAndOtherwiseIsAGap(t *testing.T) {
 }
 
 func TestVCPUDisagreementWarnsAndKeepsVInfo(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	rows, _ := f.GetRows(sheetVCPU)
 	cpuCol := -1
@@ -276,6 +281,7 @@ func TestVCPUDisagreementWarnsAndKeepsVInfo(t *testing.T) {
 // --- worksheet mapping ---
 
 func TestSnapshotsAreImportedAndAnAbsentWorksheetIsUnavailable(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2025, 12, 1, 8, 0, 0, 0, time.UTC)
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		data.VMs[0].Snapshots = []vsphere.VMSnapshot{{ID: "snap-1", Name: "pre-patch", CreateTime: created, PowerState: "poweredOn"}}
@@ -299,6 +305,7 @@ func TestSnapshotsAreImportedAndAnAbsentWorksheetIsUnavailable(t *testing.T) {
 }
 
 func TestToolsAndPartitionsAreMappedAndEarnTheirSchemaLevel(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		vm := &data.VMs[0].Observation.VM
 		vm.ToolsState, vm.ToolsStatus, vm.ToolsVersion, vm.ToolsVersionStatus = "guestToolsRunning", "toolsOk", "12352", "guestToolsCurrent"
@@ -343,6 +350,7 @@ func TestToolsAndPartitionsAreMappedAndEarnTheirSchemaLevel(t *testing.T) {
 }
 
 func TestHostNetworkingJoinsByObjectIDOrUniqueSameWorkbookName(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		data.Run.InventorySchemaVersion = assessment.CurrentInventorySchemaVersion
 		for _, hostID := range []string{"host-a1", "host-b1"} {
@@ -433,6 +441,7 @@ func TestHostNetworkingJoinsByObjectIDOrUniqueSameWorkbookName(t *testing.T) {
 }
 
 func TestDistributedSwitchesJoinPortGroupsByContextDatacenterAndName(t *testing.T) {
+	t.Parallel()
 	sw := func(id, dc string) vsphere.DVSwitch {
 		return vsphere.DVSwitch{
 			Location: vsphere.Location{Datacenter: dc}, ID: id, Name: "DVS-Prod",
@@ -483,6 +492,7 @@ func TestDistributedSwitchesJoinPortGroupsByContextDatacenterAndName(t *testing.
 // --- identity ---
 
 func TestDuplicateVMIdentityIsAmbiguousAndNeverMergedOrAttached(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		twin := data.VMs[0]
 		twin.Observation.VM.Name = "web-01-twin"
@@ -520,6 +530,7 @@ func TestDuplicateVMIdentityIsAmbiguousAndNeverMergedOrAttached(t *testing.T) {
 }
 
 func TestDuplicateHostObjectIDMakesHostsUnavailable(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		for _, r := range append([]assessment.ResourceObservation(nil), data.Resources...) {
 			if r.Kind == "host" && r.Context == "alpha" {
@@ -544,6 +555,7 @@ func TestDuplicateHostObjectIDMakesHostsUnavailable(t *testing.T) {
 // --- atomicity, dry run, repeat import ---
 
 func TestFailedImportLeavesNoRunBehind(t *testing.T) {
+	t.Parallel()
 	// Mapping both contexts onto one name makes the write fail after the run
 	// has begun to be created.
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
@@ -569,6 +581,7 @@ func TestFailedImportLeavesNoRunBehind(t *testing.T) {
 }
 
 func TestRepeatImportIsDetectedByFingerprintAndStillImports(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	sha, err := FileSHA256(path)
 	if err != nil {
@@ -610,6 +623,7 @@ func TestRepeatImportIsDetectedByFingerprintAndStillImports(t *testing.T) {
 }
 
 func TestDryRunReportsColumnsGapsAndTimestampWithoutWriting(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	blankHeader(t, f, sheetVDatastore, "Free MiB")
 	dropSheet(t, f, sheetVSnapshot)
@@ -669,6 +683,7 @@ func twoImportedRuns(t *testing.T, mutateSecond func(*assessment.ExportData)) (*
 }
 
 func TestImportedRunsParticipateInDiffAndTimeline(t *testing.T) {
+	t.Parallel()
 	store, first, second := twoImportedRuns(t, func(data *assessment.ExportData) {
 		data.VMs[0].Observation.VM.Name = "web-01-renamed"
 		data.VMs[0].Observation.VM.PowerState = "poweredOff"
@@ -699,6 +714,7 @@ func TestImportedRunsParticipateInDiffAndTimeline(t *testing.T) {
 // A snapshot the workbook could not have told us about must not be reported as
 // a lifecycle change, and the diff must say why.
 func TestDiffDoesNotInventSnapshotsWhenTheWorksheetIsAbsent(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.OpenMemory()
 	if err != nil {
 		t.Fatal(err)
@@ -739,6 +755,7 @@ func TestDiffDoesNotInventSnapshotsWhenTheWorksheetIsAbsent(t *testing.T) {
 }
 
 func TestHealthReportsUnknownWhenImportedEvidenceIsAbsent(t *testing.T) {
+	t.Parallel()
 	// Without vSnapshot the snapshot-age rule cannot answer.
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	dropSheet(t, f, sheetVSnapshot)
@@ -771,6 +788,7 @@ func TestHealthReportsUnknownWhenImportedEvidenceIsAbsent(t *testing.T) {
 // --- safety ---
 
 func TestOversizedWorkbookIsRefusedBeforeItIsOpened(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "huge.xlsx")
 	fh, err := os.Create(path)
 	if err != nil {
@@ -786,6 +804,7 @@ func TestOversizedWorkbookIsRefusedBeforeItIsOpened(t *testing.T) {
 }
 
 func TestImportNeverReachesAMutationCapableClient(t *testing.T) {
+	t.Parallel()
 	// The package must not import the vSphere client, session or transport:
 	// import is local file processing only.
 	src, err := os.ReadFile("rvimport.go")
@@ -803,6 +822,7 @@ func TestImportNeverReachesAMutationCapableClient(t *testing.T) {
 // vCenter ID, which diff and history treat as no vCenter at all. Live capture
 // falls back to the endpoint; so must an import, and it must say so.
 func TestMissingVCenterUUIDFallsBackToTheEndpointAndIsReported(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	for _, sheet := range []string{sheetVInfo, sheetVDisk, sheetVNetwork, sheetVHost, sheetVCluster, sheetVDatastore, sheetVSnapshot, sheetVCPU, sheetVMemory, sheetVTools, sheetVPartition, sheetVSwitch, sheetVPort, sheetDVSwitch, sheetDVPort} {
 		blankHeader(t, f, sheet, "VI SDK UUID")
@@ -825,6 +845,7 @@ func TestMissingVCenterUUIDFallsBackToTheEndpointAndIsReported(t *testing.T) {
 // A worksheet with no data rows must still report which columns the importer
 // reads; otherwise an empty vDisk looks like a sheet the importer ignores.
 func TestColumnReportDoesNotDependOnRowCount(t *testing.T) {
+	t.Parallel()
 	result, err := Parse(openFixture(t, writeFixtureWorkbook(t, nil)), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -853,6 +874,7 @@ func TestColumnReportDoesNotDependOnRowCount(t *testing.T) {
 // History, diff and trends order by run time, so an imported run must carry the
 // time the data was captured — not the day it happened to be imported.
 func TestRunIsStampedWithTheCaptureTimeAndRecordsTheImportTime(t *testing.T) {
+	t.Parallel()
 	captured := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
 	imported := time.Date(2026, 9, 20, 9, 0, 0, 0, time.UTC)
 	result, err := Parse(openFixture(t, writeFixtureWorkbook(t, nil)), Options{CapturedAt: captured})
@@ -883,6 +905,7 @@ func TestRunIsStampedWithTheCaptureTimeAndRecordsTheImportTime(t *testing.T) {
 }
 
 func TestToolsStatusKeepsInstallationAndRunningEvidenceSeparate(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, status, running, wantStatus, wantRunning string
 	}{
@@ -936,6 +959,7 @@ func TestToolsStatusKeepsInstallationAndRunningEvidenceSeparate(t *testing.T) {
 // writes Tools but neither Tools Running Status nor Tools Version Status, and
 // a VM with toolsNotInstalled passed both Tools rules that fail live.
 func TestRVToolsToolsStatusDrivesToolsVerdicts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, tools, wantInstalled, wantRunning string
 	}{

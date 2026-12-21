@@ -65,6 +65,7 @@ func sortFixture(t *testing.T) *Model {
 // a tab's number, "s", a column's letter, perhaps "S" to reverse — and reads
 // the table back.
 func TestSortMenuOrdersEachTab(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		keys   []string
@@ -114,6 +115,7 @@ func TestSortMenuOrdersEachTab(t *testing.T) {
 // key line names only the menu's keys, and the sorted column is marked —
 // including CPU, whose heading fills its column, so the arrow takes the gap.
 func TestSortMenuShowsWhereItIs(t *testing.T) {
+	t.Parallel()
 	m := sortFixture(t)
 	press(t, m, "s", "m", "s")
 
@@ -142,6 +144,7 @@ func TestSortMenuShowsWhereItIs(t *testing.T) {
 // per-tab orders this release writes, and the single "status" older ones
 // wrote for every tab.
 func TestRememberedSortsCarryOver(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		opts Options

@@ -30,6 +30,7 @@ func newSnapshotAgeTestHistoryDB(t *testing.T) string {
 }
 
 func TestAssessmentSnapshotAgeUsesCompactAgeAndKeepsJSON(t *testing.T) {
+	t.Parallel()
 	dbPath := newSnapshotAgeTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "analyze", "snapshots")
 	if err != nil {
@@ -58,6 +59,7 @@ func TestAssessmentSnapshotAgeUsesCompactAgeAndKeepsJSON(t *testing.T) {
 // Issue #524: an age is measured at the capture, not today, so the table says
 // which capture and when.
 func TestAnalyzeSnapshotsNamesTheCaptureAgesAreMeasuredAt(t *testing.T) {
+	t.Parallel()
 	captured := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
 	vm := vsphere.VM{
 		Location:  vsphere.Location{Context: "prod", Datacenter: "dc1", Path: "/dc1/vm/vm-snapshot"},
@@ -84,6 +86,7 @@ func TestAnalyzeSnapshotsNamesTheCaptureAgesAreMeasuredAt(t *testing.T) {
 }
 
 func TestAssessmentSnapshotTrendOldestUsesCompactAge(t *testing.T) {
+	t.Parallel()
 	dbPath := newSnapshotAgeTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "analyze", "snapshots", "--trend")
 	if err != nil {
@@ -95,6 +98,7 @@ func TestAssessmentSnapshotTrendOldestUsesCompactAge(t *testing.T) {
 }
 
 func TestAssessmentSnapshotsRejectsAnInvalidOlderThan(t *testing.T) {
+	t.Parallel()
 	_, _, err := runCLI(t, newSnapshotAgeTestHistoryDB(t), "analyze", "snapshots", "--older-than", "soon")
 	if err == nil || !strings.Contains(err.Error(), "--older-than") {
 		t.Fatalf("err = %v, want an --older-than failure", err)

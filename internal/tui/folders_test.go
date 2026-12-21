@@ -80,6 +80,7 @@ func screenLine(t *testing.T, m *Model, s string) string {
 }
 
 func TestFolderViewBrowsesOneLevelAtATime(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t, "Tainan")
 	requireFooter(t, m, []string{"t folders"}, []string{"1-7 kind"})
 
@@ -118,6 +119,7 @@ func TestFolderViewBrowsesOneLevelAtATime(t *testing.T) {
 }
 
 func TestFolderRowsFitTheirLevel(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t)
 	m.width = 80
 	press(t, m, "t")
@@ -155,6 +157,7 @@ func TestFolderRowsFitTheirLevel(t *testing.T) {
 }
 
 func TestFolderViewNarrowsToMatchesFlat(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		do   func(*Model)
@@ -200,6 +203,7 @@ func TestFolderViewNarrowsToMatchesFlat(t *testing.T) {
 }
 
 func TestDetailPaneStepsOverFolders(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t)
 	press(t, m, "t", "G", "enter")
 	if m.mode != modeDetail || selected(t, m) != "jump-01" {
@@ -212,6 +216,7 @@ func TestDetailPaneStepsOverFolders(t *testing.T) {
 }
 
 func TestSearchResultOpensInItsFolder(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t)
 	press(t, m, "t", "tab")
 	typeText(t, m, "db-01")
@@ -226,6 +231,7 @@ func TestSearchResultOpensInItsFolder(t *testing.T) {
 }
 
 func TestTemplatesBrowseByFolder(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t)
 	press(t, m, "2", "t")
 	if got := strings.Join(rowNames(m.rows()), ","); got != "Templates" {
@@ -245,6 +251,7 @@ func TestTemplatesBrowseByFolder(t *testing.T) {
 // page rather than a level, a vApp with no VMs is still listed, and the
 // message line names a vApp level as one.
 func TestVAppsInTheFolderViewAreVApps(t *testing.T) {
+	t.Parallel()
 	m := filedModel(t)
 	press(t, m, "t", "enter")
 	screenLine(t, m, "▣ web-stack  vApp")

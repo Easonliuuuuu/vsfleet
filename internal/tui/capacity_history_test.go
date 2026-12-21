@@ -10,6 +10,7 @@ import (
 )
 
 func TestCapacityHistoryNavigation(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
@@ -35,6 +36,7 @@ func TestCapacityHistoryNavigation(t *testing.T) {
 }
 
 func TestCapacityHistoryCoverage(t *testing.T) {
+	t.Parallel()
 	b := &perfFakeBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
@@ -83,6 +85,7 @@ func TestCapacityHistoryCoverage(t *testing.T) {
 }
 
 func TestAuditNavigationAndMissingData(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	press(t, m, "0", "enter")
 	view := func() string { return ansi.Strip(m.View()) }

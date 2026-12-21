@@ -55,6 +55,7 @@ func newFakeUpdater(t *testing.T, st update.State) *fakeUpdater {
 }
 
 func TestUIOptionsOffersAKnownReleaseOnce(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow.Add(-time.Hour), Latest: "0.11.0"})
 	var opts tui.Options
 	f.uiOptions(&opts)
@@ -83,6 +84,7 @@ func TestUIOptionsOffersAKnownReleaseOnce(t *testing.T) {
 }
 
 func TestUIOptionsSkipSilencesTheRelease(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow, Latest: "0.11.0"})
 	var opts tui.Options
 	f.uiOptions(&opts)
@@ -95,6 +97,7 @@ func TestUIOptionsSkipSilencesTheRelease(t *testing.T) {
 }
 
 func TestUIOptionsChecksInTheBackgroundWhenStale(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{})
 	var opts tui.Options
 	f.uiOptions(&opts)
@@ -114,6 +117,7 @@ func TestUIOptionsChecksInTheBackgroundWhenStale(t *testing.T) {
 }
 
 func TestUIOptionsRemembersAFailedCheckToo(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{})
 	f.latest = func(context.Context) (update.Found, error) { return update.Found{}, errors.New("blocked") }
 	var opts tui.Options
@@ -125,6 +129,7 @@ func TestUIOptionsRemembersAFailedCheckToo(t *testing.T) {
 }
 
 func TestUIOptionsDisabled(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow, Latest: "0.11.0"})
 	f.enabled = false
 	var opts tui.Options
@@ -135,6 +140,7 @@ func TestUIOptionsDisabled(t *testing.T) {
 }
 
 func TestUpgradeRunsTheCommandThenRestarts(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow, Latest: "0.11.0"})
 	var errOut bytes.Buffer
 	a := &App{In: strings.NewReader(""), Out: io.Discard, Err: &errOut, upd: f.updater}
@@ -159,6 +165,7 @@ func TestUpgradeRunsTheCommandThenRestarts(t *testing.T) {
 }
 
 func TestUpgradeFailureReturnsToTheInterface(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow, Latest: "0.11.0"})
 	f.runErr = exec.Command("sh", "-c", "exit 3").Run()
 	var errOut bytes.Buffer
@@ -179,6 +186,7 @@ func TestUpgradeFailureReturnsToTheInterface(t *testing.T) {
 }
 
 func TestCommandLineNoticeAtMostOnceADay(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{CheckedAt: testNow, Latest: "0.11.0"})
 	var errOut bytes.Buffer
 	a := &App{Err: &errOut, upd: f.updater}
@@ -199,6 +207,7 @@ func TestCommandLineNoticeAtMostOnceADay(t *testing.T) {
 }
 
 func TestCommandLineNoticeStaysOutOfScriptsAndTheInterface(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{Latest: "0.11.0"})
 	var errOut bytes.Buffer
 	a := &App{Err: &errOut, upd: f.updater}

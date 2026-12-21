@@ -12,6 +12,7 @@ import (
 // Every reference in the generated estate must resolve; the old hand-written
 // fixture put a VM on a host that did not exist.
 func TestEstateReferentialIntegrity(t *testing.T) {
+	t.Parallel()
 	b := NewBackend()
 	for ctx, inv := range b.inventories {
 		hosts, clusters, stores, vmIDs, poolIDs, vapps := map[string]*vsphere.Host{}, map[string]*vsphere.Cluster{}, map[string]*vsphere.Datastore{}, map[string]bool{}, map[string]bool{}, map[string]*vsphere.VApp{}
@@ -113,6 +114,7 @@ func TestEstateReferentialIntegrity(t *testing.T) {
 }
 
 func TestSharedNamesAcrossContexts(t *testing.T) {
+	t.Parallel()
 	b := NewBackend()
 	for _, name := range []string{"api-01", "postgres-01"} {
 		for _, ctx := range []string{"prod-vc", "edge-vc"} {
@@ -131,6 +133,7 @@ func TestSharedNamesAcrossContexts(t *testing.T) {
 // stored run, sits on a datastore local to a host other than its own, or
 // reports a running guest without VMware Tools (issue #479).
 func TestDemoVMsAreConsistentInEveryRun(t *testing.T) {
+	t.Parallel()
 	b := NewBackend()
 	for name, e := range b.estates {
 		for run := range runDates {
@@ -156,6 +159,7 @@ func TestDemoVMsAreConsistentInEveryRun(t *testing.T) {
 // TestDemoHistoryHasCompleteRuns checks that the demo stores complete runs
 // for Trends and partial ones for the coverage gap (issue #479).
 func TestDemoHistoryHasCompleteRuns(t *testing.T) {
+	t.Parallel()
 	service, closeStore, err := NewBackend().AssessmentService()
 	if err != nil {
 		t.Fatal(err)

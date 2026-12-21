@@ -17,6 +17,7 @@ func testVApp(context, id, name string) vsphere.VApp {
 }
 
 func TestChildVApps_ReferenceAndLegacyDuplicate(t *testing.T) {
+	t.Parallel()
 	parent := testVApp("prod", "vapp-parent", "api-stack")
 	parent.ChildVAppRefs = []string{"VirtualApp:vapp-child"}
 	parent.ChildVApps = []string{"api-cache"}
@@ -41,6 +42,7 @@ func TestChildVApps_ReferenceAndLegacyDuplicate(t *testing.T) {
 }
 
 func TestChildVApps_LegacyOnly(t *testing.T) {
+	t.Parallel()
 	parent := testVApp("prod", "vapp-parent", "api-stack")
 	parent.ChildVApps = []string{"legacy-worker"}
 
@@ -64,6 +66,7 @@ func TestChildVApps_LegacyOnly(t *testing.T) {
 }
 
 func TestChildVApps_GenuinelyMissing(t *testing.T) {
+	t.Parallel()
 	parent := testVApp("prod", "vapp-parent", "api-stack")
 	parent.ChildVApps = []string{"ghost-vapp"}
 
@@ -89,6 +92,7 @@ func TestChildVApps_GenuinelyMissing(t *testing.T) {
 }
 
 func TestChildVApps_DeterministicMultiContext(t *testing.T) {
+	t.Parallel()
 	// Inventory has two vApps named "db-tier" in different contexts,
 	// ordered with ctx-b first.
 	inv := &vsphere.Inventory{
@@ -126,6 +130,7 @@ func TestChildVApps_DeterministicMultiContext(t *testing.T) {
 }
 
 func TestChildVApps_DuplicateLegacyEntries(t *testing.T) {
+	t.Parallel()
 	parent := testVApp("prod", "vapp-parent", "api-stack")
 	parent.ChildVApps = []string{"api-cache", "api-cache", "missing-one", "missing-one"}
 
@@ -149,6 +154,7 @@ func TestChildVApps_DuplicateLegacyEntries(t *testing.T) {
 }
 
 func TestVAppWorkspace_NoDuplicateResolvedChild(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := *b.inventories["prod"]
 	inv.VMs = append(inv.VMs, vsphere.VM{
@@ -227,6 +233,7 @@ func withAllocatedVApp(b *fakeBackend) {
 }
 
 func TestVAppWorkspaceShowsAllocationAndStartupOrder(t *testing.T) {
+	t.Parallel()
 	m := vappWithAllocation(t)
 	out := ansi.Strip(m.View())
 	for _, want := range []string{
@@ -250,6 +257,7 @@ func TestVAppWorkspaceShowsAllocationAndStartupOrder(t *testing.T) {
 }
 
 func TestVAppWorkspaceSaysAllocationWasNotRecorded(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "7", "enter")
 	_, line := lineWith(m.View(), "Allocation")

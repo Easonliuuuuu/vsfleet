@@ -12,6 +12,7 @@ import (
 // export wrote them; the VM-host rule, which vInfo does not list, does not.
 // The values are the nested lab's vm-normal and vm-reservations.
 func TestVMClusterConfigRoundTrips(t *testing.T) {
+	t.Parallel()
 	yes := true
 	together := vsphere.VMClusterRule{Name: "keep-together", Kind: vsphere.RuleAffinity, Enabled: true}
 	apart := vsphere.VMClusterRule{Name: "keep-apart", Kind: vsphere.RuleAntiAffinity, Enabled: true}

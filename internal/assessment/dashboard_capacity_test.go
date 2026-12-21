@@ -8,6 +8,7 @@ import (
 )
 
 func TestCapacityHistoryWindow(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	service := Service{Store: store}
 	sites := []capacityTestContext{{name: "prod", vcenter: "vc-1"}, {name: "edge", vcenter: "vc-2"}}

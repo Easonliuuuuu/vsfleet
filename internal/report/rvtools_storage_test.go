@@ -95,6 +95,7 @@ func rowsByHeader(t *testing.T, data assessment.ExportData, sheet string) []map[
 // local-esxi01 and nfs-shared, NFS's zero VMFS sizes included. A capture
 // before schema 35 leaves them empty.
 func TestWriteRVToolsDatastoreDetails(t *testing.T) {
+	t.Parallel()
 	headers := []string{"Config status", "Address", "# VMs total", "# VMs", "SIOC enabled", "SIOC Threshold", "# Hosts", "Hosts", "Cluster name",
 		"Block size", "Max Blocks", "# Extents", "Major Version", "Version", "VMFS Upgradeable", "MHA"}
 	for _, tc := range []struct {
@@ -133,6 +134,7 @@ func TestWriteRVToolsDatastoreDetails(t *testing.T) {
 // datastore. A capture before schema 35 still finds the datastore's LUN by
 // its device path and leaves the device cells empty.
 func TestWriteRVToolsMultipathRowsFollowTheDatastores(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		details bool

@@ -66,11 +66,10 @@ func licenseModel(m *simulator.Model) {
 }
 
 func TestFetchLicensesReportsProductUsageAndExpirationWithoutKeys(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
-	if err := model.Create(); err != nil {
-		t.Fatal(err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	expires := time.Date(2030, 6, 1, 0, 0, 0, 0, time.UTC)
 	seedLicenses(t, model, expires)
@@ -129,11 +128,10 @@ func TestFetchLicensesReportsProductUsageAndExpirationWithoutKeys(t *testing.T) 
 }
 
 func TestFetchLicensesWithDeniedAssignmentsIsPartialAndKeyFree(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
-	if err := model.Create(); err != nil {
-		t.Fatal(err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	seedLicenses(t, model, time.Date(2030, 6, 1, 0, 0, 0, 0, time.UTC))
 	model.Service.FaultInjector().AddRule(&simulator.FaultInjectionRule{
@@ -171,11 +169,10 @@ func TestFetchLicensesWithDeniedAssignmentsIsPartialAndKeyFree(t *testing.T) {
 // An account without the license privilege can be handed an empty list rather
 // than an error. That must be unavailable, never a zero-license inventory.
 func TestFetchLicensesEmptyListIsUnavailableNotEmpty(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
-	if err := model.Create(); err != nil {
-		t.Fatal(err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	seedLicenses(t, model, time.Now())
 	lm := model.Map().Get(types.ManagedObjectReference{Type: "LicenseManager", Value: "LicenseManager"}).(*simulator.LicenseManager)

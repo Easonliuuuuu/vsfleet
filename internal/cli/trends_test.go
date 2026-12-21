@@ -10,6 +10,7 @@ import (
 )
 
 func TestAssessmentReportScopesStoredEvidence(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "describe", "capture", "latest", "--context", " PROD ", "-o", "json")
 	if err != nil {
@@ -36,6 +37,7 @@ func TestAssessmentReportScopesStoredEvidence(t *testing.T) {
 }
 
 func TestAssessmentMetadataCommandsRejectContext(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	for _, args := range [][]string{
 		{"capture", "list", "--context", "prod"},
@@ -54,6 +56,7 @@ func TestAssessmentMetadataCommandsRejectContext(t *testing.T) {
 // never captured, with a plain error (exit 1), and --all-contexts must win
 // over it rather than validate it (issue #157).
 func TestStoredEvidenceCommandsScopeByContext(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	for _, args := range [][]string{
 		{"describe", "capture", "latest"},

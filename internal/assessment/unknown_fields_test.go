@@ -49,6 +49,7 @@ func eventKinds(events []VMHistoryEvent) []string {
 }
 
 func TestTimelineTreatsUnreadablePlacementAsUnknown(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +70,7 @@ func TestTimelineTreatsUnreadablePlacementAsUnknown(t *testing.T) {
 }
 
 func TestTimelineComparesAcrossARunThatCouldNotSeeThePlacement(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -96,6 +98,7 @@ func TestTimelineComparesAcrossARunThatCouldNotSeeThePlacement(t *testing.T) {
 }
 
 func TestTimelineTreatsUnreadableConfigurationAsUnknown(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +121,7 @@ func TestTimelineTreatsUnreadableConfigurationAsUnknown(t *testing.T) {
 }
 
 func TestMovedTreatsEmptyPlacementAsUnknown(t *testing.T) {
+	t.Parallel()
 	full := testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	full.Folder = "/prod"
 	if moved(full, withoutHostAccess(full), "vc-1", "vc-1") || moved(withoutHostAccess(full), full, "vc-1", "vc-1") {
@@ -139,6 +143,7 @@ func TestMovedTreatsEmptyPlacementAsUnknown(t *testing.T) {
 }
 
 func TestCompareVMsIgnoresFieldsTheTargetAccountCouldNotSee(t *testing.T) {
+	t.Parallel()
 	full := stored("billing", "vc-1", "vm-1", "instance-1")
 	full.observation.VM = testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	blind := full

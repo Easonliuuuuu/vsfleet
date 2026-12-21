@@ -50,6 +50,7 @@ func exportedSnapshots(t *testing.T, s *Store, runID int64) []vsphere.VMSnapshot
 // A snapshot's state file and sizes are stored with it, and one that recorded
 // none reads back as not recorded, not as zero bytes.
 func TestSnapshotFilesAreStoredWithTheSnapshot(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,7 @@ func TestSnapshotFilesAreStoredWithTheSnapshot(t *testing.T) {
 // columns) must open, gain the columns, and report its snapshots' files as
 // not recorded.
 func TestOpenMigratesSchemaEightWithoutInventingSnapshotSizes(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "history.db")
 	s, err := Open(path)
 	if err != nil {

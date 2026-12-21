@@ -21,6 +21,7 @@ import (
 	"sync"
 
 	"github.com/vmware/govmomi/simulator"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/credentials"
@@ -109,26 +110,45 @@ func Start(ctx context.Context, opts Options) (*Lab, error) {
 		return nil, err
 	}
 
-	prod, err := lab.startVCenter("prod-vc", opts.PortBase, modelConfig{Datacenter: 2, Cluster: 2, ClusterHost: 4, Pool: 2, Machine: 12, Datastore: 3, Portgroup: 3})
-	if err != nil {
-		return cleanup(err)
+	specs := []struct {
+		name string
+		port int
+		cfg  modelConfig
+	}{
+		{"prod-vc", opts.PortBase, modelConfig{Datacenter: 2, Cluster: 2, ClusterHost: 4, Pool: 2, Machine: 12, Datastore: 3, Portgroup: 3}},
+		{"edge-vc", opts.PortBase + 1, modelConfig{Datacenter: 1, Cluster: 2, ClusterHost: 2, Pool: 2, Machine: 12, Datastore: 2, Portgroup: 3}},
+		{"branch-vc", opts.PortBase + 2, modelConfig{Datacenter: 1, Cluster: 1, ClusterHost: 3, Pool: 2, Machine: 12, Datastore: 2, Portgroup: 2}},
+		{"qa-vc", opts.PortBase + 3, modelConfig{Datacenter: 1, Cluster: 2, ClusterHost: 1, Pool: 1, Machine: 10, Datastore: 2, Portgroup: 2}},
+		{"archive-vc", opts.PortBase + 4, modelConfig{Datacenter: 1, Cluster: 1, ClusterHost: 1, Pool: 1, Machine: 12, Datastore: 1, Portgroup: 1}},
 	}
-	edge, err := lab.startVCenter("edge-vc", opts.PortBase+1, modelConfig{Datacenter: 1, Cluster: 2, ClusterHost: 2, Pool: 2, Machine: 12, Datastore: 2, Portgroup: 3})
-	if err != nil {
-		return cleanup(err)
+	started := make([]runningVCenter, len(specs))
+	models := make([]*simulator.Model, len(specs))
+	servers := make([]*simulator.Server, len(specs))
+	g, _ := errgroup.WithContext(ctx)
+	for i, spec := range specs {
+		g.Go(func() error {
+			vc, m, s, err := startVCenter(spec.name, spec.port, spec.cfg)
+			models[i], servers[i] = m, s
+			if err != nil {
+				return err
+			}
+			started[i] = vc
+			return nil
+		})
 	}
-	branch, err := lab.startVCenter("branch-vc", opts.PortBase+2, modelConfig{Datacenter: 1, Cluster: 1, ClusterHost: 3, Pool: 2, Machine: 12, Datastore: 2, Portgroup: 2})
-	if err != nil {
-		return cleanup(err)
+	startErr := g.Wait()
+	for i := range specs {
+		if models[i] != nil {
+			lab.models = append(lab.models, models[i])
+		}
+		if servers[i] != nil {
+			lab.servers = append(lab.servers, servers[i])
+		}
 	}
-	qa, err := lab.startVCenter("qa-vc", opts.PortBase+3, modelConfig{Datacenter: 1, Cluster: 2, ClusterHost: 1, Pool: 1, Machine: 10, Datastore: 2, Portgroup: 2})
-	if err != nil {
-		return cleanup(err)
+	if startErr != nil {
+		return cleanup(startErr)
 	}
-	archive, err := lab.startVCenter("archive-vc", opts.PortBase+4, modelConfig{Datacenter: 1, Cluster: 1, ClusterHost: 1, Pool: 1, Machine: 12, Datastore: 1, Portgroup: 1})
-	if err != nil {
-		return cleanup(err)
-	}
+	prod, edge, branch, qa, archive := started[0], started[1], started[2], started[3], started[4]
 
 	socks, err := newSOCKSProxy(net.JoinHostPort("127.0.0.1", strconv.Itoa(opts.PortBase+100)), map[string]string{
 		"edge.vsfleet.test": edge.address,
@@ -174,23 +194,28 @@ func Start(ctx context.Context, opts Options) (*Lab, error) {
 type modelConfig struct{ Datacenter, Cluster, ClusterHost, Pool, Machine, Datastore, Portgroup int }
 type runningVCenter struct{ endpoint, address, thumbprint string }
 
-func (l *Lab) startVCenter(name string, port int, cfg modelConfig) (runningVCenter, error) {
+// simulatorCreateMu serializes govmomi simulator.Model.Create because
+// upstream LicenseManager.init appends to the package-level EvalLicense slice.
+var simulatorCreateMu sync.Mutex
+
+func startVCenter(name string, port int, cfg modelConfig) (runningVCenter, *simulator.Model, *simulator.Server, error) {
 	m := simulator.VPX()
 	m.Datacenter, m.Cluster, m.ClusterHost = cfg.Datacenter, cfg.Cluster, cfg.ClusterHost
 	m.Pool, m.Machine, m.Datastore, m.Portgroup = cfg.Pool, cfg.Machine, cfg.Datastore, cfg.Portgroup
-	if err := m.Create(); err != nil {
-		return runningVCenter{}, fmt.Errorf("create %s simulator: %w", name, err)
+	simulatorCreateMu.Lock()
+	err := m.Create()
+	simulatorCreateMu.Unlock()
+	if err != nil {
+		return runningVCenter{}, nil, nil, fmt.Errorf("create %s simulator: %w", name, err)
 	}
-	l.models = append(l.models, m)
 	if err := seedDatastoreTrees(m); err != nil {
-		return runningVCenter{}, fmt.Errorf("seed %s datastore fixtures: %w", name, err)
+		return runningVCenter{}, m, nil, fmt.Errorf("seed %s datastore fixtures: %w", name, err)
 	}
 	m.Service.TLS = new(tls.Config)
 	m.Service.Listen = &url.URL{Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), User: url.UserPassword(FixtureUsername, FixturePassword)}
 	s := m.Service.NewServer()
-	l.servers = append(l.servers, s)
 	cert := s.Certificate()
-	return runningVCenter{endpoint: "https://" + s.URL.Host, address: s.URL.Host, thumbprint: vsphere.ThumbprintSHA256(cert)}, nil
+	return runningVCenter{endpoint: "https://" + s.URL.Host, address: s.URL.Host, thumbprint: vsphere.ThumbprintSHA256(cert)}, m, s, nil
 }
 
 // seedDatastoreTrees gives the connected lab one small, deterministic file

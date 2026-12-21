@@ -37,6 +37,7 @@ func saveTestRun(t *testing.T, s *Store, when time.Time, vm vsphere.VM) Run {
 }
 
 func TestStoreRoundTripAndDiff(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +86,7 @@ func TestStoreRoundTripAndDiff(t *testing.T) {
 // here on purpose: if this regresses, the test fails with a clear timeout
 // instead of hanging the whole run.
 func TestContextRunsAgainstMemoryStoreDoesNotDeadlock(t *testing.T) {
+	t.Parallel()
 	s, err := OpenMemory()
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +109,7 @@ func TestContextRunsAgainstMemoryStoreDoesNotDeadlock(t *testing.T) {
 }
 
 func TestStoreDoesNotClaimLifecycleForFailedContext(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -138,6 +141,7 @@ func TestStoreDoesNotClaimLifecycleForFailedContext(t *testing.T) {
 }
 
 func TestStoreRecoversInterruptedRun(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "history.db")
 	s, err := Open(path)
 	if err != nil {
@@ -167,6 +171,7 @@ func TestStoreRecoversInterruptedRun(t *testing.T) {
 // sql.DB reaches only whichever connection served that call and leaves the
 // rest of the pool with busy_timeout=0 and foreign_keys=OFF.
 func TestOpenAppliesPragmasToEveryConnection(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -218,6 +223,7 @@ func TestOpenAppliesPragmasToEveryConnection(t *testing.T) {
 // TestPruneCascadesObservations covers what foreign_keys=OFF silently broke:
 // deleting a run has to take its observations with it.
 func TestPruneCascadesObservations(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -264,6 +270,7 @@ func TestPruneCascadesObservations(t *testing.T) {
 // that DID record them must not have its snapshots read as removed by the
 // other run's silence.
 func TestDiffDoesNotCompareSnapshotsWhenEitherSideLacksTheEvidence(t *testing.T) {
+	t.Parallel()
 	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	snap := []vsphere.VMSnapshot{{ID: "snap-1", Name: "untracked", CreateTime: base, PowerState: "poweredOn"}}
 

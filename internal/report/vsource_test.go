@@ -29,6 +29,7 @@ func vsourceData() assessment.ExportData {
 }
 
 func TestVSourceRowsAreAttributedPerContextAndOmitFailedContexts(t *testing.T) {
+	t.Parallel()
 	data := vsourceData()
 	sheets, err := rvtoolsSheetsFor(data, healthReport(data), sheetOptions{})
 	if err != nil {
@@ -64,6 +65,7 @@ func TestVSourceRowsAreAttributedPerContextAndOmitFailedContexts(t *testing.T) {
 }
 
 func TestVSourceCoverageExplainsGaps(t *testing.T) {
+	t.Parallel()
 	data := vsourceData()
 	rows := coverageRows(canonicalData(data), healthReport(data))
 	got := map[string][]any{}
@@ -112,6 +114,7 @@ func TestVSourceCoverageExplainsGaps(t *testing.T) {
 }
 
 func TestVSourceOldRunHasNoRowsAndNoFabricatedValues(t *testing.T) {
+	t.Parallel()
 	data := vsourceData()
 	data.Run.InventorySchemaVersion = "16"
 	for i := range data.Contexts {
@@ -133,6 +136,7 @@ func TestVSourceOldRunHasNoRowsAndNoFabricatedValues(t *testing.T) {
 }
 
 func TestVSourcePreservesPatchAndBuildAsText(t *testing.T) {
+	t.Parallel()
 	data := vsourceData()
 	var first bytes.Buffer
 	if err := WriteRVToolsWith(&first, data, healthReport(data), ExportOptions{}); err != nil {

@@ -12,6 +12,7 @@ import (
 // The values are those of a disk row in the real RVTools export of the
 // nested lab.
 func TestVDiskControllerColumnsReadUnderEitherSpelling(t *testing.T) {
+	t.Parallel()
 	unit, controllerUnit := int32(0), int32(7)
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		disk := &data.VMs[0].Observation.VM.Disks[0]

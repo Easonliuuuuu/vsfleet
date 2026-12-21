@@ -10,7 +10,7 @@ import (
 )
 
 func TestAssessmentTopologyQueriesUseCrossVCenterEvidence(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	left := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	right := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	r := newRunner(t)

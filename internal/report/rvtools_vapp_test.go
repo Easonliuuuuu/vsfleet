@@ -76,6 +76,7 @@ func vRPCoverage(t *testing.T, f *excelize.File) (string, string, string) {
 }
 
 func TestVRPListsVAppsAfterResourcePools(t *testing.T) {
+	t.Parallel()
 	f := exportWorkbook(t, vappExport(t, assessment.CurrentInventorySchemaVersion, &assessment.CollectionRun{Kind: "vapp", Status: "success", ItemCount: 1}))
 	rows, err := f.GetRows("vRP")
 	if err != nil {
@@ -107,6 +108,7 @@ func TestVRPListsVAppsAfterResourcePools(t *testing.T) {
 }
 
 func TestVRPCoverageSaysWhenVAppsAreNotListed(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, schema       string
 		collection         *assessment.CollectionRun

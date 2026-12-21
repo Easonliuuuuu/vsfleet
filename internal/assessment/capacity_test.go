@@ -84,6 +84,7 @@ func capacityDatastore(name, id, vcenter string, capacity, free int64) vsphere.D
 }
 
 func TestCapacityReportUsesUsedGrowthAndAttributionPrecedence(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	contexts := []capacityTestContext{{name: "prod", vcenter: "vc-1", endpoint: "https://prod"}}
 	vm := func(storage float64, fileSize int64) vsphere.VM {
@@ -130,6 +131,7 @@ func TestCapacityReportUsesUsedGrowthAndAttributionPrecedence(t *testing.T) {
 }
 
 func TestCapacityReportProjectionAndFlatSeries(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	contexts := []capacityTestContext{{name: "prod", vcenter: "vc-1", endpoint: "https://prod"}}
 	for i := 0; i < 8; i++ {
@@ -160,6 +162,7 @@ func TestCapacityReportProjectionAndFlatSeries(t *testing.T) {
 }
 
 func TestCapacityReportSharedIdentityAndLocalIsolation(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	contexts := []capacityTestContext{{name: "prod", vcenter: "vc-1", endpoint: "https://prod"}, {name: "dr", vcenter: "vc-2", endpoint: "https://dr"}}
 	for i := 0; i < 2; i++ {
@@ -190,6 +193,7 @@ func TestCapacityReportSharedIdentityAndLocalIsolation(t *testing.T) {
 }
 
 func TestCapacityReportBlindnessAndRename(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	contexts := []capacityTestContext{{name: "prod", vcenter: "vc-1", endpoint: "https://prod"}}
 	first := capacityDatastore("old-name", "ds-1", "vc-1", 1000, 500)
@@ -206,6 +210,7 @@ func TestCapacityReportBlindnessAndRename(t *testing.T) {
 }
 
 func TestCapacityReportContextIdentityNeverLeaksNULKey(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	// The same shared datastore is observed under a legitimate vCenter-ID
 	// transition: prod/vc-1 for the first two runs, prod/vc-2 for the last two.
@@ -252,6 +257,7 @@ func TestCapacityReportContextIdentityNeverLeaksNULKey(t *testing.T) {
 }
 
 func TestCapacityAnomaliesFlagOnlySpikes(t *testing.T) {
+	t.Parallel()
 	points := make([]capacityPoint, 0, 5)
 	for i, used := range []int64{100, 101, 102, 103, 113} {
 		run := Run{ID: int64(i + 1), StartedAt: time.Date(2026, 7, 1+i, 0, 0, 0, 0, time.UTC)}
@@ -272,6 +278,7 @@ func TestCapacityAnomaliesFlagOnlySpikes(t *testing.T) {
 // A VM spanning several datastores is a split contributor only to the
 // datastores it actually lives on, never to every datastore in the context.
 func TestSplitVMContributesOnlyToItsOwnDatastores(t *testing.T) {
+	t.Parallel()
 	vm := vsphere.VM{
 		Name:       "vm-iso",
 		Datastores: []string{"local-esxi02", "nfs-shared"},

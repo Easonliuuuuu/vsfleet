@@ -53,6 +53,7 @@ func allOfType[T any](msgs []tea.Msg) []T {
 }
 
 func TestAfterInitialPaintDefersStartupCommands(t *testing.T) {
+	t.Parallel()
 	cmd := afterInitialPaint(context.Background(), []tea.Cmd{
 		func() tea.Msg { return beginInventoryMsg{} },
 		func() tea.Msg { return nil },
@@ -82,6 +83,7 @@ func TestAfterInitialPaintDefersStartupCommands(t *testing.T) {
 // visible resource kind is requested ... before unrelated kinds" half of
 // issue #29.
 func TestLoadPrioritizesTheVisibleKindsGroup(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		kind string
 		want vsphere.FetchGroup
@@ -127,6 +129,7 @@ func TestLoadPrioritizesTheVisibleKindsGroup(t *testing.T) {
 // prioritizing: the visible tab has real rows on screen as soon as its own
 // group lands, while the other four are still outstanding.
 func TestPriorityGroupRendersBeforeTheRestLand(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -175,6 +178,7 @@ func TestPriorityGroupRendersBeforeTheRestLand(t *testing.T) {
 // half: once the priority group lands, every other group is dispatched at
 // once (as one batch), not one at a time.
 func TestRemainingGroupsDispatchTogetherOncePriorityLands(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -209,6 +213,7 @@ func TestRemainingGroupsDispatchTogetherOncePriorityLands(t *testing.T) {
 // succeeds must keep the old hosts (and report the new error) without
 // touching any other kind's fresh data.
 func TestFailedGroupPreservesOnlyItsOwnStaleData(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	st := m.byName["prod"]
@@ -289,6 +294,7 @@ func TestFailedGroupPreservesOnlyItsOwnStaleData(t *testing.T) {
 // other four groups were never dispatched at all yet). The retry must not
 // wait for stragglers that will never arrive.
 func TestEditBeforePriorityGroupLandsRetriesWithoutDeadlock(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -339,6 +345,7 @@ func TestEditBeforePriorityGroupLandsRetriesWithoutDeadlock(t *testing.T) {
 // so four messages are genuinely in flight for the abandoned load. The
 // retry must wait for all four, not fire after the first one back.
 func TestEditDuringFanOutWaitsForEveryStraggler(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -399,6 +406,7 @@ func TestEditDuringFanOutWaitsForEveryStraggler(t *testing.T) {
 // kind per context, which is a natural follow-up rather than something this
 // change needs to get right on its own.
 func TestSearchSeesDataAsSoonAsItLands(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},

@@ -12,6 +12,7 @@ import (
 // the rules between VMs in the cluster's order and leaves out vm-iso's
 // VM-host rule.
 func TestWriteRVToolsVMClusterRulesAndHASettings(t *testing.T) {
+	t.Parallel()
 	yes := true
 	together := vsphere.VMClusterRule{Name: "keep-together", Kind: vsphere.RuleAffinity, Enabled: true}
 	apart := vsphere.VMClusterRule{Name: "keep-apart", Kind: vsphere.RuleAntiAffinity, Enabled: true}

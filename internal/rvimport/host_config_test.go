@@ -47,6 +47,7 @@ func hostConfigFixture(t *testing.T) (string, *vsphere.HostDetails) {
 }
 
 func TestHostConfigurationColumnsAreReadBack(t *testing.T) {
+	t.Parallel()
 	path, details := hostConfigFixture(t)
 	f := openFixture(t, path)
 	result, err := Parse(f, Options{})
@@ -86,6 +87,7 @@ func TestHostConfigurationColumnsAreReadBack(t *testing.T) {
 // vsfleet named its vNIC columns Device, Mac Address, Link speed Mb and Wake
 // on LAN before inventory schema 30.
 func TestOlderVNICColumnNamesAreRead(t *testing.T) {
+	t.Parallel()
 	path, _ := hostConfigFixture(t)
 	f := openFixture(t, path)
 	for current, older := range map[string]string{"Network Device": "Device", "MAC": "Mac Address", "Speed": "Link speed Mb", "WakeOn": "Wake on LAN"} {
@@ -105,6 +107,7 @@ func TestOlderVNICColumnNamesAreRead(t *testing.T) {
 }
 
 func TestParseHexWWN(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in   string
 		want *int64

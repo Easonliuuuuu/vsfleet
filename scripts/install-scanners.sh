@@ -20,31 +20,47 @@ tools=("$@")
 mkdir -p "$dir"
 dir="$(cd "$dir" && pwd)"
 
+install_govulncheck() {
+  [[ -x "$dir/govulncheck" ]] && return 0
+  # The Go checksum database verifies the module download.
+  GOBIN="$dir" go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+}
+
+install_grype() {
+  [[ -x "$dir/grype" ]] && return 0
+  case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    aarch64 | arm64) arch=arm64 ;;
+    *) printf 'install-scanners: no pinned grype for %s\n' "$(uname -m)" >&2; exit 1 ;;
+  esac
+  sum_var="GRYPE_SHA256_linux_${arch}"
+  archive="grype_${GRYPE_VERSION}_linux_${arch}.tar.gz"
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+  curl -fsSL --retry 3 -o "$tmp/$archive" \
+    "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${archive}"
+  printf '%s  %s\n' "${!sum_var}" "$tmp/$archive" | sha256sum --check --quiet
+  tar -xzf "$tmp/$archive" -C "$dir" grype
+}
+
+pids=()
 for tool in "${tools[@]}"; do
   case "$tool" in
     govulncheck)
-      # The Go checksum database verifies the module download.
-      GOBIN="$dir" go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+      install_govulncheck &
+      pids+=($!)
       ;;
     grype)
-      case "$(uname -m)" in
-        x86_64) arch=amd64 ;;
-        aarch64 | arm64) arch=arm64 ;;
-        *) printf 'install-scanners: no pinned grype for %s\n' "$(uname -m)" >&2; exit 1 ;;
-      esac
-      sum_var="GRYPE_SHA256_linux_${arch}"
-      archive="grype_${GRYPE_VERSION}_linux_${arch}.tar.gz"
-      tmp="$(mktemp -d)"
-      trap 'rm -rf "$tmp"' EXIT
-      curl -fsSL --retry 3 -o "$tmp/$archive" \
-        "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${archive}"
-      printf '%s  %s\n' "${!sum_var}" "$tmp/$archive" | sha256sum --check --quiet
-      tar -xzf "$tmp/$archive" -C "$dir" grype
+      install_grype &
+      pids+=($!)
       ;;
     *)
       printf 'install-scanners: unknown tool %s\n' "$tool" >&2
       exit 1
       ;;
   esac
+done
+for pid in "${pids[@]}"; do
+  wait "$pid"
 done
 printf '%s\n' "$dir"

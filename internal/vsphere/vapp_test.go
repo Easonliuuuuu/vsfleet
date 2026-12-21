@@ -10,6 +10,7 @@ import (
 )
 
 func TestNewVAppKeepsDirectAndNestedMembershipDistinct(t *testing.T) {
+	t.Parallel()
 	dc := types.ManagedObjectReference{Type: "Datacenter", Value: "dc-1"}
 	cr := types.ManagedObjectReference{Type: "ClusterComputeResource", Value: "domain-c1"}
 	root := types.ManagedObjectReference{Type: "ResourcePool", Value: "resgroup-1"}
@@ -59,6 +60,7 @@ func TestNewVAppKeepsDirectAndNestedMembershipDistinct(t *testing.T) {
 }
 
 func TestNewVAppReadsAllocationAndStartOrder(t *testing.T) {
+	t.Parallel()
 	app := types.ManagedObjectReference{Type: "VirtualApp", Value: "vapp-1"}
 	db := types.ManagedObjectReference{Type: "VirtualMachine", Value: "vm-db"}
 	web := types.ManagedObjectReference{Type: "VirtualMachine", Value: "vm-web"}
@@ -115,6 +117,7 @@ func TestNewVAppReadsAllocationAndStartOrder(t *testing.T) {
 }
 
 func TestStartOrderTextGroupsMembersThatStartTogether(t *testing.T) {
+	t.Parallel()
 	got := StartOrderText([]VAppStartEntry{
 		{Name: "db", Order: 1, DelaySeconds: 60},
 		{Name: "api", Order: 2, DelaySeconds: 120},

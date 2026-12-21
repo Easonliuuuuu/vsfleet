@@ -17,6 +17,7 @@ import (
 // empty and records NICs without a device key. A diff against a live capture
 // must compare only what both sides recorded.
 func TestDiffComparesAnImportOnlyOnFieldsItRecorded(t *testing.T) {
+	t.Parallel()
 	live := testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	live.ConfigurationAvailable, live.Firmware, live.GuestID = true, "bios", "other5xLinux64Guest"
 	live.Disks = []vsphere.VMDisk{{Key: 2000, CapacityBytes: 10 << 30, BackingType: "flatVer2"}}

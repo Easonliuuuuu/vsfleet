@@ -15,6 +15,7 @@ import (
 // The "lab" row holds what the real RVTools 4.8.1.4 export of the nested lab
 // writes for Cluster-DR: HA off, DRS on, and every HA setting still reported.
 func TestWriteRVToolsVClusterSettings(t *testing.T) {
+	t.Parallel()
 	yes := true
 	threads, vmotions := int32(4), int32(0)
 	lab := vsphere.Cluster{
@@ -69,6 +70,7 @@ func TestWriteRVToolsVClusterSettings(t *testing.T) {
 
 // The vCluster columns vsfleet writes keep RVTools 4.8.1.4's relative order.
 func TestVClusterHeadersFollowRVToolsOrder(t *testing.T) {
+	t.Parallel()
 	rvtools := []string{"Name", "Config status", "OverallStatus", "NumHosts", "numEffectiveHosts", "TotalCpu", "NumCpuCores", "NumCpuThreads",
 		"Effective Cpu", "TotalMemory", "Effective Memory", "Num VMotions", "HA enabled", "Failover Level", "AdmissionControlEnabled",
 		"Host monitoring", "HB Datastore Candidate Policy", "Isolation Response", "Restart Priority", "Cluster Settings", "Max Failures",
@@ -92,9 +94,9 @@ func TestVClusterHeadersFollowRVToolsOrder(t *testing.T) {
 	}
 }
 
-// firstRowByHeader exports data and returns the sheet's first data row keyed
-// by header.
-func firstRowByHeader(t *testing.T, data assessment.ExportData, sheet string) map[string]string {
+// exportRVToolsWorkbook exports data once and returns the opened workbook for
+// callers that inspect several sheets of the same export.
+func exportRVToolsWorkbook(t *testing.T, data assessment.ExportData) *excelize.File {
 	t.Helper()
 	var buf bytes.Buffer
 	if err := WriteRVToolsWith(&buf, data, healthReport(data), ExportOptions{}); err != nil {
@@ -104,7 +106,12 @@ func firstRowByHeader(t *testing.T, data assessment.ExportData, sheet string) ma
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	t.Cleanup(func() { _ = f.Close() })
+	return f
+}
+
+func workbookFirstRow(t *testing.T, f *excelize.File, sheet string) map[string]string {
+	t.Helper()
 	rows, err := f.GetRows(sheet)
 	if err != nil || len(rows) < 2 {
 		t.Fatalf("%s rows=%v err=%v", sheet, rows, err)
@@ -117,4 +124,11 @@ func firstRowByHeader(t *testing.T, data assessment.ExportData, sheet string) ma
 		}
 	}
 	return out
+}
+
+// firstRowByHeader exports data and returns the sheet's first data row keyed
+// by header.
+func firstRowByHeader(t *testing.T, data assessment.ExportData, sheet string) map[string]string {
+	t.Helper()
+	return workbookFirstRow(t, exportRVToolsWorkbook(t, data), sheet)
 }

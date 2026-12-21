@@ -12,6 +12,7 @@ import (
 // The "RVTools 4.8.2.1" cells are vcsa's in the real export of the nested
 // lab; dates are entered as vsfleet writes them, in UTC.
 func TestVInfoSettingsAndStateAreImported(t *testing.T) {
+	t.Parallel()
 	columns := []string{"Config status", "PowerOn", "Suspend Interval", "Creation date", "Change Version", "Fixed Passthru HotPlug",
 		"min Required EVC Mode Key", "Latency Sensitivity", "Op Notification Timeout", "EnableUUID", "CBT", "Num Monitors", "Video Ram KiB",
 		"Folder ID", "Boot Required", "Boot delay", "Boot retry delay", "Boot retry enabled", "Boot BIOS setup", "Reboot PowerOff",
@@ -64,6 +65,7 @@ func TestVInfoSettingsAndStateAreImported(t *testing.T) {
 // inventory schema 29, and both import. A clone keeps its BIOS UUID, so two
 // VMs sharing one is not an ambiguity while each has its own VM ID.
 func TestVInfoSMBIOSUUIDImportsUnderEitherNameWithoutJoiningClones(t *testing.T) {
+	t.Parallel()
 	for _, header := range []string{"SMBIOS UUID", "VM SMBIOS UUID"} {
 		t.Run(header, func(t *testing.T) {
 			f := openFixture(t, writeFixtureWorkbook(t, func(data *assessment.ExportData) {
@@ -94,6 +96,7 @@ func TestVInfoSMBIOSUUIDImportsUnderEitherNameWithoutJoiningClones(t *testing.T)
 // before inventory schema 31, and both import. The vCD Device Type cell is
 // vm-iso's in the real RVTools 4.8.2.1 export of the nested lab.
 func TestVCDAndVUSBDeviceNodeAndTypeImportUnderEitherName(t *testing.T) {
+	t.Parallel()
 	for _, header := range []string{"Device Node", "Device"} {
 		t.Run(header, func(t *testing.T) {
 			f := openFixture(t, writeFixtureWorkbook(t, func(data *assessment.ExportData) {

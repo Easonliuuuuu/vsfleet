@@ -28,6 +28,7 @@ func hostNetOf(t *testing.T, topo *vsphere.NetworkTopology, name string) *hostNe
 }
 
 func TestHostNetworkNamesWhatTheHostIsMissing(t *testing.T) {
+	t.Parallel()
 	topo := switchedTopology("prod")
 
 	h3 := hostNetOf(t, topo, "h3")
@@ -70,6 +71,7 @@ func TestHostNetworkNamesWhatTheHostIsMissing(t *testing.T) {
 }
 
 func TestHostNetworkSpeedFindingNeedsAUsualSpeed(t *testing.T) {
+	t.Parallel()
 	topo := switchedTopology("prod")
 	// Two hosts, two speeds: neither is the odd one out.
 	if got := hostFindings(hostNetOf(t, topo, "h2")); strings.Contains(got, "runs at") {
@@ -105,6 +107,7 @@ func openHosts(t *testing.T) (*Model, *topoFakeBackend) {
 }
 
 func TestHostPagesOpenTheNetworkPageAndItsSwitch(t *testing.T) {
+	t.Parallel()
 	m, b := openHosts(t)
 	press(t, m, "enter")
 	out := ansi.Strip(m.View())
@@ -144,6 +147,7 @@ func TestHostPagesOpenTheNetworkPageAndItsSwitch(t *testing.T) {
 }
 
 func TestHostPagesNeedTheTopologyExtension(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 100, 40
 	press(t, m, "3", "enter")
@@ -157,6 +161,7 @@ func TestHostPagesNeedTheTopologyExtension(t *testing.T) {
 }
 
 func TestHostNetworkPageFitsTheTerminal(t *testing.T) {
+	t.Parallel()
 	m, _ := openHosts(t)
 	press(t, m, "enter", "1")
 	for _, size := range [][2]int{{60, 20}, {80, 24}, {100, 30}} {
@@ -186,6 +191,7 @@ func assertFits(t *testing.T, m *Model, size [2]int, keys []string) {
 // no address at all, and NSX adapters bound to the switch with no port
 // group. Each cell keeps its column.
 func TestHostNetworkVMKernelTableKeepsItsColumns(t *testing.T) {
+	t.Parallel()
 	topo := switchedTopology("prod")
 	h := topologyHost(topo, "h1")
 	h.VMKs = []vsphere.HostVMKernel{
@@ -236,6 +242,7 @@ func TestHostNetworkVMKernelTableKeepsItsColumns(t *testing.T) {
 // configuration of it. The page must say the switch is unreadable, not that
 // its NICs are on no switch.
 func TestHostNetworkSaysWhatTheAccountCannotRead(t *testing.T) {
+	t.Parallel()
 	topo := switchedTopology("prod")
 	topo.Switches = nil
 	inv := switchedInventory("prod")

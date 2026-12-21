@@ -10,6 +10,7 @@ import (
 )
 
 func TestGroupForMapsEveryKind(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		kind vsphere.Kind
 		want vsphere.FetchGroup
@@ -66,6 +67,7 @@ func TestGroupForMapsEveryKind(t *testing.T) {
 // group owns, which is what lets a caller merge several groups' results
 // (via Inventory.ApplyGroup) without one silently clobbering another.
 func TestFetchGroupPopulatesOnlyItsOwnKinds(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -132,6 +134,7 @@ func TestFetchGroupPopulatesOnlyItsOwnKinds(t *testing.T) {
 }
 
 func TestApplyGroupReplacesOnSuccessAndPreservesOnFailure(t *testing.T) {
+	t.Parallel()
 	inv := &vsphere.Inventory{
 		Context: "lab",
 		Hosts:   []vsphere.Host{{Name: "stale-host"}},
@@ -179,6 +182,7 @@ func TestApplyGroupReplacesOnSuccessAndPreservesOnFailure(t *testing.T) {
 // case ListInventory relies on: applying every group in turn to a blank
 // Inventory produces exactly what the old, hand-merged ListInventory did.
 func TestApplyGroupOnBlankInventoryBuildsTheWholeBundle(t *testing.T) {
+	t.Parallel()
 	inv := &vsphere.Inventory{Context: "lab"}
 	inv.ApplyGroup(vsphere.GroupVMs, &vsphere.Inventory{
 		VMs:       []vsphere.VM{{Name: "vm0"}},

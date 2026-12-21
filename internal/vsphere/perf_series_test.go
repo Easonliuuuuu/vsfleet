@@ -15,6 +15,7 @@ import (
 )
 
 func TestVMPerfSeriesKeepsEverySampleAndMarksGapsMissing(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	var spec types.PerfQuerySpec
 	f.fault = func(specs []types.PerfQuerySpec) error {
@@ -56,6 +57,7 @@ func TestVMPerfSeriesKeepsEverySampleAndMarksGapsMissing(t *testing.T) {
 }
 
 func TestVMPerfSeriesReportsCountersWithoutSamplesAsUnavailable(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = func(_ string, key int32, n int) []int64 {
 		if key == f.keys["cpu.usage.average"] {
@@ -77,6 +79,7 @@ func TestVMPerfSeriesReportsCountersWithoutSamplesAsUnavailable(t *testing.T) {
 }
 
 func TestVMPerfSeriesNamesPermissionDenial(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.fault = func([]types.PerfQuerySpec) error { return soap.WrapVimFault(&types.NoPermission{}) }
 	_, err := collectVMSeries(context.Background(), f, VM{ID: "vm-1"}, time.Hour, RealtimePerfInterval, perfNow)
@@ -86,6 +89,7 @@ func TestVMPerfSeriesNamesPermissionDenial(t *testing.T) {
 }
 
 func TestVMPerfSeriesRefusesAnUnboundedWindow(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	_, err := collectVMSeries(context.Background(), f, VM{ID: "vm-1"}, 30*24*time.Hour, RealtimePerfInterval, perfNow)
 	if err == nil || f.requests != 0 {
@@ -94,6 +98,7 @@ func TestVMPerfSeriesRefusesAnUnboundedWindow(t *testing.T) {
 }
 
 func TestVMPerfSeriesRequestsEveryInstanceOnlyForAdditiveCounters(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	var spec types.PerfQuerySpec
 	f.fault = func(specs []types.PerfQuerySpec) error { spec = specs[0]; return nil }
@@ -117,6 +122,7 @@ func TestVMPerfSeriesRequestsEveryInstanceOnlyForAdditiveCounters(t *testing.T) 
 }
 
 func TestVMPerfSeriesSumsDevicesWhenTheAggregateIsMissing(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(100)
 	readKey := f.keys["disk.read.average"]
@@ -165,6 +171,7 @@ func groupVMs(n int) []VM {
 }
 
 func TestVMsPerfSeriesKeepsHistoricalBatchesUnderTheMetricCap(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	steadyPerf(f)
 	var sizes []int
@@ -197,6 +204,7 @@ func TestVMsPerfSeriesKeepsHistoricalBatchesUnderTheMetricCap(t *testing.T) {
 }
 
 func TestVMsPerfSeriesReadsRealtimeInOneRequest(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	steadyPerf(f)
 	if _, err := collectVMsSeries(context.Background(), f, groupVMs(7), time.Hour, RealtimePerfInterval, perfNow); err != nil {
@@ -208,6 +216,7 @@ func TestVMsPerfSeriesReadsRealtimeInOneRequest(t *testing.T) {
 }
 
 func TestVMsPerfSeriesRetriesAFailedBatchOneVMAtATime(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	steadyPerf(f)
 	f.fault = func(specs []types.PerfQuerySpec) error {
@@ -234,6 +243,7 @@ func TestVMsPerfSeriesRetriesAFailedBatchOneVMAtATime(t *testing.T) {
 }
 
 func TestVMsPerfSeriesStopsAtAPermissionDenial(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.fault = func([]types.PerfQuerySpec) error { return soap.WrapVimFault(&types.NoPermission{}) }
 	_, err := collectVMsSeries(context.Background(), f, groupVMs(6), 24*time.Hour, 300, perfNow)
@@ -243,6 +253,7 @@ func TestVMsPerfSeriesStopsAtAPermissionDenial(t *testing.T) {
 }
 
 func TestVMsPerfSeriesRefusesAnUnboundedGroup(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	if _, err := collectVMsSeries(context.Background(), f, make([]VM, MaxVMsPerfSeries+1), time.Hour, RealtimePerfInterval, perfNow); err == nil || f.requests != 0 {
 		t.Fatalf("err = %v after %d requests; want a refusal before any query", err, f.requests)

@@ -9,6 +9,7 @@ import (
 // The usage cells are those of the real RVTools 4.8.1.4 export of the nested
 // lab for 192.168.150.11: 4 cores at 2,496 MHz and 20,412 MiB.
 func TestVHostUsagePercentagesAreReadAsUsage(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	for _, tc := range []struct {
 		name          string

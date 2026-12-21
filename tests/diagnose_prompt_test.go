@@ -28,6 +28,7 @@ func (p *answeringPrompt) Delete(context.Context, credentials.Ref) error { retur
 // an operator typed to connect is not asked for a second time when they
 // diagnose the same, still connected, context from the terminal interface.
 func TestDiagnosingAConnectedPromptContextDoesNotAskAgain(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	prompt := &answeringPrompt{}
 	resolver := credentials.NewResolver(prompt)

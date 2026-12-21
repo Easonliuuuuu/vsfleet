@@ -12,6 +12,7 @@ import (
 )
 
 func TestDiffReportsVAppChanges(t *testing.T) {
+	t.Parallel()
 	web := vsphere.VApp{ID: "resgroup-v1", Name: "web", Status: "started", DirectVMCount: 2}
 	stopped := web
 	stopped.Status = "stopped"

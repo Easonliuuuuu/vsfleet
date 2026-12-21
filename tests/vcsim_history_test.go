@@ -89,6 +89,7 @@ func assertCapacityRunIDs(t *testing.T, raw string, want int) {
 // captures retain identity, mutations, context-scoped history and real run
 // IDs in all capacity trend scopes (#117).
 func TestVCSIMHistoryDiffVMHistoryAndCapacity(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureHistory(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)
@@ -126,6 +127,7 @@ func TestVCSIMHistoryDiffVMHistoryAndCapacity(t *testing.T) {
 // has no vanished event, the strict policy gate refuses the comparison, and
 // the healthy context's VMs show no spurious change.
 func TestVCSIMDiffTreatsLostContextAsUnknownNotRemoved(t *testing.T) {
+	t.Parallel()
 	fixture := fixturePartialFailure(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

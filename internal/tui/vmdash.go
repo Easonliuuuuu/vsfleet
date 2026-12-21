@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/health"
@@ -749,6 +748,7 @@ type dash struct {
 // scales it to the peak, but never below minScale, so a quiet counter does
 // not fill the chart.
 type metric struct {
+	family   chartFamily
 	name     string
 	unit     string
 	values   []float64
@@ -852,22 +852,22 @@ func humanCount(v float64) string {
 
 func (d dash) cpuUsage() metric {
 	v, why := d.series(perf.CPUUsage)
-	return metric{name: "CPU usage", unit: fmt.Sprintf("%% of %d vCPU", d.vm.CPU), values: v, missing: why, format: fmtPct, scale: 100, warnAt: perf.HighPeakPercent}
+	return metric{family: cpuChart, name: "CPU usage", unit: fmt.Sprintf("%% of %d vCPU", d.vm.CPU), values: v, missing: why, format: fmtPct, scale: 100, warnAt: perf.HighPeakPercent}
 }
 
 func (d dash) cpuReady() metric {
 	v, why := d.series(perf.CPUReady)
-	return metric{name: "CPU ready", unit: "% per vCPU", values: v, missing: why, format: fmtPct, minScale: 2 * perf.ReadyContentionPercent, warnAt: perf.ReadyContentionPercent}
+	return metric{family: cpuChart, name: "CPU ready", unit: "% per vCPU", values: v, missing: why, format: fmtPct, minScale: 2 * perf.ReadyContentionPercent, warnAt: perf.ReadyContentionPercent}
 }
 
 func (d dash) cpuCostop() metric {
 	v, why := d.series(perf.CPUCostop)
-	return metric{name: "Co-stop", unit: "% per vCPU", values: v, missing: why, format: fmtPct, minScale: 2 * perf.CostopContentionPercent, warnAt: perf.CostopContentionPercent}
+	return metric{family: cpuChart, name: "Co-stop", unit: "% per vCPU", values: v, missing: why, format: fmtPct, minScale: 2 * perf.CostopContentionPercent, warnAt: perf.CostopContentionPercent}
 }
 
 func (d dash) cpuLimited() metric {
 	v, why := d.series(perf.CPUMaxLimited)
-	return metric{name: "CPU limited", unit: "% per vCPU held back by a limit", values: v, missing: why, format: fmtPct, minScale: 5, warnAt: perf.LimitedPercent}
+	return metric{family: cpuChart, name: "CPU limited", unit: "% per vCPU held back by a limit", values: v, missing: why, format: fmtPct, minScale: 5, warnAt: perf.LimitedPercent}
 }
 
 // memPct plots a memory counter as a share of configured memory. Only
@@ -879,7 +879,7 @@ func (d dash) memPct(name string, m perf.Metric) metric {
 	if m == perf.MemActive {
 		warnAt = perf.HighPeakPercent
 	}
-	return metric{name: name, unit: "% of " + humanize.MB(d.vm.MemoryMB), values: pctOf(v, float64(d.vm.MemoryMB)), missing: why, format: fmtPct, scale: 100, warnAt: warnAt}
+	return metric{family: memoryChart, name: name, unit: "% of " + humanize.MB(d.vm.MemoryMB), values: pctOf(v, float64(d.vm.MemoryMB)), missing: why, format: fmtPct, scale: 100, warnAt: warnAt}
 }
 
 // memActive charts active memory. Where mem.active is not kept it draws
@@ -889,47 +889,47 @@ func (d dash) memActive() metric {
 		return d.memPct("Memory active", perf.MemActive)
 	}
 	v, why := d.series(perf.MemUsage)
-	return metric{name: "Memory active", unit: "% of " + humanize.MB(d.vm.MemoryMB) + " · from " + string(perf.MemUsage), values: v, missing: why, format: fmtPct, scale: 100, warnAt: perf.HighPeakPercent}
+	return metric{family: memoryChart, name: "Memory active", unit: "% of " + humanize.MB(d.vm.MemoryMB) + " · from " + string(perf.MemUsage), values: v, missing: why, format: fmtPct, scale: 100, warnAt: perf.HighPeakPercent}
 }
 
 func (d dash) memBalloon() metric {
 	v, why := d.series(perf.MemBalloon)
-	return metric{name: "Balloon", unit: "reclaimed by the balloon driver", values: v, missing: why, format: fmtMem, minScale: 64, warnAt: perf.MemPressureMiB}
+	return metric{family: memoryChart, name: "Balloon", unit: "reclaimed by the balloon driver", values: v, missing: why, format: fmtMem, minScale: 64, warnAt: perf.MemPressureMiB}
 }
 
 func (d dash) memSwapin() metric {
 	v, why := d.series(perf.MemSwapinRate)
-	return metric{name: "Swap-in", unit: "rate read back from host swap", values: v, missing: why, format: fmtRate, minScale: 64, warnAt: perf.SwapinRateKBps}
+	return metric{family: memoryChart, name: "Swap-in", unit: "rate read back from host swap", values: v, missing: why, format: fmtRate, minScale: 64, warnAt: perf.SwapinRateKBps}
 }
 
 func (d dash) diskThroughput() metric {
 	v, why := d.sum(perf.DiskRead, perf.DiskWrite)
-	return metric{name: "Disk", unit: "read + write", values: v, missing: why, format: fmtRate, minScale: 1024, warnAt: math.Inf(1)}
+	return metric{family: storageChart, name: "Disk", unit: "read + write", values: v, missing: why, format: fmtRate, minScale: 1024, warnAt: math.Inf(1)}
 }
 
 func (d dash) disk(name string, m perf.Metric) metric {
 	v, why := d.series(m)
-	return metric{name: name, values: v, missing: why, format: fmtRate, minScale: 1024, warnAt: math.Inf(1)}
+	return metric{family: storageChart, name: name, values: v, missing: why, format: fmtRate, minScale: 1024, warnAt: math.Inf(1)}
 }
 
 func (d dash) diskLatency() metric {
 	v, why := d.series(perf.DiskMaxLatency)
-	return metric{name: "Max latency", unit: "worst disk, ms", values: v, missing: why, format: fmtMs, minScale: 2 * perf.DiskLatencyHighMs, warnAt: perf.DiskLatencyHighMs}
+	return metric{family: storageChart, name: "Max latency", unit: "worst disk, ms", values: v, missing: why, format: fmtMs, minScale: 2 * perf.DiskLatencyHighMs, warnAt: perf.DiskLatencyHighMs}
 }
 
 func (d dash) diskIOPS() metric {
 	v, why := d.sum(perf.DiskReadIOPS, perf.DiskWriteIOPS)
-	return metric{name: "IOPS", unit: "read + write commands per second", values: v, missing: why, format: fmtCount, minScale: 100, warnAt: math.Inf(1)}
+	return metric{family: storageChart, name: "IOPS", unit: "read + write commands per second", values: v, missing: why, format: fmtCount, minScale: 100, warnAt: math.Inf(1)}
 }
 
 func (d dash) net(name string, m perf.Metric) metric {
 	v, why := d.series(m)
-	return metric{name: name, unit: "", values: v, missing: why, format: fmtRate, minScale: 128, warnAt: math.Inf(1)}
+	return metric{family: networkChart, name: name, unit: "", values: v, missing: why, format: fmtRate, minScale: 128, warnAt: math.Inf(1)}
 }
 
 func (d dash) netDropped() metric {
 	v, why := d.sum(perf.NetDroppedRx, perf.NetDroppedTx)
-	return metric{name: "Dropped", unit: "packets per sample, rx + tx", values: v, missing: why, format: fmtCount, minScale: 10, warnAt: perf.DroppedPackets}
+	return metric{family: networkChart, name: "Dropped", unit: "packets per sample, rx + tx", values: v, missing: why, format: fmtCount, minScale: 10, warnAt: perf.DroppedPackets}
 }
 
 // limitless reports whether the VM has no CPU limit to be held back by, so
@@ -943,8 +943,7 @@ func (d dash) overview() []string {
 	m, w := d.m, d.w
 	t := m.theme
 	var out []string
-	out = append(out, d.chart(d.cpuUsage())...)
-	out = append(out, d.chart(d.memActive())...)
+	out = append(out, d.charts(d.cpuUsage(), d.memActive())...)
 	disk := d.diskThroughput()
 	lat := d.diskLatency()
 	disk.unit = "read + write · latency " + d.peakText(lat)
@@ -967,23 +966,19 @@ func (d dash) overview() []string {
 }
 
 func (d dash) cpuPage() []string {
-	var out []string
-	for _, mt := range []metric{d.cpuUsage(), d.cpuReady(), d.cpuCostop()} {
-		out = append(out, d.chart(mt)...)
+	metrics := []metric{d.cpuUsage(), d.cpuReady(), d.cpuCostop()}
+	if !d.limitless() {
+		metrics = append(metrics, d.cpuLimited())
 	}
+	out := d.charts(metrics...)
 	if d.limitless() {
 		out = append(out, d.m.noteRow("CPU limited", "no CPU limit set", d.w), "")
-	} else {
-		out = append(out, d.chart(d.cpuLimited())...)
 	}
 	return append(out, d.signalLines()...)
 }
 
 func (d dash) memoryPage() []string {
-	var out []string
-	for _, mt := range []metric{d.memActive(), d.memPct("Memory consumed", perf.MemConsumed), d.memBalloon(), d.memSwapin()} {
-		out = append(out, d.chart(mt)...)
-	}
+	out := d.charts(d.memActive(), d.memPct("Memory consumed", perf.MemConsumed), d.memBalloon(), d.memSwapin())
 	if s, ok := d.set.Get(perf.MemSwapped); ok && s.Summary.Peak != nil {
 		out = append(out, d.m.theme.dim.Render(fmt.Sprintf("swapped out at peak %s, which can be old pages rather than current pressure", fmtMem(*s.Summary.Peak))))
 	}
@@ -991,19 +986,11 @@ func (d dash) memoryPage() []string {
 }
 
 func (d dash) diskPage() []string {
-	var out []string
-	for _, mt := range []metric{d.disk("Read", perf.DiskRead), d.disk("Write", perf.DiskWrite), d.diskLatency(), d.diskIOPS()} {
-		out = append(out, d.chart(mt)...)
-	}
-	return out
+	return d.charts(d.disk("Read", perf.DiskRead), d.disk("Write", perf.DiskWrite), d.diskLatency(), d.diskIOPS())
 }
 
 func (d dash) networkPage() []string {
-	var out []string
-	for _, mt := range []metric{d.net("Received", perf.NetReceived), d.net("Transmitted", perf.NetTransmitted), d.netDropped()} {
-		out = append(out, d.chart(mt)...)
-	}
-	return out
+	return d.charts(d.net("Received", perf.NetReceived), d.net("Transmitted", perf.NetTransmitted), d.netDropped())
 }
 
 func (d dash) peakText(mt metric) string {
@@ -1077,6 +1064,19 @@ func statsOf(values []float64) (seriesStats, bool) {
 	return st, true
 }
 
+func (mt metric) emptyReason() string {
+	if len(mt.values) == 0 {
+		if mt.missing != "" {
+			return mt.missing
+		}
+		return "not collected"
+	}
+	if latestReading(mt.values) < 0 {
+		return "no readings in range"
+	}
+	return ""
+}
+
 // top is the value a chart's full height stands for. A fixed scale gives
 // way to a reading above it, so 150% of the vCPUs draws taller than 100%
 // rather than clipped to the same solid block; stretched reports when it did.
@@ -1095,7 +1095,7 @@ func (mt metric) top() (top float64, stretched bool) {
 	return math.Max(mt.minScale, high), false
 }
 
-// chart draws one metric as a chartRows-tall block chart under a title line
+// chart draws one metric as a block chart under a title line
 // carrying its statistics, with the window's ends beneath it as clock times
 // or dates.
 func (d dash) chart(mt metric) []string {
@@ -1105,11 +1105,7 @@ func (d dash) chart(mt metric) []string {
 	if mt.unit != "" {
 		left += t.dim.Render("  " + mt.unit)
 	}
-	if len(mt.values) == 0 {
-		reason := mt.missing
-		if reason == "" {
-			reason = "not collected"
-		}
+	if reason := mt.emptyReason(); reason != "" {
 		return []string{truncate(left, w), truncate(t.faint.Render("no samples: "+reason), w), ""}
 	}
 	st, ok := statsOf(mt.values)
@@ -1122,8 +1118,22 @@ func (d dash) chart(mt metric) []string {
 	// The blank row under the title keeps a chart that reaches its top from
 	// sitting flush against the text, where stacked full charts read as one
 	// solid block.
-	out := []string{m.chartTitle(mt, st, ok, w), ""}
-	out = append(out, m.blockChart(mt.values, w, chartRows, top, mt.warnAt)...)
+	title := m.chartTitle(mt, st, ok, w)
+	out := []string{title}
+	rows := chartRows
+	// Preserve the denominator, fallback counter and any stretched scale
+	// even when the peak and warning take priority in a narrow title.
+	if mt.unit != "" && !strings.Contains(ansi.Strip(title), mt.unit) {
+		for _, line := range wrap(mt.unit, w) {
+			out = append(out, t.dim.Render(line))
+		}
+	} else if ok {
+		out = append(out, "")
+	}
+	if !ok {
+		rows = 1
+	}
+	out = append(out, t.styledChart(mt.values, w, rows, top, mt.warnAt, t.metricInk(mt.family))...)
 	return append(out, d.axis(len(mt.values)), "")
 }
 
@@ -1149,7 +1159,11 @@ func (m *Model) chartTitle(mt metric, st seriesStats, ok bool, w int) string {
 		full += t.dim.Render("  " + mt.unit)
 	}
 	if !ok {
-		return joinEnds(full, t.faint.Render(string(perf.StatusInsufficient)), w)
+		status := t.faint.Render(string(perf.StatusInsufficient))
+		if ansi.StringWidth(full)+ansi.StringWidth(status)+2 > w {
+			return joinEnds(name, status, w)
+		}
+		return joinEnds(full, status, w)
 	}
 	warn := ""
 	if st.peak >= mt.warnAt {
@@ -1181,17 +1195,13 @@ func (m *Model) metricRow(mt metric, w int) string {
 	t := m.theme
 	const nameW, valW, peakW = 14, 10, 14
 	name := pad(mt.name, nameW, false)
-	if len(mt.values) == 0 {
-		reason := mt.missing
-		if reason == "" {
-			reason = "not collected"
-		}
+	if reason := mt.emptyReason(); reason != "" {
 		return truncate(name+t.faint.Render("—  "+reason), w)
 	}
 	st, ok := statsOf(mt.values)
 	sparkW := max(4, w-nameW-valW-peakW-4)
 	top, _ := mt.top()
-	spark := m.blockChart(mt.values, sparkW, 1, top, mt.warnAt)[0]
+	spark := t.styledChart(mt.values, sparkW, 1, top, mt.warnAt, t.metricInk(mt.family))[0]
 	if !ok {
 		return truncate(name+spark+"  "+t.faint.Render(string(perf.StatusInsufficient)), w)
 	}
@@ -1210,77 +1220,6 @@ func (m *Model) metricRow(mt metric, w int) string {
 
 func (m *Model) noteRow(name, note string, w int) string {
 	return truncate(pad(name, 14, false)+m.theme.faint.Render("—  "+note), w)
-}
-
-// blockChart renders values, oldest first, as h rows of eighth-block glyphs
-// w cells wide, newest at the right edge. When there are more values than
-// cells each cell shows its bucket's largest value, so a short peak is never
-// averaged away; a cell with no samples at all draws a faint dot on the
-// baseline instead of a zero.
-func (m *Model) blockChart(values []float64, w, h int, scale, warnAt float64) []string {
-	return m.theme.styledChart(values, w, h, scale, warnAt, m.theme.accent)
-}
-
-func (t theme) styledChart(values []float64, w, h int, scale, warnAt float64, ink lipgloss.Style) []string {
-	if w <= 0 || h <= 0 {
-		return nil
-	}
-	cols := bucketMax(values, w)
-	lead := w - len(cols)
-	glyphs := []rune(" ▁▂▃▄▅▆▇█")
-	out := make([]string, h)
-	for row := 0; row < h; row++ {
-		var b strings.Builder
-		b.WriteString(strings.Repeat(" ", lead))
-		var run strings.Builder
-		var runStyle *lipgloss.Style
-		flush := func() {
-			if run.Len() == 0 {
-				return
-			}
-			b.WriteString(runStyle.Render(run.String()))
-			run.Reset()
-		}
-		for _, v := range cols {
-			style := &ink
-			var g string
-			switch {
-			case math.IsNaN(v):
-				style, g = &t.faint, " "
-				if row == h-1 {
-					g = "·"
-				}
-			default:
-				if v >= warnAt {
-					style = &t.warn
-				}
-				level := 0
-				if scale > 0 {
-					level = int(math.Round(v / scale * float64(h*8)))
-				}
-				level = clamp(level, 0, h*8)
-				if v > 0 && level == 0 {
-					level = 1
-				}
-				fill := clamp(level-(h-1-row)*8, 0, 8)
-				g = string(glyphs[fill])
-				if row == h-1 && fill == 0 {
-					// The bottom row keeps a faint baseline, so a reading
-					// of zero still shows the series was there, unlike a
-					// gap, which draws a dot.
-					style, g = &t.faint, string(glyphs[1])
-				}
-			}
-			if runStyle != style {
-				flush()
-				runStyle = style
-			}
-			run.WriteString(g)
-		}
-		flush()
-		out[row] = b.String()
-	}
-	return out
 }
 
 // bucketMax folds values into at most n buckets, each the largest non-NaN

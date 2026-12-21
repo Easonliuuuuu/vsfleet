@@ -18,7 +18,7 @@ func (m *Model) inventoryPanels(st *contextState) []string {
 	c := capacityForDashboard(st)
 	rows := make([]string, 4)
 	for i, r := range []struct {
-		label  string
+		label  chartFamily
 		sample capacitySample
 		unit   func(int64) string
 		kind   vsphere.Kind
@@ -41,7 +41,7 @@ func (m *Model) inventoryPanels(st *contextState) []string {
 			amount = used + " / " + r.unit(s.total)
 			bar = capacityBar(s.used, s.total, w-9)
 		}
-		heading := truncate(r.label+" "+coverage, w-5)
+		heading := truncate(string(r.label)+" "+coverage, w-5)
 		rows[0] += t.rule.Render("┌─ ") + t.title.Render(heading) + t.rule.Render(" "+strings.Repeat("─", w-5-ansi.StringWidth(heading))+"┐")
 		edge := t.rule.Render("│")
 		rows[1] += edge + " " + t.metricInk(r.label).Render(pad(bar, w-4, false)) + " " + edge
@@ -84,7 +84,7 @@ func (m *Model) inventoryStores(st *contextState) []string {
 		if d.Accessible && d.FreeBytes >= 0 && d.FreeBytes <= d.CapacityBytes && d.CapacityBytes > 0 {
 			bar = capacityBar(d.CapacityBytes-d.FreeBytes, d.CapacityBytes, width)
 		}
-		lines = append(lines, joinEnds("  "+truncate(d.Name, m.width-width-9), m.theme.metricInk("Storage").Render(bar), m.width))
+		lines = append(lines, joinEnds("  "+truncate(d.Name, m.width-width-9), m.theme.metricInk(storageChart).Render(bar), m.width))
 	}
 	return lines
 }
@@ -105,11 +105,12 @@ func (m *Model) allocationPanels(h assessment.CapacityHistory) []string {
 	lines := []string{m.theme.header.Render("  ALLOCATED / PHYSICAL · last capture · │ 1×")}
 	for _, r := range []struct {
 		name        string
+		family      chartFamily
 		used, total int64
 		missing     bool
 	}{
-		{"vCPU / core", a.VCPU, h.Cores, a.MissingCPU},
-		{"RAM", a.MemoryMB, h.PhysicalMB, a.MissingMemory},
+		{"vCPU / core", cpuChart, a.VCPU, h.Cores, a.MissingCPU},
+		{"RAM", memoryChart, a.MemoryMB, h.PhysicalMB, a.MissingMemory},
 	} {
 		value := "—"
 		if r.total > 0 && !r.missing {
@@ -128,7 +129,7 @@ func (m *Model) allocationPanels(h assessment.CapacityHistory) []string {
 					bar.WriteRune('·')
 				}
 			}
-			value = m.theme.metricInk("Storage").Render(bar.String()) + fmt.Sprintf(" %5.2f×", ratio)
+			value = m.theme.metricInk(r.family).Render(bar.String()) + fmt.Sprintf(" %5.2f×", ratio)
 		}
 		lines = append(lines, joinEnds("  "+r.name, value, m.width))
 	}

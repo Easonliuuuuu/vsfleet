@@ -652,7 +652,7 @@ func TestBlockChartKeepsPeaksAndMarksGaps(t *testing.T) {
 		t.Fatalf("bucketMax = %v; want each bucket's peak and NaN for an all-gap bucket", got)
 	}
 	m := newTestModel(t, twoHealthy(), Options{})
-	rows := m.blockChart(values, 6, 2, 100, 60)
+	rows := m.theme.styledChart(values, 6, 2, 100, 60, m.theme.accent)
 	if len(rows) != 2 {
 		t.Fatalf("rows = %d", len(rows))
 	}

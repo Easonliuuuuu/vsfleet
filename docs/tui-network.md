@@ -103,6 +103,8 @@ Use `←` and `→` to change clusters while keeping the page and range.
 | `2` | Storage | Datastore mounts, free space, and hosts missing shared mounts |
 | `3` | Trends | CPU and memory history, sample coverage, host and VM counts |
 
+When there is room for both sample times and coverage counts, Trends
+shows CPU and memory side by side on the same 0–100% scale.
 Trends shares the [dashboard](tui.md#vcenter-dashboard) time range and
 host samples. Use `<` and `>` to change the window and `r` to refresh.
 In the all-vCenter list, Trends reads from the selected cluster's vCenter.

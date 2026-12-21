@@ -55,7 +55,7 @@ func latestReading(values []float64) int {
 // The percentage is bucket at, the one the vCenter chart's last reading
 // comes from, so every row compares the same interval. Never substitute an
 // older sample for a missing one when comparing rows side by side.
-func (m *Model) groupMetric(u vsphere.HostUsage, at, w int) string {
+func (m *Model) groupMetric(family chartFamily, u vsphere.HostUsage, at, w int) string {
 	last := "—"
 	if at >= 0 && at < len(u.Values) && !math.IsNaN(u.Values[at]) {
 		last = fmtPct(u.Values[at])
@@ -68,7 +68,7 @@ func (m *Model) groupMetric(u vsphere.HostUsage, at, w int) string {
 	if w == 0 {
 		return value
 	}
-	return value + m.blockChart(u.Values, w, 1, 100, math.Inf(1))[0]
+	return value + m.theme.styledChart(u.Values, w, 1, 100, math.Inf(1), m.theme.metricInk(family))[0]
 }
 
 func (m *Model) dashboardGroups(height int) []string {
@@ -101,7 +101,7 @@ func (m *Model) dashboardGroups(height int) []string {
 	start := max(0, cursor-rows+1)
 	for i := start; i < min(len(groups), start+rows); i++ {
 		g := groups[i]
-		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), groupVMCount(g), m.groupMetric(g.CPU, cpuAt, spark), m.groupMetric(g.Memory, memAt, spark))
+		line := listCursor(i == cursor) + " " + format(groupName(g), fmt.Sprint(g.Hosts), groupVMCount(g), m.groupMetric(cpuChart, g.CPU, cpuAt, spark), m.groupMetric(memoryChart, g.Memory, memAt, spark))
 		if i == cursor {
 			line = m.theme.focused.Render(line)
 		}

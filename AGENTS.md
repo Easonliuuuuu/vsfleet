@@ -28,6 +28,28 @@ Match the surrounding package before introducing a new pattern. CI runs
   `t.Helper()` in helpers, and golden files under `testdata/`. A fix
   includes a test that fails without it.
 
+## Designing the TUI
+
+Use Grafana-style panels for pane 0, with terminal-native charts and
+keyboard navigation. Keep inventory tables easy to scan.
+
+- Lead with the value and unit. Use gauges for utilization, aligned bars
+  for comparisons and sparklines or area charts for change over time.
+  Reserve borders for related metrics and use a distinct focus marker.
+- Keep labels short. Put explanations and evidence in the drill-down.
+  Preserve scope, source, sample time, capture age and partial coverage
+  wherever they affect interpretation.
+- Distinguish inventory, performance samples and stored captures. Draw
+  gaps for missing samples. Collapse sparse charts and show an actionable
+  empty state. Never present an expired forecast as a current reading.
+- Pair color with text or shape. Check monochrome and narrow terminals.
+  Preserve nonzero counts and their labels before decorative elements.
+- Keep shortcuts discoverable. Esc restores the previous scope, range,
+  selection and scroll position.
+
+See the [pane 0 design study](design/dashboard/README.md) for mockups and
+the remaining implementation work.
+
 ## Writing documentation
 
 Follow [docs/writing.md](docs/writing.md): choose the page that owns the

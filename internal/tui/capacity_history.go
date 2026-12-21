@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
+	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
 var capacityWindows = []struct {
@@ -139,6 +140,9 @@ func (m *Model) capacityPage(lines []string) []string {
 		}
 		lines[0] = joinEnds(lines[0], m.theme.accent.Render(strings.Join(windows, " ")), m.width)
 		lines = append(lines, m.capturedGrowth()...)
+		if !h.auditing && m.current().inv != nil && m.current().kind(vsphere.KindDatastore).loaded {
+			lines = append(lines, m.inventoryStores(m.current())...)
+		}
 	}
 	for i, line := range lines {
 		lines[i] = truncate(line, m.width)
@@ -167,7 +171,7 @@ func (m *Model) capturedGrowth() []string {
 			hint = "> longer range"
 		}
 		earlier := h.data.Earlier.Local()
-		return []string{t.dim.Render(head + " · none in range · latest " + earlier.Format("02 Jan 2006") + " (" + captureAge(earlier, m.now()) + ") · " + hint)}
+		return []string{t.dim.Render(head + " · none in range · latest " + earlier.Format("02 Jan 2006")), t.accent.Render("  " + hint + " · " + captureAge(earlier, m.now()))}
 	case n == 0:
 		return []string{t.dim.Render(head + " · no usable captures · H history")}
 	}
@@ -200,13 +204,16 @@ func (m *Model) capturedGrowth() []string {
 		}
 	}
 	if passed > 0 {
-		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ %s forecast full by now · compare Storage above", countWord(passed, "datastore", "datastores"))))
+		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ %s forecast full by now · check individual datastore", countWord(passed, "datastore", "datastores"))))
 	}
 	if due > 0 {
 		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ %s full within %d days of last capture", countWord(due, "datastore", "datastores"), trendAttentionDays)))
 	}
 	if last.Stale > first.Stale {
 		lines = append(lines, t.warn.Render(fmt.Sprintf("  ▲ Stale snapshots rose from %d to %d (30+ days)", first.Stale, last.Stale)))
+	}
+	if h.data.Cores > 0 || h.data.PhysicalMB > 0 {
+		lines = append(lines, m.allocationPanels(h.data)...)
 	}
 	for _, metric := range []struct {
 		label string
@@ -263,7 +270,7 @@ func (m *Model) datastoreForecasts(stores []assessment.DatastoreCapacity, last t
 		}
 		name := ds.Object.Name
 		p := ds.Projection
-		if p.CrossesAt != nil {
+		if p != nil && p.CrossesAt != nil {
 			date = p.CrossesAt.Local().Format("02 Jan 2006")
 			confidence = "standard"
 			if p.Confidence == assessment.ProjectionLow {

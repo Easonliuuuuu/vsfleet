@@ -17,7 +17,6 @@ import (
 // Keep only the current performance window. Changing range or vCenter invalidates
 // both the in-flight read and its scheduled refresh.
 type dashboardPerf struct {
-	capacity         bool
 	selected         vsphere.ComputeGroup
 	expanded         bool
 	index            int
@@ -43,7 +42,7 @@ type dashboardTick uint64
 
 func (m *Model) dashboardCharts() bool {
 	_, ok := m.backend.(hostHistoryBackend)
-	return ok && m.mode == modeDashboard && !m.allScope && m.current() != nil && !m.dashboard.capacity
+	return ok && m.mode == modeDashboard && !m.allScope && m.current() != nil && !m.dashboardCapacityPage
 }
 
 func (m *Model) canReadDashboardPerf(st *contextState) bool {
@@ -74,7 +73,7 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 		if p.cc != st.cc {
 			selected, expanded = vsphere.ComputeGroup{}, false
 		}
-		*p = dashboardPerf{capacity: p.capacity, selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
+		*p = dashboardPerf{selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
 	}
 	if p.cancel != nil || (!force && (p.armed || p.err != nil)) {
 		return nil
@@ -157,9 +156,13 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 	if cluster != nil {
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}
-	var insights []string
+	const panelWidth = 80
 	if cluster == nil && !p.expanded {
-		insights = m.dashboardInsightLines()
+		if st.inv != nil && m.width >= panelWidth && m.bodyHeight() >= 19 {
+			lines = append(lines, m.inventoryPanels(st)...)
+			lines = append(lines, m.inventoryTimes(st))
+		}
+		lines = append(lines, m.dashboardInsightLines()...)
 	}
 	switch {
 	case st.loggedOut || st.credentialsRequired():
@@ -187,6 +190,7 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				scope += " · " + countWord(p.unplaced, "VM", "VMs") + " unplaced"
 			}
 			reserve := 0
+			comparison := cluster == nil && !p.expanded
 			if cluster != nil {
 				idx := -1
 				for i, g := range p.data.Groups {
@@ -212,66 +216,94 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				scope = groupScope(g)
 				lines = append(lines, "  ←/→ change cluster · Esc comparison")
 			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
-				reserve = min(2+min(4, len(p.data.Groups)), max(3, m.bodyHeight()-len(insights)-len(lines)-9))
+				// Leave room for a one-row plot and its axis on narrow screens.
+				reserve = min(2+min(4, len(p.data.Groups)), max(3, m.bodyHeight()-len(lines)-9))
 			}
 			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}
-			height := clamp((m.bodyHeight()-len(lines)-6-reserve-len(insights))/2, 0, chartRows)
-			for _, item := range []struct {
-				name  string
-				usage vsphere.HostUsage
-			}{{"CPU", cpu}, {"Memory", mem}} {
-				if item.usage.CounterMissing {
-					lines = append(lines, item.name+" · counter unavailable on this vCenter")
-					continue
-				}
-				values := item.usage.Values
-				missing, last := 0, -1
-				for i, v := range values {
-					if math.IsNaN(v) {
-						missing++
-					} else {
-						last = i
-					}
-				}
-				if last < 0 {
-					lines = append(lines, item.name+" · no samples for this range")
-					continue
-				}
-				title := item.name + "  last " + fmtPct(values[last])
-				if !item.usage.LatestAt.IsZero() {
-					layout := "15:04:05"
-					if rng.window > time.Hour {
-						layout = "Jan 02 15:04"
-					}
-					title += " · " + item.usage.LatestAt.Local().Format(layout)
-				}
-				if k := item.usage.LatestHosts; k > 0 && k < hosts {
-					title += fmt.Sprintf(" · %d/%d hosts", k, hosts)
-				}
-				stats := "insufficient samples"
-				if s, ok := statsOf(values); ok {
-					stats = "avg " + fmtPct(s.avg) + " · peak " + fmtPct(s.peak)
-				}
-				lines = append(lines, joinEnds(t.title.Render(title), t.dim.Render(stats), m.width))
-				if height > 0 {
-					lines = append(lines, m.blockChart(values, m.width, height, 100, math.Inf(1))...)
-					lines = append(lines, d.axis(len(values)))
-				}
-				if missing > 0 || item.usage.Partial > 0 {
-					lines = append(lines, t.warn.Render(fmt.Sprintf("  %d missing · %s", missing, countWord(item.usage.Partial, "partial interval", "partial intervals"))))
-				} else {
-					lines = append(lines, "")
+			room := m.bodyHeight() - len(lines) - reserve
+			split := comparison && m.width >= panelWidth && room >= 5
+			if split {
+				d.w = (m.width - 3) / 2
+				// Preserve sample times and partial host counts on the same line.
+				if d.w < 56 && ((cpu.LatestHosts > 0 && cpu.LatestHosts < hosts) || (mem.LatestHosts > 0 && mem.LatestHosts < hosts)) {
+					split = false
+					d.w = m.width
 				}
 			}
-			if cluster == nil && !p.expanded {
-				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines)-len(insights))...)
+			height := clamp((room-6)/2, 0, chartRows)
+			if split {
+				height = clamp(room-4, 1, 12)
+			}
+			left := m.dashboardSeries(d, "CPU", cpu, hosts, height, split)
+			right := m.dashboardSeries(d, "Memory", mem, hosts, height, split)
+			if split {
+				lines = append(lines, joinSideBySide(t, left, right, d.w, d.w, max(len(left), len(right)))...)
+			} else {
+				lines = append(lines, left...)
+				lines = append(lines, right...)
+			}
+			if comparison {
+				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines))...)
 			}
 		}
 	}
-	lines = append(lines, insights...)
 	for i, line := range lines {
 		lines[i] = truncate(line, m.width)
 	}
 	return scrollLines(lines, 0, m.bodyHeight())
+}
+
+func (m *Model) dashboardSeries(d dash, name string, u vsphere.HostUsage, hosts, height int, split bool) []string {
+	t := m.theme
+	var lines []string
+	if u.CounterMissing {
+		return []string{name + " · counter unavailable"}
+	}
+	values := u.Values
+	missing, last := 0, -1
+	for i, v := range values {
+		if math.IsNaN(v) {
+			missing++
+		} else {
+			last = i
+		}
+	}
+	if last < 0 {
+		return []string{name + " · no samples for this range"}
+	}
+	title := name + "  last " + fmtPct(values[last])
+	if !u.LatestAt.IsZero() {
+		layout := "15:04:05"
+		if d.rng.window > time.Hour {
+			layout = "Jan 02 15:04"
+		}
+		title += " · " + u.LatestAt.Local().Format(layout)
+	}
+	if k := u.LatestHosts; k > 0 && k < hosts {
+		title += fmt.Sprintf(" · %d/%d hosts", k, hosts)
+	}
+	stats := "insufficient samples"
+	s, sufficient := statsOf(values)
+	if sufficient {
+		stats = "avg " + fmtPct(s.avg) + " · peak " + fmtPct(s.peak)
+	}
+	if split {
+		lines = append(lines, t.title.Render(title), t.dim.Render(stats))
+	} else {
+		lines = append(lines, joinEnds(t.title.Render(title), t.dim.Render(stats), d.w))
+	}
+	if !sufficient {
+		height = min(1, height)
+	}
+	if height > 0 {
+		lines = append(lines, t.styledChart(values, d.w, height, 100, math.Inf(1), t.metricInk(name))...)
+		lines = append(lines, d.axis(len(values)))
+	}
+	if missing > 0 || u.Partial > 0 {
+		lines = append(lines, t.warn.Render(fmt.Sprintf("  %d missing · %s", missing, countWord(u.Partial, "partial interval", "partial intervals"))))
+	} else {
+		lines = append(lines, "")
+	}
+	return lines
 }

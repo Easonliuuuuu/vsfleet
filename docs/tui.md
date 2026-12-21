@@ -48,6 +48,12 @@ and [networks and clusters](tui-network.md).
 Press `0` with a vCenter selected. Use `Tab` to switch between Performance
 and Capacity. Neither page requires a stored capture.
 
+At 80×24 and larger, the three gauges show inventory usage and the
+number of contributing hosts or datastores. Check the read times below
+them. The charts use performance samples, which can have different times
+and coverage. When space allows, the charts sit side by side and shrink
+to a single row for sparse samples.
+
 **Performance** charts CPU and memory utilization. Use `<` and `>` to
 switch between 1h, 24h, 7d and 30d. Press `r` to refresh the charts.
 While open, they refresh every 20 seconds, 5 minutes, 10 minutes and
@@ -111,12 +117,21 @@ each accessible datastore once, even when several hosts share it.
 A dash means no usable data. Check the last successful read times after
 a failed refresh.
 
+Scroll to **Datastore · Inventory** for individual usage bars. Check the
+individual datastore before acting on a past forecast. The forecast and
+inventory lists are separate because names can repeat across vCenters.
+
 Below inventory, **Captures** shows the selected site's stored history.
 Use `<` and `>` to switch between 7 days, 30 days (default), 90 days and
 one year. This range is independent of Performance. Scroll with ↑/↓ or
 Page Up/Page Down. The dates show the first and last usable captures and
 the last one's age. When the range is empty, the date of the latest
 earlier capture appears instead.
+
+When physical capacity is available, allocation bars compare the latest
+capture’s configured VM resources with installed hosts. The vertical mark
+is 1× and the right edge is 3×. A chevron marks values above 3×. The
+ratios include powered-off VMs and exclude templates.
 
 When the range has captures, press `Enter` on Capacity to open
 **Resource audit** for the same vCenter and range. Use `<` and `>` to change the range, scroll to see contributors,

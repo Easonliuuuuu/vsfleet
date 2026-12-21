@@ -1218,7 +1218,10 @@ func (m *Model) noteRow(name, note string, w int) string {
 // averaged away; a cell with no samples at all draws a faint dot on the
 // baseline instead of a zero.
 func (m *Model) blockChart(values []float64, w, h int, scale, warnAt float64) []string {
-	t := m.theme
+	return m.theme.styledChart(values, w, h, scale, warnAt, m.theme.accent)
+}
+
+func (t theme) styledChart(values []float64, w, h int, scale, warnAt float64, ink lipgloss.Style) []string {
 	if w <= 0 || h <= 0 {
 		return nil
 	}
@@ -1239,7 +1242,7 @@ func (m *Model) blockChart(values []float64, w, h int, scale, warnAt float64) []
 			run.Reset()
 		}
 		for _, v := range cols {
-			style := &t.accent
+			style := &ink
 			var g string
 			switch {
 			case math.IsNaN(v):

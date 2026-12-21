@@ -115,6 +115,11 @@ func (m *Model) viewDashboard() []string {
 		counts = append(counts, n)
 	}
 	lines = append(lines, "  "+strings.Join(counts, " · "))
+	if m.width >= 80 && m.bodyHeight() >= 9 {
+		lines = append(lines, m.inventoryPanels(st)...)
+		lines = append(lines, m.inventoryTimes(st))
+		return m.capacityPage(lines)
+	}
 	if m.bodyHeight() > 7 && !m.showsCapacityHistory() {
 		lines = append(lines, "")
 	}
@@ -249,7 +254,7 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	switch {
 	case !m.allScope && (key.Matches(msg, k.NextPane) || key.Matches(msg, k.PrevPane)):
 		p.expanded = false
-		p.capacity = !p.capacity
+		m.dashboardCapacityPage = !m.dashboardCapacityPage
 	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
 		m.dashboard.index = max(0, m.dashboard.index-1)
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):

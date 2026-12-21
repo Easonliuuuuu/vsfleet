@@ -43,6 +43,9 @@ func TestResourceAudit(t *testing.T) {
 		t.Fatal(a.Changes)
 	}
 	h := a.History
+	if h.Latest != a.Allocations[1] || h.Cores != 6 || h.PhysicalMB != 3072 {
+		t.Fatalf("dashboard allocation differs from audit: %+v", h)
+	}
 	if h.MatchedStores != 1 || h.SeenStores != 2 || h.Samples[0].StorageBytes != 500 || h.Samples[1].StorageBytes != 700 || len(h.StoreGrowth) != 1 || h.StoreGrowth[0].Bytes != 200 {
 		t.Fatal(h)
 	}

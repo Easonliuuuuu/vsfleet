@@ -47,9 +47,6 @@ keyboard navigation. Keep inventory tables easy to scan.
 - Keep shortcuts discoverable. Esc restores the previous scope, range,
   selection and scroll position.
 
-See the [pane 0 design study](design/dashboard/README.md) for mockups and
-the remaining implementation work.
-
 ## Writing documentation
 
 Follow [docs/writing.md](docs/writing.md): choose the page that owns the

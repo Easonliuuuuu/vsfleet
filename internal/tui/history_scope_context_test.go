@@ -95,6 +95,7 @@ func TestHistoryScopesToTheSelectedVCenter(t *testing.T) {
 	// prod is unchanged across both runs, so a correctly scoped Changes pane
 	// has nothing to report and Trends counts only prod's single VM.
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
+	m.trends.index = len(trendRanges) - 1
 	press(t, m, "H")
 	if m.historyHealth == nil || m.historyHealth.Coverage.Contexts != 1 {
 		t.Fatalf("prod Health must cover just one vCenter: %+v", m.historyHealth)
@@ -140,6 +141,7 @@ func TestHistoryAllContextsScopePoolsTheEstate(t *testing.T) {
 	t.Parallel()
 	store := twoContextStore(t)
 	m := newTestModel(t, twoHealthy(), Options{AllContexts: true, Assessment: &assessment.Service{Store: store}})
+	m.trends.index = len(trendRanges) - 1
 	press(t, m, "H")
 
 	if m.historyHealth == nil || m.historyHealth.Coverage.Contexts != 2 {

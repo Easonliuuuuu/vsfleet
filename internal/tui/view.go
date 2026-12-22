@@ -1284,13 +1284,6 @@ func (m *Model) helpLines() []string {
 				described(k.Kind, "4", "compare clusters"),
 				described(k.Reload, "r", "refresh charts"),
 			}},
-			{"Capacity", []key.Binding{
-				described(k.PerfRange, "< / >", "captures range"),
-				described(k.Down, "↑/↓", "scroll"),
-				described(k.Open, "enter", "resource audit"),
-				described(k.Reload, "r", "reload vCenter"),
-				k.ReloadAll,
-			}},
 			{"Navigation", []key.Binding{described(k.NextPane, "tab", "next page"), k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
 			{"Stored captures", []key.Binding{described(k.Findings, "F", "health findings"), described(k.Changes, "D", "compare captures"), k.Captures}},
 		}

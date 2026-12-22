@@ -497,16 +497,10 @@ func (m *Model) viewScrubberWith(width int, bars, moveHint bool) []string {
 	for i := start + count - 1; i >= start; i-- {
 		visible = append(visible, m.runs[i])
 	}
-	counts := map[int64]int{}
-	if m.historyChurn != nil {
-		for _, p := range m.historyChurn.Points {
-			counts[p.Run.ID] = p.VMCount
-		}
-	}
 	ids := pad("RUNS", scrubLabelWidth, false)
 	sizes := pad("VMs", scrubLabelWidth, false)
 	handles := pad("pick", scrubLabelWidth, false)
-	glyphs := scrubBars(counts, visible)
+	glyphs := scrubBars(m.runVMs, visible)
 	// A row of nothing but "·" says only that no run has a count, which
 	// looks like a drawing fault rather than an answer, so it is left out.
 	bars = bars && slices.ContainsFunc(glyphs, func(g string) bool { return g != "·" })
@@ -584,9 +578,11 @@ func (m *Model) scrubNotes(width int) []string {
 			t.dim.Render(" · "+formatInterval(d.Target.StartedAt.Sub(d.Base.StartedAt))+" · "+runsInSpan(m.runs, d))
 	}
 	size := t.dim.Render("—")
-	if m.historyChurn != nil && len(m.historyChurn.Points) > 0 {
-		latest := m.historyChurn.Points[len(m.historyChurn.Points)-1]
-		size = t.dim.Render(fmt.Sprintf("%d VMs in %s", latest.VMCount, historyRunLabel(latest.Run.ID)))
+	for _, r := range m.runs { // newest first
+		if n, ok := m.runVMs[r.ID]; ok {
+			size = t.dim.Render(fmt.Sprintf("%d VMs in %s", n, historyRunLabel(r.ID)))
+			break
+		}
 	}
 	return []string{span, size, t.faint.Render("←/→ move " + m.handleName() + " · b/t pick end")}
 }

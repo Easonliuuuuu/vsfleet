@@ -123,6 +123,8 @@ type historyTrendsMsg struct {
 	snapshots        assessment.SnapshotTrend
 	capacity         assessment.CapacityTrend
 	capacityReport   assessment.CapacityReport
+	history          *assessment.CapacityHistory
+	runVMs           map[int64]int
 	emptyExplanation []string
 	err              error
 }
@@ -197,36 +199,65 @@ func (m *Model) loadHistoryTrendsCmd() tea.Cmd {
 	m.trendsGeneration++
 	m.historyChurn, m.historySnapshots, m.historyCapacity, m.historyCapacityReport = nil, nil, nil, nil
 	m.historyTrendsEmpty, m.historyTrendsErr = nil, nil
-	m.trendCoverage = assessment.TrendCoverage{}
+	m.trendCoverage, m.trends.history, m.runVMs = assessment.TrendCoverage{}, nil, nil
 	generation, ctx, service, scope := m.trendsGeneration, m.ctx, m.assessment, m.historyScope()
+	now := m.now()
+	since := trendRanges[m.trends.index].since(now)
 	return func() tea.Msg {
-		msg := readHistoryTrends(ctx, service, scope)
+		msg := readHistoryTrends(ctx, service, scope, since, now)
+		msg.runVMs = readRunVMs(ctx, service, scope)
 		msg.generation = generation
 		return msg
 	}
 }
 
-func readHistoryTrends(ctx context.Context, service *assessment.Service, contexts []string) historyTrendsMsg {
-	var msg historyTrendsMsg
-	opts := assessment.TrendOptions{Limit: 30, Contexts: contexts}
+// readRunVMs counts VMs for the runs Changes and Captures list, whatever range
+// Trends is on. A failed count leaves the counts out; nothing depends on them.
+func readRunVMs(ctx context.Context, service *assessment.Service, contexts []string) map[int64]int {
+	opts := assessment.TrendOptions{Limit: coverageRunLimit, Contexts: contexts}
 	if len(contexts) == 1 {
-		opts, msg.coverage, msg.err = service.ScopedTrendWindow(ctx, contexts[0], opts.Limit)
-		if msg.err != nil {
-			return msg
+		var err error
+		if opts, _, err = service.ScopedTrendWindow(ctx, contexts[0], time.Time{}, coverageRunLimit); err != nil {
+			return nil
 		}
 	}
+	counts, err := service.Store.VMCounts(ctx, opts)
+	if err != nil {
+		return nil
+	}
+	return counts
+}
+
+// churnRuns bounds the reads that load every VM of every capture.
+const churnRuns = 30
+
+func readHistoryTrends(ctx context.Context, service *assessment.Service, contexts []string, since, now time.Time) historyTrendsMsg {
+	if len(contexts) == 1 {
+		return readScopedTrends(ctx, service, contexts[0], since, now)
+	}
+	var msg historyTrendsMsg
+	opts := assessment.TrendOptions{Limit: churnRuns, Contexts: contexts, Since: since}
 	msg.churn, msg.err = service.ChurnTrend(ctx, opts)
 	if msg.err != nil {
 		return msg
 	}
 	if len(msg.churn.Points) == 0 {
-		if len(contexts) == 1 {
-			msg.emptyExplanation = []string{"No usable captures. Trends needs VM, snapshot, host, cluster and datastore coverage for this vCenter."}
-		} else {
+		var runs []assessment.Run
+		if runs, msg.err = service.Runs(ctx); msg.err != nil {
+			return msg
+		}
+		for _, run := range runs {
+			if run.Status == assessment.RunComplete && run.StartedAt.Before(since) && run.StartedAt.After(msg.coverage.Earlier) {
+				msg.coverage.Earlier = run.StartedAt
+			}
+		}
+		if msg.coverage.Earlier.IsZero() {
 			msg.emptyExplanation = trendEmptyExplanation(ctx, service)
 		}
 		return msg
 	}
+	points := msg.churn.Points
+	msg.coverage = assessment.TrendCoverage{Runs: len(points), First: points[0].Run.StartedAt, Last: points[len(points)-1].Run.StartedAt}
 	msg.snapshots, msg.err = service.SnapshotTrend(ctx, opts, 30*24*time.Hour)
 	if msg.err != nil {
 		return msg
@@ -236,6 +267,40 @@ func readHistoryTrends(ctx context.Context, service *assessment.Service, context
 		return msg
 	}
 	msg.capacityReport, msg.err = service.CapacityReport(ctx, opts, assessment.CapacityThresholds{})
+	return msg
+}
+
+// readScopedTrends reads one vCenter. Counts, storage and forecasts cover the
+// whole range from one query; only the run-to-run changes stop at churnRuns.
+func readScopedTrends(ctx context.Context, service *assessment.Service, name string, since, now time.Time) historyTrendsMsg {
+	var msg historyTrendsMsg
+	var opts assessment.TrendOptions
+	opts, msg.coverage, msg.err = service.ScopedTrendWindow(ctx, name, since, 0)
+	if msg.err != nil {
+		return msg
+	}
+	if msg.coverage.Runs == 0 {
+		if msg.coverage.Earlier.IsZero() {
+			msg.emptyExplanation = []string{"No usable captures. Trends needs VM, snapshot, host, cluster and datastore coverage for this vCenter."}
+		}
+		return msg
+	}
+	if msg.churn, msg.err = service.ChurnTrend(ctx, opts.Newest(churnRuns)); msg.err != nil {
+		return msg
+	}
+	if msg.capacity, msg.err = service.CapacityTrend(ctx, opts.Ends(), []string{"host", "cluster", "datastore"}); msg.err != nil {
+		return msg
+	}
+	history, err := service.CapacityHistory(ctx, name, since, now)
+	if err != nil {
+		msg.err = err
+		return msg
+	}
+	msg.history = &history
+	for _, s := range history.Samples {
+		msg.snapshots.Points = append(msg.snapshots.Points, assessment.SnapshotTrendPoint{Run: assessment.Run{StartedAt: s.At}, Total: s.Snapshots, Stale: s.Stale})
+	}
+	msg.capacityReport.Datastores = history.Datastores
 	return msg
 }
 

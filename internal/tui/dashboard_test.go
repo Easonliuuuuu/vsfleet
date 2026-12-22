@@ -22,7 +22,6 @@ func TestDashboardCapacityUsesMatchingInventory(t *testing.T) {
 	}
 	inv.Datastores = append(inv.Datastores, vsphere.Datastore{ID: "unavailable", CapacityBytes: 4 << 40})
 	m := newTestModel(t, b, Options{Current: "prod"})
-	m.dashboardPage = capacityPageID
 	press(t, m, "0")
 	c := capacityForDashboard(m.current())
 	if c.cpu.percent() != "27%" || c.memory.percent() != "50%" || c.storage.total != 8<<40 || c.storage.percent() != "75%" {
@@ -66,22 +65,18 @@ func TestDashboardScopeAndNavigation(t *testing.T) {
 
 func TestDashboardCoverageAndLayout(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
-	m.dashboardPage = capacityPageID
 	press(t, m, "0")
 	st := m.current()
 	for _, k := range []vsphere.Kind{vsphere.KindHost, vsphere.KindDatastore} {
 		st.kind(k).loadedAt = time.Date(2026, 1, 1, 8, 30, 0, 0, time.Local)
 	}
 	m.width, m.height = 80, 24
-	if !strings.Contains(m.View(), "1 cluster · 1 host · 2 VMs · 1 datastore") {
-		t.Fatalf("inventory counts missing:\n%s", m.View())
-	}
 	if !strings.Contains(m.View(), "0 Dashboard") {
 		t.Fatal("dashboard key missing from tab bar")
 	}
 	st.kind(vsphere.KindHost).err = errors.New("synthetic failure")
 	st.kind(vsphere.KindDatastore).loaded = false
-	for _, want := range []string{"refresh failed", "2026-01-01 08:30:00", "not loaded", "stale"} {
+	for _, want := range []string{"stale or incomplete · inventory 1 Jan 08:30", "not loaded"} {
 		if !strings.Contains(m.View(), want) {
 			t.Fatalf("missing %s:\n%s", want, m.View())
 		}
@@ -122,7 +117,7 @@ func TestDashboardHelpGroupsKeysByPage(t *testing.T) {
 		return after
 	}
 	for _, tt := range []struct{ title, want string }{
-		{"Capacity", "resource audit"},
+		{"Overview", "open what"},
 		{"Performance", "compare clusters"},
 		{"Navigation", "contexts"},
 	} {

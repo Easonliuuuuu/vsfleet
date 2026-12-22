@@ -302,29 +302,21 @@ func runScenario(ctx context.Context, name string, opts RunOptions, sharedLab *t
 			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
 				return Result{}, err
 			}
-			var footer string
-			for _, page := range []string{"[Performance]", "[Capacity]"} {
-				view := m.View()
-				if err := boundedFrame(view, size[0], size[1]); err != nil {
-					return Result{}, fmt.Errorf("dashboard %s: %w", page, err)
+			view := m.View()
+			if err := boundedFrame(view, size[0], size[1]); err != nil {
+				return Result{}, fmt.Errorf("dashboard performance: %w", err)
+			}
+			plain := ansi.Strip(view)
+			if !strings.Contains(plain, "[Performance]") || strings.Contains(plain, "Capacity") {
+				return Result{}, fmt.Errorf("dashboard performance at %v: %s", size, plain)
+			}
+			for _, repeated := range []string{"[F]", "[D]", "┌─ Storage"} {
+				if strings.Contains(plain, repeated) {
+					return Result{}, fmt.Errorf("performance repeats %s from the overview at %v: %s", repeated, size, plain)
 				}
-				plain := ansi.Strip(view)
-				rows := strings.Split(plain, "\n")
-				if footer != "" && rows[len(rows)-1] != footer {
-					return Result{}, fmt.Errorf("dashboard shortcuts changed at %v: %s", size, plain)
-				}
-				footer = rows[len(rows)-1]
-				if !strings.Contains(plain, page) || (size[0] >= 80 && !strings.Contains(plain, "┌─ Storage")) {
-					return Result{}, fmt.Errorf("dashboard %s at %v: %s", page, size, plain)
-				}
-				for key, duplicate := range map[string]string{"[F]": "F findings", "[D]": "D changes"} {
-					if strings.Count(plain, key) != 1 || strings.Contains(footer, duplicate) {
-						return Result{}, fmt.Errorf("expected one %s at %v: %s", key, size, plain)
-					}
-				}
-				if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
-					return Result{}, err
-				}
+			}
+			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+				return Result{}, err
 			}
 		}
 	case "cluster-workspace":
@@ -693,7 +685,7 @@ func walkPerformance(m *tui.Model) error {
 			if ansi.Strip(m.View()) != view {
 				return fmt.Errorf("changed dashboard")
 			}
-			for _, want := range []string{"[Performance]", "[4] Clusters", label, "CPU", "Memory", "peak", "avg", "[F]", "[D]", "#4 → #5"} {
+			for _, want := range []string{"[Performance]", "[4] Clusters", label, "CPU", "Memory", "peak", "avg"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}
@@ -703,13 +695,19 @@ func walkPerformance(m *tui.Model) error {
 	if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
 		return err
 	}
-	if !strings.Contains(m.View(), "[Capacity]") {
-		return fmt.Errorf("tab did not switch to capacity")
+	if !strings.Contains(m.View(), "[Overview]") {
+		return fmt.Errorf("tab did not return to the overview")
+	}
+	if err := press(m, "H"); err != nil {
+		return err
 	}
 	for i, window := range []string{"7d", "30d", "90d", "1y"} {
 		key := ">"
 		if i == 0 {
 			key = "<"
+			if err := press(m, key); err != nil {
+				return err
+			}
 		}
 		if err := press(m, key); err != nil {
 			return err
@@ -719,18 +717,25 @@ func walkPerformance(m *tui.Model) error {
 				return err
 			}
 			view := ansi.Strip(m.View())
-			if size[0] >= 80 && window == "1y" {
-				for _, want := range []string{"5 runs", "GROWTH/WEEK", "FULL BY", "CONFIDENCE", "san-tier2-03", "Stale snapshots rose"} {
-					if !strings.Contains(view, want) {
-						return fmt.Errorf("annual capacity missing %q: %s", want, view)
-					}
-				}
-			}
 			if err := boundedFrame(view, size[0], size[1]); err != nil {
-				return fmt.Errorf("capacity %s: %w", window, err)
+				return fmt.Errorf("trends %s: %w", window, err)
 			}
-			if !strings.Contains(view, "CAPTURES · "+window) || !strings.Contains(view, "Stale snapshots") {
-				return fmt.Errorf("capacity %s missing history: %s", window, view)
+			if !strings.Contains(view, "["+window+"]") || !strings.Contains(view, "last capture today") || strings.Contains(view, "-0 pts") {
+				return fmt.Errorf("trends %s missing range or age: %s", window, view)
+			}
+			if window != "1y" {
+				continue
+			}
+			if !strings.Contains(view, "5 usable runs, 2 partial") {
+				return fmt.Errorf("annual trends missing runs: %s", view)
+			}
+			if size[1] < 40 {
+				continue
+			}
+			for _, want := range []string{"3.31×", "1.24×", "→ Resource audit", "GROWTH/WEEK", "FULL BY", "san-tier2-03", "Feb 2027", "stale snapshots rose"} {
+				if !strings.Contains(view, want) {
+					return fmt.Errorf("annual trends missing %q: %s", want, view)
+				}
 			}
 		}
 	}
@@ -766,23 +771,8 @@ func walkPerformance(m *tui.Model) error {
 	if err := press(m, "esc"); err != nil {
 		return err
 	}
-	if !strings.Contains(m.View(), "[Capacity]") {
-		return fmt.Errorf("audit did not return to capacity")
-	}
-	if err := press(m, "H"); err != nil {
-		return err
-	}
-	for _, size := range walkSizes {
-		if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
-			return err
-		}
-		view := ansi.Strip(m.View())
-		if err := boundedFrame(view, size[0], size[1]); err != nil {
-			return err
-		}
-		if strings.Contains(view, "-0 pts") || !strings.Contains(view, "5 usable runs") || !strings.Contains(view, "usable local data: 2") {
-			return fmt.Errorf("missing local trends: %s", view)
-		}
+	if view := ansi.Strip(m.View()); strings.Contains(view, "Trends / Resource audit") || !strings.Contains(view, "[1y]") {
+		return fmt.Errorf("audit did not return to trends: %s", view)
 	}
 	if err := press(m, "esc"); err != nil {
 		return err

@@ -45,8 +45,8 @@ and [networks and clusters](tui-network.md).
 
 ## vCenter dashboard
 
-Press `0` with a vCenter selected. Use `Tab` to move between Overview,
-Performance and Capacity.
+Press `0` with a vCenter selected. Use `Tab` to move between Overview
+and Performance.
 
 **Overview** starts with what needs attention:
 
@@ -67,6 +67,7 @@ back to it. The arrow names where it leads:
 - **→ All alarms** lists every alarm with its start time, including
   acknowledged ones, which the Overview only counts.
 - **→ Health** lists every finding, including warnings.
+- **→ Trends** shows growth, fill dates and overcommitment from stored captures.
 - **→ Changes** lists what changed.
 
 An account sees alarms only on objects it has access to. The Overview says
@@ -74,15 +75,7 @@ so when some hosts are hidden. A context limited to one datacenter does not
 show alarms on vCenter itself. A custom or renamed alarm can appear beside
 the check for the same problem.
 
-### Performance and Capacity {#dashboard-pages}
-
-Neither page requires a stored capture.
-
-At 80×24 and larger, the three gauges show inventory usage and the
-number of contributing hosts or datastores. Check the read times below
-them. The charts use performance samples, which can have different times
-and coverage. When space allows, the charts sit side by side and shrink
-to a single row for sparse samples.
+### Performance {#dashboard-pages}
 
 **Performance** charts CPU and memory utilization. Use `<` and `>` to
 switch between 1h, 24h, 7d and 30d. Press `r` to refresh the charts.
@@ -109,89 +102,14 @@ the highest reported CPU or memory percentage. Press `4` to compare
 window. The cursor moves to that resource if it appears in the filtered
 inventory. VMs without a matching runtime host appear in the unplaced count.
 
-From any dashboard page, three shortcuts also open stored history. The capture IDs
-and dates identify the evidence behind the summaries.
-Changing the chart range leaves both summaries unchanged.
-
-Each source also shows how many days ago it was captured.
-
-- `F` opens Health. The summary counts critical, warning and informational
-  operational findings from the latest capture. **Partial** means some rules lacked
-  coverage. A failed collection is marked incomplete.
-- `D` opens Changes. Counts cover changed VMs, snapshots and infrastructure
-  resources before grouping. The comparison uses the same baseline and
-  target as History, drawn from the latest 40 runs. **Gaps** indicates
-  coverage issues or comparison warnings.
-- `C` opens Captures for all vCenters. The selected vCenter still determines
-  which objects appear when you compare captures.
-
-Press `Esc` to return to the same dashboard page and range. Press `r` on
-Performance to refresh the charts and reread stored evidence.
-
-<a id="capacity-dashboard"></a>
-
-**Capacity** shows CPU, memory and storage use from loaded inventory. Coverage shows how many hosts
-or datastores contributed to each total. CPU and memory include connected
-hosts, including standalone hosts, with usable readings. Storage counts
-each accessible datastore once, even when several hosts share it.
-A dash means no usable data. Check the last successful read times after
-a failed refresh.
-
-Scroll to **Datastore · Inventory** for individual usage bars. Check the
-individual datastore before acting on a past forecast. The forecast and
-inventory lists are separate because names can repeat across vCenters.
-
-Below inventory, **Captures** shows the selected site's stored history.
-Use `<` and `>` to switch between 7 days, 30 days (default), 90 days and
-one year. This range is independent of Performance. Scroll with ↑/↓ or
-Page Up/Page Down. The dates show the first and last usable captures and
-the last one's age. When the range is empty, the date of the latest
-earlier capture appears instead.
-
-When physical capacity is available, allocation bars compare the latest
-capture’s configured VM resources with installed hosts. The vertical mark
-is 1× and the right edge is 3×. A chevron marks values above 3×. The
-ratios include powered-off VMs and exclude templates.
-
-When the range has captures, press `Enter` on Capacity to open
-**Resource audit** for the same vCenter and range. Use `<` and `>` to change the range, scroll to see contributors,
-and press `Esc` to return to Capacity. The audit uses stored captures.
-Check the capture dates before comparing it with current inventory.
-
-- **Allocated / physical** compares the latest captured VM configuration
-  with installed host capacity. A ratio of 2.00× means two allocated vCPUs
-  per physical core or twice as much configured memory as physical RAM.
-  Check Performance for measured use.
-- **Capture history** charts VM count, allocated vCPUs, configured memory
-  and consumed storage. The storage coverage count shows how many
-  datastores had usable readings throughout the window.
-- **Cluster change** compares the first and last captures, with the largest
-  vCPU increases first. Moving a VM changes both clusters' totals.
-  **Datastore growth** ranks increases in used space over that interval.
-
-See [audit coverage](assessments.md#resource-audit) for counting rules.
-
-On the Capacity overview, each sparkline follows capture order. VM counts include templates here.
-Snapshots are stale at 30 days of age **at capture time**. A triangle
-flags rising stale counts and datastores already full or projected to
-fill within 30 days of the last capture. Datastores with the earliest
-full dates appear first. Growth per week uses the change in used space
-between readings at least one day apart.
-
-**Full by** estimates when free space reaches zero. If that date has passed
-since the last capture, the forecast is marked **date passed**. Compare it
-with live Storage above and run a new capture. A forecast needs at
-least three readings spanning a day and increasing use. Sparse or uneven
-history, missing observations, a weak fit or a capacity change can lower
-confidence. An observed full datastore needs no forecast. A dash means
-no estimate is available. See [capture coverage](assessments.md#scope-stored-evidence)
-for which runs qualify.
+From either dashboard page, `F` opens Health, `D` opens Changes, `C` opens
+Captures for all vCenters and `H` opens [Trends](#trends). `Esc` returns to
+the same page and range.
 
 Press `a` to compare vCenters and see the alarms of every loaded one.
 Unloaded sites stay visible. Select a row
 and press `Enter` to open that vCenter, or use `c` to choose a context.
-On Capacity, use `r` to reload the selected vCenter or `R` to reload all. From the
-dashboard, `H` opens [stored Trends](#history-workspace) and `Esc` returns.
+On the Overview, use `r` to reload the selected vCenter or `R` to reload all.
 Press `1`–`7` for a resource tab or `Esc` for the previous tab.
 
 ## Filtering and searching
@@ -288,13 +206,7 @@ Health. `n` takes a capture of the current scope in the background.
   sizing changes and additions. Press `Enter` to inspect the evidence.
   Use `1` through `4` to filter by migration impact and `0` to restore the
   operational list.
-- **Trends** leads with datastores projected to fill within 30 days and
-  growing stale snapshots, then CPU, memory, storage, and VM counts across up
-  to 30 runs. Fill dates use zero free space, as on Capacity. A missing
-  forecast leaves the risk unknown. For one vCenter, Trends counts usable observations from partial
-  runs and shows how many local gaps it skipped. If the latest capture is
-  unavailable, read the figures as of the last usable capture. See
-  [stored evidence](assessments.md#scope-stored-evidence) for coverage rules.
+- **[Trends](#trends)** shows growth, fill dates and overcommitment.
 - **Captures** lists all vCenters’ captures, newest first. Select a capture
   to see its status, coverage, duration, source, label, pin and note.
 - **Health** shows operational findings for the selected vCenter,
@@ -321,6 +233,47 @@ The coverage line marks each vCenter `●` reached, `✕` not compared, or `·`
 no record; `c` limits the comparison to what both runs covered.
 `vsfleet demo` stores nothing, so it refuses `n`, `e`, `N` and `p`. See
 [assessments](assessments.md) for captures and comparisons.
+
+### Trends
+
+<a id="capacity-dashboard"></a>
+
+Trends reads stored captures over a date range. Use `<` and `>` to choose
+7 days, 30 days, 90 days (default), one year or everything stored. The
+header shows the captures used, how many were partial, and the age of the
+last one. If the range has no usable capture, Trends gives the date of the
+latest one before it.
+
+- **Needs attention** lists datastores that are full or due to fill within
+  30 days, and stale snapshots that are growing. Snapshots are stale at 30
+  days of age.
+- **Last capture** shows CPU, memory and storage use, and the change since
+  the first capture in the range.
+- **Allocated / physical** compares what VMs are configured with against
+  installed hardware. A ratio of 2.00× means two allocated vCPUs per physical
+  core, or twice as much configured memory as physical RAM. It includes
+  powered-off VMs and excludes templates.
+- **Datastore** ranks datastores by when they run out of space. **Full by**
+  is the date free space reaches zero. `~` marks low confidence, from sparse
+  or uneven history. **Date passed** means the forecast is out of date: check
+  the datastore and take a new capture. A forecast needs at least three
+  captures over a day or more, and increasing use.
+- **Estate over time** charts VMs, including templates, and snapshots.
+  **Changes per run** compares at most the newest 30 captures.
+
+With one vCenter selected, press `Enter` for its **Resource audit** over the
+same range:
+
+- **Capture history** charts VM count, allocated vCPUs, configured memory and
+  consumed storage.
+- **Cluster change** compares the first and last captures, with the largest
+  vCPU increases first. Moving a VM changes both clusters' totals.
+- **Datastore growth** ranks increases in used space.
+
+For all vCenters, Trends uses at most the newest 30 complete captures in the
+range and has no allocation or audit. See
+[stored evidence](assessments.md#scope-stored-evidence) and
+[audit coverage](assessments.md#resource-audit) for which captures count.
 
 ### VM timeline
 

@@ -28,6 +28,7 @@ func (m *Model) enterChanges() tea.Cmd {
 	m.filtering = false
 	m.filter.Blur()
 	m.changeCursor, m.changeOffset = 0, 0
+	m.closeAudit()
 	m.hubOffset, m.hubScrollMax = 0, 0
 	m.healthCursor, m.healthDetail = 0, false
 	m.scrubOffset = 0
@@ -429,8 +430,10 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 				return cmd
 			}
 		}
-		if m.historyPane == historyPaneTrends && m.scrollHubPane(msg) {
-			return nil
+		if m.historyPane == historyPaneTrends {
+			if cmd, ok := m.handleTrendsKey(msg); ok {
+				return cmd
+			}
 		}
 		switch {
 		case key.Matches(msg, m.keys.PrevPane):

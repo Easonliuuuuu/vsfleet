@@ -19,6 +19,7 @@ func (m *Model) switchHistoryPane(pane int) {
 	if pane != m.historyPane && (m.historyPane == historyPaneHealth || pane == historyPaneHealth) {
 		m.setMigration(false)
 	}
+	m.closeAudit()
 	m.historyPane = pane
 	m.hubOffset = 0
 }

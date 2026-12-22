@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/health"
@@ -136,64 +135,3 @@ var compactDashboardCounts = strings.NewReplacer(
 	" · ", " ", "critical", "crit", "warnings", "warn", "warning", "warn",
 	"snapshots", "snap", "snapshot", "snap", "resources", "res", "resource", "res",
 )
-
-func (m *Model) dashboardInsightLines() []string {
-	if !m.hasDashboardHistory() || m.bodyHeight() < 12 {
-		return nil
-	}
-	p := &m.insights
-	s := p.summary
-	health, diff, width := "[F] Health", "[D] Changes", 12
-	if m.width >= 80 {
-		health, diff, width = "[F] Health findings", "[D] Inventory changes", 23
-	}
-	if p.cancel != nil || p.name != m.current().cc.Name {
-		s = dashboardSummary{findings: "Reading stored captures…", changes: "Comparing captures…"}
-	}
-	overhead := width + 4
-	line := func(label, value, source string, at time.Time) string {
-		// Keep the capture IDs, then their age, visible when space is tight:
-		// old evidence must not pass for current.
-		if !at.IsZero() {
-			age := captureAge(at, m.now())
-			id, _, _ := strings.Cut(source, " · ")
-			switch full, short := source+" · "+age, id+" · "+age; {
-			case overhead+ansi.StringWidth(value)+ansi.StringWidth(full) <= m.width:
-				source = full
-				if overhead+ansi.StringWidth(value)+ansi.StringWidth(full)+9 <= m.width {
-					prefix := "Capture "
-					if strings.Contains(id, "→") {
-						prefix = "Captures "
-					}
-					source = prefix + full
-				}
-			case m.width-overhead-ansi.StringWidth(short) >= 20:
-				// Trim the counts' tail before dropping the age.
-				source = short
-			default:
-				source = id
-			}
-		}
-		if source != "" {
-			budget := max(1, m.width-overhead-ansi.StringWidth(source))
-			if ansi.StringWidth(value) > budget {
-				// Keep nonzero counts and coverage warnings ahead of zero categories.
-				var priority []string
-				for _, part := range strings.Split(value, " · ") {
-					if !strings.HasPrefix(part, "0 ") {
-						priority = append(priority, part)
-					}
-				}
-				if len(priority) > 0 {
-					value = strings.Join(priority, " · ")
-				}
-			}
-			if ansi.StringWidth(value) > budget {
-				value = compactDashboardCounts.Replace(value)
-			}
-			value = truncate(value, budget)
-		}
-		return joinEnds("  "+m.theme.accent.Render(pad(label, width, false))+value, m.theme.dim.Render(source), m.width)
-	}
-	return []string{line(health, s.findings, s.healthSource, s.healthAt), line(diff, s.changes, s.diffSource, s.diffAt)}
-}

@@ -660,7 +660,7 @@ type Model struct {
 	dashboardPage             dashboardPage
 	overview                  overviewState
 	insights                  dashboardInsights
-	capacityHistory           capacityHistoryState
+	trends                    trendState
 	// returnTo is the screen the form or the delete confirmation was opened
 	// from, so cancelling lands back where you were rather than on the table.
 	returnTo mode
@@ -696,6 +696,7 @@ type Model struct {
 	healthCursor          int
 	healthDetail          bool
 	healthListHeight      int
+	runVMs                map[int64]int // VMs in each capture, for Changes and Captures
 	historyChurn          *assessment.ChurnTrend
 	historySnapshots      *assessment.SnapshotTrend
 	historyCapacity       *assessment.CapacityTrend
@@ -899,7 +900,7 @@ func New(ctx context.Context, backend Backend, opts Options) *Model {
 		kind = k
 	}
 	m := &Model{
-		capacityHistory: capacityHistoryState{index: 1},
+		trends: trendState{index: defaultTrendRange},
 
 		ctx:          ctx,
 		backend:      backend,
@@ -1649,14 +1650,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.insights.summary, m.insights.cancel = msg, nil
 		}
 		return m, nil
-	case capacityHistoryMsg:
-		h := &m.capacityHistory
-		if h.generation == msg.generation && m.showsCapacityHistory() {
-			h.data, h.err, h.cancel = msg.data, msg.err, nil
-			h.audit = msg.audit
-			if !h.auditing {
-				h.offset, h.returnOffset = h.returnOffset, 0
-			}
+	case resourceAuditMsg:
+		if a := &m.trends.audit; a.open && a.generation == msg.generation {
+			a.data, a.err, a.loading = msg.data, msg.err, false
 		}
 		return m, nil
 	case alarmsMsg:
@@ -1789,7 +1785,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.generation != m.trendsGeneration {
 			return m, nil
 		}
-		m.trendCoverage = msg.coverage
+		m.trendCoverage, m.runVMs = msg.coverage, msg.runVMs
 		m.historyTrendsErr = m.historyScopeError(msg.err, "stored assessments")
 		m.historyTrendsEmpty = msg.emptyExplanation
 		if msg.err == nil {
@@ -1797,6 +1793,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.historySnapshots = &msg.snapshots
 			m.historyCapacity = &msg.capacity
 			m.historyCapacityReport = &msg.capacityReport
+			m.trends.history = msg.history
 		}
 		return m, nil
 	case historyHealthMsg:
@@ -1841,7 +1838,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setMessage(fmt.Sprintf("assessment %d saved (%s)", msg.run.ID, msg.run.Status), msg.run.Status == assessment.RunPartial)
-		return m, tea.Batch(m.ensureDashboardInsights(true), m.ensureCapacityHistory(true), loadHistoryRunsCmd(m.ctx, m.assessment), m.loadHistoryTrendsCmd(), m.loadHistoryHealthCmd())
+		return m, tea.Batch(m.ensureDashboardInsights(true), loadHistoryRunsCmd(m.ctx, m.assessment), m.reloadTrends(), m.loadHistoryHealthCmd())
 	case historyTimelineMsg:
 		return m, m.applyHistoryTimeline(msg)
 	case vmEventsMsg:
@@ -1889,7 +1886,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
-		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false), m.ensureDashboardInsights(false), m.ensureAlarms())
+		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureDashboardInsights(false), m.ensureAlarms())
 	}
 	return m, nil
 }

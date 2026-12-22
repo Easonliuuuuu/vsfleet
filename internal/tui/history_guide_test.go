@@ -65,11 +65,11 @@ func TestScrubberDropsTheVMRowWhenNoRunHasACount(t *testing.T) {
 	}
 	cases := []struct {
 		name    string
-		churn   *assessment.ChurnTrend
+		counts  map[int64]int
 		wantVMs bool
 	}{
 		{"no counts", nil, false},
-		{"counts", &assessment.ChurnTrend{Points: []assessment.ChurnPoint{{Run: runs[1], VMCount: 40}, {Run: runs[0], VMCount: 44}}}, true},
+		{"counts", map[int64]int{1: 40, 2: 44}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -77,7 +77,7 @@ func TestScrubberDropsTheVMRowWhenNoRunHasACount(t *testing.T) {
 			m.width = 140
 			m.runs = runs
 			m.baseRun, m.targetRun, m.scrubHandle = 1, 2, "t"
-			m.historyChurn = tc.churn
+			m.runVMs = tc.counts
 			lines := m.viewScrubberWith(m.width, true, true)
 			var plain []string
 			for _, l := range lines {

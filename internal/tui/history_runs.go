@@ -132,17 +132,13 @@ func (m *Model) runDetail(r assessment.Run) []string {
 	return lines
 }
 
-// runVMCount is the run's VM count where Trends counted it, in the scope
-// Trends counts.
+// runVMCount is the run's VM count in the scope History reads, where the run
+// has usable evidence.
 func (m *Model) runVMCount(r assessment.Run) string {
-	if m.historyChurn != nil {
-		for _, p := range m.historyChurn.Points {
-			if p.Run.ID == r.ID {
-				return fmt.Sprintf("%d in %s", p.VMCount, m.historyScopeLabel())
-			}
-		}
+	if n, ok := m.runVMs[r.ID]; ok {
+		return fmt.Sprintf("%d in %s", n, m.historyScopeLabel())
 	}
-	return m.theme.faint.Render("not counted · not in Trends")
+	return m.theme.faint.Render("not counted")
 }
 
 // handleRunsPaneKey compares from the Runs pane: Enter opens what changed in

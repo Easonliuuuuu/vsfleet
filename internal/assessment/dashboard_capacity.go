@@ -178,6 +178,7 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		}
 		first, last := points[0], points[len(points)-1]
 		d := DatastoreCapacity{Object: Object{Name: readings[len(readings)-1].name, ID: id}, SpanDays: last.run.StartedAt.Sub(first.run.StartedAt).Hours() / 24}
+		d.FreePercent = floatPtr(100 * float64(last.ds.ds.FreeBytes) / float64(last.ds.ds.CapacityBytes))
 		if len(points) > 1 {
 			d.UsedGrowthBytes = floatPtr(float64(last.ds.ds.UsedBytes() - first.ds.ds.UsedBytes()))
 		}

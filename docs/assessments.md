@@ -85,16 +85,12 @@ includes partial runs.
 
 ### Scope stored evidence
 
-The [Capacity dashboard](tui.md#capacity-dashboard) uses a calendar window
-for one vCenter. It includes a capture when that site's VM, snapshot and
-datastore collections succeeded or were empty, even if another site failed.
-It counts incomplete local captures and mismatched vCenter IDs as skipped.
-It only forecasts accessible datastores with usable space readings in the
-latest qualifying capture.
-
-[History Trends](tui.md#history-workspace) also accepts successful local
-observations from partial runs. It needs host and cluster coverage in addition
-to the three collections above so all charts compare the same captures.
+[History Trends](tui.md#trends) uses a calendar window. For one vCenter it
+includes a capture when that site's VM, snapshot and datastore collections
+succeeded or were empty, even if another site failed. The header, CPU and
+memory also need host and cluster coverage. Incomplete local captures and
+mismatched vCenter IDs count as skipped. Trends only forecasts accessible
+datastores with usable space readings in the latest qualifying capture.
 Fleet Trends and the CLI default to complete runs.
 
 `--context` scopes reports, diffs, exports, VM history and every
@@ -129,8 +125,8 @@ Metadata and maintenance commands reject `--context`.
 
 ### Resource audit
 
-The [Capacity dashboard](tui.md#capacity-dashboard) uses the same qualifying
-captures for its audit. Allocations include powered-off VMs and exclude
+The [resource audit](tui.md#trends) uses the same qualifying captures as
+Trends. Allocations include powered-off VMs and exclude
 templates. Cluster rows group by stored cluster name. VMs without one
 appear under Unclustered. A rename can shift totals between rows.
 
@@ -142,7 +138,7 @@ affected history as incomplete. One capture gives totals without growth.
 Storage sums capacity minus free space once per datastore ID. Only
 datastores with accessible, valid readings in every qualifying capture
 contribute to the chart and growth ranking. A datastore added during
-the interval can therefore appear in the overview without contributing
+the interval can therefore appear in Trends without contributing
 to audit growth.
 
 ### Capacity attribution and projection

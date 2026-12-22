@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
@@ -19,7 +20,6 @@ type dashboardPage int
 const (
 	overviewPage dashboardPage = iota
 	performancePage
-	capacityPageID
 )
 
 // overviewRange is the window behind the Overview's charts, whatever range
@@ -33,6 +33,7 @@ type overviewList string
 const (
 	alarmsList  overviewList = "All alarms"
 	healthList  overviewList = "Health"
+	trendsList  overviewList = "Trends"
 	changesList overviewList = "Changes"
 )
 
@@ -49,9 +50,9 @@ type overviewState struct {
 
 func (m *Model) dashboardPages() []dashboardPage {
 	if _, ok := m.backend.(hostHistoryBackend); ok {
-		return []dashboardPage{overviewPage, performancePage, capacityPageID}
+		return []dashboardPage{overviewPage, performancePage}
 	}
-	return []dashboardPage{overviewPage, capacityPageID}
+	return []dashboardPage{overviewPage}
 }
 
 func (m *Model) cycleDashboardPage(delta int) {
@@ -67,7 +68,7 @@ func (m *Model) cycleDashboardPage(delta int) {
 }
 
 func (m *Model) showsOverview() bool {
-	return m.mode == modeDashboard && !m.allScope && m.current() != nil && m.dashboardPage == overviewPage
+	return m.mode == modeDashboard && !m.allScope && m.current() != nil && !m.dashboardCharts()
 }
 
 // overviewPlan is what fits: how many problem rows each section shows and how
@@ -140,6 +141,9 @@ func (m *Model) stops(p overviewPlan) []problem {
 		out = append(out, healthList.stop())
 	}
 	out = append(out, visibleProblems(p.checks, p.checkRows)...)
+	if p.resources && m.hasDashboardHistory() {
+		out = append(out, trendsList.stop())
+	}
 	if p.changes {
 		out = append(out, changesList.stop())
 	}
@@ -167,6 +171,8 @@ func (m *Model) openOverviewList(l overviewList) tea.Cmd {
 		m.overview.listed, m.overview.cursor = true, 0
 	case healthList:
 		return m.openHistoryPane(historyPaneHealth)
+	case trendsList:
+		return m.openHistoryPane(historyPaneTrends)
 	case changesList:
 		return m.openHistoryPane(historyPaneChanges)
 	}
@@ -275,7 +281,11 @@ func (m *Model) viewOverview(st *contextState) []string {
 	}
 	right := t.dim.Render(m.overviewTimes(st))
 	if status != "" {
+		// Old numbers have to say how old, wherever there is room.
 		right = t.warn.Render(status)
+		if times := m.overviewTimes(st); times != "" && ansi.StringWidth(m.dashboardTabs())+ansi.StringWidth(status+" · "+times)+2 <= m.width {
+			right += t.dim.Render(" · " + times)
+		}
 	}
 	lines := []string{joinEnds(m.dashboardTabs(), right, m.width)}
 	if m.overview.listed {
@@ -319,7 +329,9 @@ func (m *Model) viewOverview(st *contextState) []string {
 	section(p.checks, p.checkRows)
 	if p.resources {
 		gap()
-		lines = append(lines, m.overviewCapacity(st)...)
+		capacity := m.overviewCapacity(st)
+		heading(trendsList, func(int) string { return capacity[0] })
+		lines = append(lines, capacity[1:]...)
 	}
 	if p.chart > 0 {
 		gap()
@@ -358,9 +370,16 @@ func (m *Model) overviewTimes(st *contextState) string {
 	if inventory.IsZero() {
 		return ""
 	}
-	out := "inventory " + inventory.Local().Format("15:04")
+	stamp := func(at time.Time) string {
+		at = at.Local()
+		if at.Format(time.DateOnly) != m.now().Local().Format(time.DateOnly) {
+			return at.Format("2 Jan 15:04")
+		}
+		return at.Format("15:04")
+	}
+	out := "inventory " + stamp(inventory)
 	if a := &st.alarms; a.read() {
-		if at := a.at.Local().Format("15:04"); a.err != nil || at != inventory.Local().Format("15:04") {
+		if at := stamp(a.at); a.err != nil || at != stamp(inventory) {
 			return out + " · alarms " + at
 		}
 		return "alarms and " + out
@@ -734,7 +753,7 @@ func (m *Model) overviewCapacity(st *contextState) []string {
 	if showTop {
 		head += "FULLEST"
 	}
-	lines := []string{t.title.Render("  "+pad("CAPACITY", 11, false)) + t.header.Render(head)}
+	lines := []string{t.title.Render(pad("CAPACITY", 11, false)) + t.header.Render(head)}
 	for _, r := range []struct {
 		family chartFamily
 		sample capacitySample

@@ -67,9 +67,9 @@ poster from the repository root:
 vhs docs/readme-demo.tape
 ```
 
-The recording includes a connection-form preview that is cancelled without
-testing or saving, VM details and timeline, networks, vApps, and estate search.
-It leaves out the History workspace.
+The recording covers the vCenter dashboard, Trends and Changes from stored
+captures, clusters, VM details and timeline, network wiring, and estate search
+with one vCenter down.
 
 ## Real-terminal PTY validation
 

@@ -73,24 +73,14 @@ Averages and peaks summarize
 available interval averages when there is enough coverage. A failed refresh
 keeps the previous charts and read time.
 
-Below the charts, use ↑ and ↓ to compare clusters and standalone hosts.
-VM counts use the runtime host of each VM in inventory and exclude templates.
-VMs without a matching host appear in the unplaced count. The VM column
-shows a dash until VM inventory loads. Percentages come from the same
-interval as the charts' last reading, so every row compares the same
-moment. A dash means that cluster has no reading in that interval, even if
-its sparkline has an earlier value. An asterisk flags partial intervals
-anywhere in the range. Each sparkline shows peaks on a 0–100% scale.
-
-Press `Enter` to open Trends in the [cluster workspace](tui-network.md#cluster-workspace).
-If cluster inventory is unavailable, the dashboard still shows the
-selected row’s charts. Use ← and → to
-compare neighbors over the same window without another query. Press
-`Esc` to return to the same row. Changes to the range carry back to
-the vCenter charts.
+Below the charts, one gauge identifies the cluster or standalone host with
+the highest reported CPU or memory percentage. Press `4` to compare
+[cluster performance](tui-network.md#cluster-workspace) over the same
+window. The cursor moves to that resource if it appears in the filtered
+inventory. VMs without a matching runtime host appear in the unplaced count.
 
 From the dashboard, three shortcuts open stored history. The capture IDs
-and dates identify the evidence behind the two Performance summaries.
+and dates identify the evidence behind the summaries on both dashboard pages.
 Changing the chart range leaves both summaries unchanged.
 
 Each source also shows how many days ago it was captured.
@@ -105,7 +95,7 @@ Each source also shows how many days ago it was captured.
 - `C` opens Captures for all vCenters. The selected vCenter still determines
   which objects appear when you compare captures.
 
-Press `Esc` to return to the selected cluster and range. Press `r` on
+Press `Esc` to return to the same dashboard page and range. Press `r` on
 Performance to refresh the charts and reread stored evidence.
 
 <a id="capacity-dashboard"></a>

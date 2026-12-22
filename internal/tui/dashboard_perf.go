@@ -18,8 +18,6 @@ import (
 // Keep only the current performance window. Changing range or vCenter invalidates
 // both the in-flight read and its scheduled refresh.
 type dashboardPerf struct {
-	selected         vsphere.ComputeGroup
-	expanded         bool
 	index            int
 	cc               *config.Context
 	rng              perfRange
@@ -70,11 +68,7 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 		if p.cancel != nil {
 			p.cancel()
 		}
-		selected, expanded := p.selected, p.expanded
-		if p.cc != st.cc {
-			selected, expanded = vsphere.ComputeGroup{}, false
-		}
-		*p = dashboardPerf{selected: selected, expanded: expanded, index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
+		*p = dashboardPerf{index: p.index, cc: st.cc, rng: rng, generation: p.generation + 1}
 	}
 	if p.cancel != nil || (!force && (p.armed || p.err != nil)) {
 		return nil
@@ -135,13 +129,6 @@ func (m *Model) applyDashboardPerf(msg dashboardPerfMsg) tea.Cmd {
 	if msg.err == nil {
 		p.data, p.asOf = msg.data, msg.asOf
 		p.vmRead, p.hostRead = time.Time{}, time.Time{}
-		if p.groupIndex() < 0 {
-			if m.mode == modeDetail && m.detailFrom == modeDashboard {
-				m.mode = modeDashboard
-			}
-			p.expanded = false
-			p.moveGroup(1)
-		}
 	}
 	return m.armDashboardTick(p.rng.every())
 }
@@ -163,7 +150,7 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}
 	const panelWidth = 80
-	if cluster == nil && !p.expanded {
+	if cluster == nil {
 		lines = append(lines, m.dashboardInsightLines()...)
 		if st.inv != nil && m.width >= panelWidth && m.bodyHeight() >= 19 {
 			lines = append(lines, m.inventoryPanels(st)...)
@@ -196,7 +183,6 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				scope += " · " + countWord(p.unplaced, "VM", "VMs") + " unplaced"
 			}
 			reserve := 0
-			comparison := cluster == nil && !p.expanded
 			if cluster != nil {
 				idx := -1
 				for i, g := range p.data.Groups {
@@ -213,22 +199,8 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				cpu, mem = g.CPU, g.Memory
 				hosts = g.Hosts
 				scope = groupScope(g)
-			} else if idx := p.groupIndex(); p.expanded && idx >= 0 {
-				g := p.data.Groups[idx]
-				cpu, mem = g.CPU, g.Memory
-				lines[0] = joinEnds(t.title.Render("Trends · "+groupName(g)), rng.label+" · "+source, m.width)
-				lines = append(lines, t.dim.Render("  "+g.Path))
-				hosts = g.Hosts
-				scope = groupScope(g)
-				lines = append(lines, "  ←/→ change cluster · Esc comparison")
-			} else if len(p.data.Groups) > 0 && m.bodyHeight() >= 13 {
-				// Leave room for a one-row plot and its axis on narrow screens.
-				n := min(4, len(p.data.Groups))
-				available := m.bodyHeight() - len(lines) - 9
-				reserve = min(2+n, max(3, available))
-				if m.width >= panelWidth && available >= 3*n {
-					reserve = 3 * n
-				}
+			} else if m.bodyHeight() >= 10 {
+				reserve = 1
 			}
 			lines = append(lines, t.dim.Render("  "+scope+" · read "+p.asOf.Local().Format("Jan 02 15:04:05")))
 			d := dash{m: m, rng: rng, w: m.width, set: perf.SeriesSet{WindowStart: p.asOf.Add(-rng.window), WindowEnd: p.asOf}}
@@ -254,8 +226,8 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 				lines = append(lines, left...)
 				lines = append(lines, right...)
 			}
-			if comparison {
-				lines = append(lines, m.dashboardGroups(m.bodyHeight()-len(lines))...)
+			if reserve > 0 {
+				lines = append(lines, m.pressureLine())
 			}
 		}
 	}

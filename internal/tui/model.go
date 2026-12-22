@@ -1545,9 +1545,6 @@ func (m *Model) currentRow() (row, bool) {
 // continue using currentRow so opening a member never changes the resource
 // selection underneath it.
 func (m *Model) detailRow() (row, bool) {
-	if m.mode == modeDetail && m.detailFrom == modeDashboard {
-		return m.dashboardClusterRow()
-	}
 	if m.mode == modeSwitchPGDetail {
 		if m.swPG == nil {
 			return row{}, false
@@ -2697,6 +2694,12 @@ func (m *Model) handleBrowseKey(msg tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch {
+	case m.compareClusters() && key.Matches(msg, m.keys.ShorterRange):
+		m.dashboard.index = max(0, m.dashboard.index-1)
+	case m.compareClusters() && key.Matches(msg, m.keys.LongerRange):
+		m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
+	case m.compareClusters() && key.Matches(msg, m.keys.Reload, m.keys.ReloadAll):
+		return tea.Batch(tea.Batch(m.reload(key.Matches(msg, m.keys.ReloadAll))...), m.ensureDashboardPerf(true))
 	case key.Matches(msg, m.keys.Dashboard):
 		m.mode = modeDashboard
 		m.ctxCursor = m.selected
@@ -3149,15 +3152,7 @@ func (m *Model) handleDetailKey(msg tea.KeyMsg) tea.Cmd {
 		if key.Matches(msg, m.keys.PrevTab) {
 			delta = -1
 		}
-		if m.detailFrom == modeDashboard {
-			m.dashboard.moveGroup(delta)
-			if _, ok := m.dashboardClusterRow(); !ok {
-				m.mode = modeDashboard
-				m.dashboard.expanded = true
-			}
-		} else {
-			m.stepPastFolders(delta)
-		}
+		m.stepPastFolders(delta)
 		m.detailCursor, m.detailY = 0, 0
 		return m.ensureVMPerf(false)
 	case key.Matches(msg, m.keys.PerfPage):

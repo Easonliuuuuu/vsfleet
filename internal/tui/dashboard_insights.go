@@ -35,12 +35,12 @@ func (m *Model) hasDashboardHistory() bool {
 }
 
 // Stored results are independent of the chart range and its refresh timer.
-// Keep them across cluster navigation and discard them on a scope change.
+// Keep them across dashboard pages and discard them on a scope change.
 func (m *Model) ensureDashboardInsights(force bool) tea.Cmd {
 	p := &m.insights
 	name := ""
 	if !m.quitting && m.hasDashboardHistory() && !m.allScope && m.current() != nil &&
-		(m.mode == modeDashboard || m.mode == modeDetail && m.detailFrom == modeDashboard) {
+		m.mode == modeDashboard {
 		name = m.current().cc.Name
 	}
 	if !force && name == p.name {

@@ -138,7 +138,7 @@ before updating goldens.
 | `network-switches` | presentation | both DVS-Production pages; DVS-Storage Wiring/vMotion | bounded frames, page tabs, switch and port-group names | yes |
 | `host-network` | presentation | esxi-db-08 Network; move switch cursor; open DVS-Storage and return | bounded frames/tabs, missing switch and unattached NICs shown, Esc returns to host | yes |
 | `vlan-map` | presentation | all-context VLAN map/where panel; pair compute-a on prod-vc and edge-vc | bounded frames, both context columns, lost-connectivity VLANs named | yes |
-| `vcenter-dashboard` | presentation | Performance and Capacity, 60×20 through 160×45 | bounded panels and one hint per investigation shortcut | no |
+| `vcenter-dashboard` | presentation | Overview, Performance and Capacity, 60×20 through 160×45 | alarm and check counts, bounded panels and one hint per investigation shortcut | no |
 | `cluster-workspace` | presentation | compute-a Summary, Hosts & VMs (unfold host), Storage; compute-b | bounded frames/tabs, missing datastore named, low HA reserve flagged | yes |
 
 ## PTY journeys

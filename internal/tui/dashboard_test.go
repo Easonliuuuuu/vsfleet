@@ -22,6 +22,7 @@ func TestDashboardCapacityUsesMatchingInventory(t *testing.T) {
 	}
 	inv.Datastores = append(inv.Datastores, vsphere.Datastore{ID: "unavailable", CapacityBytes: 4 << 40})
 	m := newTestModel(t, b, Options{Current: "prod"})
+	m.dashboardPage = capacityPageID
 	press(t, m, "0")
 	c := capacityForDashboard(m.current())
 	if c.cpu.percent() != "27%" || c.memory.percent() != "50%" || c.storage.total != 8<<40 || c.storage.percent() != "75%" {
@@ -65,6 +66,7 @@ func TestDashboardScopeAndNavigation(t *testing.T) {
 
 func TestDashboardCoverageAndLayout(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
+	m.dashboardPage = capacityPageID
 	press(t, m, "0")
 	st := m.current()
 	for _, k := range []vsphere.Kind{vsphere.KindHost, vsphere.KindDatastore} {

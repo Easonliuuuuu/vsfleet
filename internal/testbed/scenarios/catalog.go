@@ -56,7 +56,7 @@ var definitions = []Definition{
 	{Name: "vm-dashboard", Profile: "presentation", Purpose: "every VM chart page and range stays inside the terminal at each size"},
 	{Name: "vm-timeline", Profile: "presentation", Purpose: "a VM's stored changes, live vCenter events and the combined view stay inside the terminal and keep their sources apart"},
 	{Name: "network-switches", Profile: "presentation", Purpose: "port groups group under their switch and every switch page stays inside the terminal"},
-	{Name: "vcenter-dashboard", Profile: "presentation", Purpose: "selected vCenter gauges, chart layout and shortcuts across both dashboard pages"},
+	{Name: "vcenter-dashboard", Profile: "presentation", Purpose: "selected vCenter alarms, gauges, chart layout and shortcuts across the dashboard pages"},
 	{Name: "cluster-workspace", Profile: "presentation", Purpose: "a cluster's Summary, Hosts & VMs, Storage and Trends pages stay inside the terminal and surface its failover and storage gaps"},
 	{Name: "host-network", Profile: "presentation", Purpose: "a host's Network page stays inside the terminal and names the switch it is missing and the NICs no switch claims"},
 	{Name: "vlan-map", Profile: "presentation", Purpose: "the VLAN map and its cluster pair stay inside the terminal and name the VLANs a failover would strand"},
@@ -288,6 +288,18 @@ func runScenario(ctx context.Context, name string, opts RunOptions, sharedLab *t
 		}
 		for _, size := range [][2]int{{60, 20}, {80, 24}, {120, 34}, {160, 45}} {
 			if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
+				return Result{}, err
+			}
+			overview := m.View()
+			if err := boundedFrame(overview, size[0], size[1]); err != nil {
+				return Result{}, fmt.Errorf("dashboard overview: %w", err)
+			}
+			for _, want := range []string{"[Overview]", "2 red · 5 yellow", "Datastore usage", "Host not responding", "5 critical", "Storage"} {
+				if !strings.Contains(ansi.Strip(overview), want) {
+					return Result{}, fmt.Errorf("dashboard overview at %v is missing %q: %s", size, want, ansi.Strip(overview))
+				}
+			}
+			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
 				return Result{}, err
 			}
 			var footer string
@@ -626,6 +638,10 @@ func walkClusterWorkspace(m *tui.Model) error {
 // walkPerformance checks the selected site's charts before returning to inventory.
 func walkPerformance(m *tui.Model) error {
 	if err := press(m, "0"); err != nil {
+		return err
+	}
+	// Overview comes first; the charts are one page on.
+	if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
 		return err
 	}
 	for i, label := range []string{"1h", "24h", "7d", "30d"} {

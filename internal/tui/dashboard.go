@@ -85,21 +85,28 @@ func dashboardStatus(st *contextState) string {
 // Keep the page switch directly under its parent, even while Capacity scrolls.
 func (m *Model) dashboardTabs() string {
 	t := m.theme
-	prefix := strings.Repeat(" ", tabIndent) + t.rule.Render("└─ ")
-	if _, ok := m.backend.(hostHistoryBackend); !ok {
-		return prefix + t.title.Render("Capacity")
+	out := strings.Repeat(" ", tabIndent) + t.rule.Render("└─ ")
+	names := map[dashboardPage]string{overviewPage: "Overview", performancePage: "Performance", capacityPageID: "Capacity"}
+	if m.width < 55 {
+		names[performancePage] = "Perf"
 	}
-	tab := func(label string, active bool) string {
-		if active {
-			return t.title.Render("[" + label + "]")
+	for i, p := range m.dashboardPages() {
+		if i > 0 {
+			out += " "
 		}
-		return t.dim.Render(" " + label + " ")
+		if p == m.dashboardPage {
+			out += t.title.Render("[" + names[p] + "]")
+		} else {
+			out += t.dim.Render(" " + names[p] + " ")
+		}
 	}
 	hint := "  ⇥ Tab"
-	if m.width < 45 {
-		hint = " Tab"
+	if m.width < 50 {
+		// The chart range beside the tabs matters more than the hint, which
+		// the help also gives.
+		hint = ""
 	}
-	return prefix + tab("Performance", !m.dashboardCapacityPage) + " " + tab("Capacity", m.dashboardCapacityPage) + t.accent.Render(hint)
+	return out + t.accent.Render(hint)
 }
 
 func (m *Model) viewDashboard() []string {
@@ -111,6 +118,9 @@ func (m *Model) viewDashboard() []string {
 		return m.dashboardFleet()
 	}
 	st := m.current()
+	if m.showsOverview() {
+		return m.viewOverview(st)
+	}
 	if m.dashboardCharts() {
 		return m.dashboardPerformance(st, nil)
 	}
@@ -200,19 +210,30 @@ func (m *Model) viewDashboard() []string {
 
 func (m *Model) dashboardFleet() []string {
 	t := m.theme
+	_, alarms := m.backend.(alarmBackend)
+	alarms = alarms && m.width >= 70
 	nameWidth := clamp(m.width-50, 10, 36)
-	format := func(name, cpu, mem, ds, status string) string {
+	if alarms {
+		nameWidth = clamp(m.width-64, 10, 36)
+	}
+	format := func(name, red, yellow, cpu, mem, ds, status string) string {
+		if alarms {
+			name = pad(name, nameWidth, false) + " " + pad(red, 5, true) + " " + pad(yellow, 7, true)
+			return truncate(fmt.Sprintf("%s %5s %6s %7s  %s", name, cpu, mem, ds, status), m.width-2)
+		}
 		if m.width < 54 {
 			return truncate(fmt.Sprintf("%s %4s %4s %4s %s", pad(name, nameWidth, false), cpu, mem, ds, status), m.width-2)
 		}
 		return truncate(fmt.Sprintf("%s %5s %6s %7s  %s", pad(name, nameWidth, false), cpu, mem, ds, status), m.width-2)
 	}
-	header := format("VCENTER", "CPU", "MEMORY", "STORAGE", "INVENTORY")
+	header := format("VCENTER", "RED", "YELLOW", "CPU", "MEMORY", "STORAGE", "INVENTORY")
 	if m.width < 54 {
-		header = format("VCENTER", "CPU", "MEM", "DS", "INVENTORY")
+		header = format("VCENTER", "", "", "CPU", "MEM", "DS", "INVENTORY")
 	}
 	lines := []string{t.title.Render("Capacity by vCenter"), "", t.header.Render("  " + header)}
 	height := m.bodyHeight() - len(lines)
+	problems := m.fleetProblems(height - len(m.states) - 1)
+	height -= len(problems)
 	start := max(0, m.ctxCursor-height+1)
 	for i := start; i < min(len(m.states), start+height); i++ {
 		st := m.states[i]
@@ -224,11 +245,34 @@ func (m *Model) dashboardFleet() []string {
 				status = "partial · " + status
 			}
 		}
-		line := listCursor(i == m.ctxCursor) + " " + format(st.cc.Name, c.cpu.percent(), c.memory.percent(), c.storage.percent(), status)
+		red, yellow := "—", "—"
+		if st.alarms.read() {
+			n := tallyAlarms([]*contextState{st})
+			red, yellow = fmt.Sprint(n.red), fmt.Sprint(n.yellow)
+		}
+		line := listCursor(i == m.ctxCursor) + " " + format(st.cc.Name, red, yellow, c.cpu.percent(), c.memory.percent(), c.storage.percent(), status)
 		if i == m.ctxCursor {
 			line = t.focused.Render(line)
 		}
 		lines = append(lines, line)
+	}
+	return append(lines, problems...)
+}
+
+// fleetProblems lists the alarms of every vCenter read so far under the
+// comparison table, in at most height lines including the blank above them.
+func (m *Model) fleetProblems(height int) []string {
+	rows := alarmProblems(m.states)
+	if len(rows) == 0 || height < 3 {
+		return nil
+	}
+	lines := []string{"", m.alarmHeader(m.states)}
+	visible := visibleProblems(rows, height-2)
+	for _, p := range visible {
+		lines = append(lines, m.problemLine(p, false, true))
+	}
+	if hidden := rows[len(visible):]; len(hidden) > 0 {
+		lines = append(lines, m.theme.dim.Render("  "+hiddenProblems(hidden, len(visible) > 0)))
 	}
 	return lines
 }
@@ -249,14 +293,21 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 			return m.enterChanges()
 		}
 	}
+	if m.showsOverview() {
+		if cmd, ok := m.handleOverviewKey(msg); ok {
+			return cmd
+		}
+	}
 	if m.showsCapacityHistory() {
 		if cmd, ok := m.capacityHistoryKey(msg); ok {
 			return cmd
 		}
 	}
 	switch {
-	case !m.allScope && (key.Matches(msg, k.NextPane) || key.Matches(msg, k.PrevPane)):
-		m.dashboardCapacityPage = !m.dashboardCapacityPage
+	case !m.allScope && key.Matches(msg, k.NextPane):
+		m.cycleDashboardPage(1)
+	case !m.allScope && key.Matches(msg, k.PrevPane):
+		m.cycleDashboardPage(-1)
 	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
 		m.dashboard.index = max(0, m.dashboard.index-1)
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):

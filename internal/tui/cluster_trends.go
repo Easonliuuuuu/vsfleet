@@ -28,7 +28,7 @@ func matchesGroup(c *vsphere.Cluster, group vsphere.ComputeGroup) bool {
 // In the all-vCenter table the row can belong to a different vCenter
 // from the one selected in the context picker.
 func (m *Model) performanceState() *contextState {
-	if m.dashboardCharts() || (m.mode == modeBrowse && m.compareClusters()) {
+	if _, ok := m.backend.(hostHistoryBackend); (ok && m.showsOverview()) || m.dashboardCharts() || (m.mode == modeBrowse && m.compareClusters()) {
 		return m.current()
 	}
 	if m.mode == modeDetail && m.cl != nil && m.cl.page == clusterTrendsPage && m.clusterTrendsOffered() {

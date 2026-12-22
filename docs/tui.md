@@ -45,8 +45,33 @@ and [networks and clusters](tui-network.md).
 
 ## vCenter dashboard
 
-Press `0` with a vCenter selected. Use `Tab` to switch between Performance
-and Capacity. Neither page requires a stored capture.
+Press `0` with a vCenter selected. Use `Tab` to move between Overview,
+Performance and Capacity.
+
+**Overview** starts with what needs attention:
+
+- **vCenter alarms** are the alarms vCenter has triggered. Red and yellow
+  come from vCenter, so changing an alarm's thresholds there changes them
+  here. Objects with the same alarm share a row.
+- **vsfleet checks** are critical findings from the latest capture that no
+  alarm in the list covers. `F` opens every finding, including warnings.
+- **Capacity** shows usage now, with the fullest cluster, standalone host or
+  datastore. Its name is coloured when vCenter has an alarm for it.
+- **Last 24 hours** charts CPU and memory for the whole vCenter.
+- **Changed since** compares two stored captures. `D` opens them.
+
+Press `Enter` on a row to list its objects in their own tab, and `Esc` to
+come back. Press `A` for every alarm with its start time, including
+acknowledged ones, which the Overview only counts.
+
+An account sees alarms only on objects it has access to. The Overview says
+so when some hosts are hidden. A context limited to one datacenter does not
+show alarms on vCenter itself. A custom or renamed alarm can appear beside
+the check for the same problem.
+
+### Performance and Capacity {#dashboard-pages}
+
+Neither page requires a stored capture.
 
 At 80×24 and larger, the three gauges show inventory usage and the
 number of contributing hosts or datastores. Check the read times below
@@ -80,7 +105,7 @@ window. The cursor moves to that resource if it appears in the filtered
 inventory. VMs without a matching runtime host appear in the unplaced count.
 
 From the dashboard, three shortcuts open stored history. The capture IDs
-and dates identify the evidence behind the summaries on both dashboard pages.
+and dates identify the evidence behind the summaries.
 Changing the chart range leaves both summaries unchanged.
 
 Each source also shows how many days ago it was captured.
@@ -157,7 +182,8 @@ confidence. An observed full datastore needs no forecast. A dash means
 no estimate is available. See [capture coverage](assessments.md#scope-stored-evidence)
 for which runs qualify.
 
-Press `a` to compare vCenters. Unloaded sites stay visible. Select a row
+Press `a` to compare vCenters and see the alarms of every loaded one.
+Unloaded sites stay visible. Select a row
 and press `Enter` to open that vCenter, or use `c` to choose a context.
 On Capacity, use `r` to reload the selected vCenter or `R` to reload all. From the
 dashboard, `H` opens [stored Trends](#history-workspace) and `Esc` returns.

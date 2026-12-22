@@ -389,6 +389,8 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 		}}
 	case historyPaneTrends:
 		panes = helpSection{"Trends pane", []key.Binding{
+			described(k.PerfRange, "</>", "captures range"),
+			described(k.Open, "enter", "resource audit"),
 			described(k.Up, "↑/k", "scroll up"),
 			described(k.Down, "↓/j", "scroll down"),
 			k.PageUp, k.PageDown, k.Home, k.End,
@@ -587,27 +589,18 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		return []key.Binding{k.Open, k.Filter, described(k.Sort, "s", "sort: name/status"), k.Reload, k.Back, k.Help, k.Quit}
 	case modeDashboard:
 		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
-		if m.showsCapacityHistory() && m.capacityHistory.auditing {
-			return []key.Binding{described(k.Back, "esc", "capacity"), k.PerfRange, described(k.Down, "↑↓", "scroll"), k.Reload, k.Help, k.Quit}
-		}
 		if m.showsOverview() {
 			if m.overview.listed {
 				return []key.Binding{described(k.Back, "esc", "overview"), described(k.Down, "↑↓", "select"), described(k.Open, "enter", "show object"), k.Reload, k.Help, k.Quit}
 			}
-			hints = append([]key.Binding{described(k.Down, "↑↓", "select"), k.Open, described(k.NextPane, "tab", "page")}, hints...)
+			hints = append([]key.Binding{described(k.Down, "↑↓", "select"), k.Open}, m.pageHint(hints)...)
 			if m.offersFirstCapture() {
 				hints = append([]key.Binding{k.Capture}, hints...)
 			}
 			return append(hints, k.Back, k.Help, k.Quit)
 		}
-		if m.dashboardCharts() || m.showsCapacityHistory() {
-			hints = append([]key.Binding{k.PerfRange}, hints...)
-		}
-		if !m.allScope && m.hasDashboardHistory() {
-			hints = append([]key.Binding{k.Captures}, hints...)
-			if m.bodyHeight() < 12 {
-				hints = append([]key.Binding{k.Findings, k.Changes}, hints...)
-			}
+		if m.dashboardCharts() {
+			hints = append([]key.Binding{k.PerfRange}, m.pageHint(hints)...)
 		}
 		if m.allScope {
 			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}
@@ -638,6 +631,16 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 				return []key.Binding{described(k.Up, "↑/k", "scroll up"), described(k.Down, "↓/j", "scroll down"), k.Back, k.Help, k.Quit}
 			}
 			return append(append([]key.Binding{k.Up, k.Down, k.healthOpenHint(), k.Filter, k.NextPane}, capture...), k.Back, k.Help, k.Quit)
+		}
+		if m.historyPane == historyPaneTrends {
+			if m.trends.audit.open {
+				return []key.Binding{described(k.Back, "esc", "trends"), k.PerfRange, k.Up, k.Down, k.Help, k.Quit}
+			}
+			hints := []key.Binding{k.PerfRange, k.Up, k.Down, k.NextPane}
+			if m.canAudit() {
+				hints = append([]key.Binding{described(k.Open, "enter", "audit")}, hints...)
+			}
+			return append(append(hints, capture...), k.Back, k.Help, k.Quit)
 		}
 		if m.historyPane != historyPaneChanges {
 			return append(append([]key.Binding{k.Up, k.Down, k.NextPane}, capture...), k.Back, k.Help, k.Quit)

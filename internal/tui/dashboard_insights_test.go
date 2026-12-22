@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +27,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 		t.Fatal("range change reloaded stored captures")
 	}
 	view := ansi.Strip(m.View())
-	for _, want := range []string{"[F] Health findings", "[D] Inventory changes", "0 VMs", "#1 → #2", "24h", "[4] Clusters"} {
+	for _, want := range []string{"[Performance]", "24h", "[4] Clusters"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q in %s", want, view)
 		}
@@ -117,35 +116,6 @@ func TestDashboardInsightsIgnoreLateResult(t *testing.T) {
 	}
 }
 
-// Old evidence must not pass for current: the age survives narrowing,
-// after the date and before the capture ID.
-func TestDashboardInsightsShowCaptureAge(t *testing.T) {
-	t.Parallel()
-	b := &dashboardBackend{fakeBackend: twoHealthy()}
-	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
-	m.backend = b
-	m.dashboardPage = performancePage
-	press(t, m, "0")
-	at := dashNow.AddDate(0, 0, -42)
-	m.insights.summary = dashboardSummary{
-		findings: "0 critical · 17 warnings · 0 info", healthSource: "#24 · " + at.Local().Format("02 Jan 2006"), healthAt: at,
-	}
-	for _, tt := range []struct {
-		width int
-		want  string
-	}{
-		{120, "#24 · " + at.Local().Format("02 Jan 2006") + " · 42 days ago"},
-		{64, "#24 · 42 days ago"},
-	} {
-		t.Run(fmt.Sprint(tt.width), func(t *testing.T) {
-			m.width, m.height = tt.width, 24
-			if view := ansi.Strip(m.View()); !strings.Contains(view, tt.want) {
-				t.Fatalf("missing %q:\n%s", tt.want, view)
-			}
-		})
-	}
-}
-
 func TestDashboardSharedNavigation(t *testing.T) {
 	t.Parallel()
 	b := clusterHistoryFixture()
@@ -154,10 +124,9 @@ func TestDashboardSharedNavigation(t *testing.T) {
 	m.width, m.height = 100, 30
 	m.dashboardPage = performancePage
 	press(t, m, "0")
-	footer := m.viewKeys()
-	for _, page := range []string{"[Performance]", "[Capacity]"} {
+	for _, page := range []string{"[Performance]", "[Overview]"} {
 		view := strings.Split(ansi.Strip(m.View()), "\n")
-		if strings.Index(view[1], "0 Dashboard") != strings.Index(view[2], "└─") || !strings.Contains(view[2], page) || !strings.Contains(view[2], "Tab") || !strings.Contains(view[3], "[F] Health findings") || !strings.Contains(view[4], "[D] Inventory changes") || footer != m.viewKeys() {
+		if strings.Index(view[1], "0 Dashboard") != strings.Index(view[2], "└─") || !strings.Contains(view[2], page) || !strings.Contains(view[2], "Tab") {
 			t.Fatal(m.View())
 		}
 		for _, dest := range []struct{ key, title string }{{"F", "Health"}, {"D", "Changes"}} {

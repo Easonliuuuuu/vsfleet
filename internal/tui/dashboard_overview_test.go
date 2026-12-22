@@ -272,7 +272,7 @@ func TestOverviewHeadingsOpenLists(t *testing.T) {
 		down int
 		want string
 		pane int
-	}{{2, "→ Health", historyPaneHealth}, {1, "→ Changes", historyPaneChanges}} {
+	}{{2, "→ Health", historyPaneHealth}, {1, "→ Trends", historyPaneTrends}, {1, "→ Changes", historyPaneChanges}} {
 		for range tt.down {
 			press(t, m, "down")
 		}

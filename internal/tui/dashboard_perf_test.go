@@ -67,15 +67,17 @@ func TestDashboardPerformanceNavigation(t *testing.T) {
 		}
 	}
 	press(t, m, "tab")
-	if len(b.reads) != 4 || !strings.Contains(m.View(), "[Capacity]") {
+	if len(b.reads) != 5 || !strings.Contains(m.View(), "[Overview]") {
 		t.Fatalf("unexpected reads: %v", b.reads)
 	}
-	press(t, m, "shift+tab", "a")
-	if len(b.reads) != 4 {
+	press(t, m, "shift+tab")
+	reads := len(b.reads)
+	press(t, m, "a")
+	if len(b.reads) != reads {
 		t.Fatal("fleet comparison launched a query")
 	}
 	press(t, m, "up", "enter")
-	if len(b.reads) != 5 || b.reads[4] != "customer-a" {
+	if len(b.reads) != reads+1 || b.reads[reads] != "customer-a" {
 		t.Fatalf("scope: %v", b.reads)
 	}
 }
@@ -130,10 +132,10 @@ func TestDashboardTimerFollowsVisibleRange(t *testing.T) {
 	if len(b.reads) != 3 || len(ticks) != 3 {
 		t.Fatal("visible range did not refresh")
 	}
-	press(t, m, "tab")
+	press(t, m, "a")
 	drive(t, m, discard(m.Update(ticks[2])))
 	if len(b.reads) != 3 || len(ticks) != 3 {
-		t.Fatal("capacity view continued refreshing charts")
+		t.Fatal("closed charts kept refreshing")
 	}
 }
 

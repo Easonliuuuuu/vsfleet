@@ -46,6 +46,7 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 	var last *Model
 	for _, all := range []bool{false, true} {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod", AllContexts: all, Assessment: service})
+		m.trends.index = len(trendRanges) - 1
 		press(t, m, "H")
 		last = m
 		m.historyPane = historyPaneHealth
@@ -59,7 +60,7 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 			view := ansi.Strip(strings.Join(m.viewHistoryTrends(), "\n"))
 			wants := []string{"All 5 stored assessments are partial.", "Incomplete VM coverage: dr-site", "capture a complete"}
 			if !all {
-				wants = []string{"5 usable runs", "usable local data: 5"}
+				wants = []string{"5 usable runs, 5 partial"}
 				if strings.Contains(view, "dr-site") {
 					t.Fatal("peer leaked into scoped Trends")
 				}
@@ -79,7 +80,7 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 			t.Fatal("partial runs became complete trend points")
 		}
 	}
-	if lines := readHistoryTrends(ctx, service, []string{"never-recorded"}).emptyExplanation; len(lines) != 0 {
+	if lines := readHistoryTrends(ctx, service, []string{"never-recorded"}, time.Time{}, time.Now()).emptyExplanation; len(lines) != 0 {
 		t.Fatalf("unrelated partial runs explained an unknown scope: %v", lines)
 	}
 	last.demo = true
@@ -140,6 +141,7 @@ func TestScopedTrendGapsAndRefresh(t *testing.T) {
 		}
 	}
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: service})
+	m.trends.index = len(trendRanges) - 1
 	press(t, m, "H")
 	points := m.historyChurn.Points
 	if len(points) != 2 || points[0].Run.ID != 2 || points[1].Run.ID != 4 || points[1].Vanished != 0 || points[1].VMCount != 1 {
@@ -164,7 +166,7 @@ func TestScopedTrendGapsAndRefresh(t *testing.T) {
 func TestHistoryFillDateMeansZeroFreeSpace(t *testing.T) {
 	t.Parallel()
 	service := &assessment.Service{Store: twoContextStore(t)}
-	result := readHistoryTrends(t.Context(), service, []string{"prod"})
+	result := readHistoryTrends(t.Context(), service, []string{"prod"}, time.Time{}, time.Now())
 	if result.err != nil || len(result.churn.Points) != 2 {
 		t.Fatalf("missing history: %v", result.err)
 	}

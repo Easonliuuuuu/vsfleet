@@ -153,13 +153,6 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}
 	const panelWidth = 80
-	if cluster == nil {
-		lines = append(lines, m.dashboardInsightLines()...)
-		if st.inv != nil && m.width >= panelWidth && m.bodyHeight() >= 19 {
-			lines = append(lines, m.inventoryPanels(st)...)
-			lines = append(lines, m.inventoryTimes(st))
-		}
-	}
 	switch {
 	case st.loggedOut || st.credentialsRequired():
 		lines = append(lines, "  Connect to read performance history")
@@ -220,6 +213,9 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 			height := clamp((room-6)/2, 0, chartRows)
 			if split {
 				height = clamp(room-4, 1, 12)
+				if cluster == nil {
+					height = clamp(room-4, 1, 24)
+				}
 			}
 			left := m.dashboardSeries(d, cpuChart, cpu, hosts, height, split)
 			right := m.dashboardSeries(d, memoryChart, mem, hosts, height, split)

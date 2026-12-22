@@ -3,6 +3,7 @@ package assessment
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -381,11 +382,11 @@ func TestScopedTrendWindowFiltersBeforeLimit(t *testing.T) {
 	saveTrendRun(t, store, day(3), trendCtx{name: "prod", vcenter: "vc-1", dsStatus: "not recorded"})
 	last := saveTrendRun(t, store, day(4), prod)
 	saveTrendRun(t, store, day(5), peer)
-	opts, coverage, err := service.ScopedTrendWindow(ctx, " PROD ", 2)
+	opts, coverage, err := service.ScopedTrendWindow(ctx, " PROD ", time.Time{}, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if coverage != (TrendCoverage{Partial: 1, Skipped: 1}) {
+	if coverage != (TrendCoverage{Partial: 1, Skipped: 1, Runs: 2, First: first.StartedAt, Last: last.StartedAt}) {
 		t.Fatalf("coverage: %+v", coverage)
 	}
 	saveTrendRun(t, store, day(6), prod)
@@ -395,5 +396,49 @@ func TestScopedTrendWindowFiltersBeforeLimit(t *testing.T) {
 	}
 	if len(trend.Points) != 2 || trend.Points[0].Run.ID != first.ID || trend.Points[1].Run.ID != last.ID || trend.Points[0].VMCount != 0 {
 		t.Fatalf("window changed: %+v", trend.Points)
+	}
+}
+
+// A range that holds nothing usable says where the evidence is, and an
+// unknown vCenter is still an error rather than an empty range.
+func TestScopedTrendWindowSince(t *testing.T) {
+	t.Parallel()
+	store := newTrendTestStore(t)
+	service := &Service{Store: store}
+	ctx := context.Background()
+	prod := trendCtx{name: "prod", vcenter: "vc-1", vmStatus: "empty"}
+	first := saveTrendRun(t, store, day(1), prod)
+	saveTrendRun(t, store, day(2), prod)
+	last := saveTrendRun(t, store, day(3), prod)
+	saveTrendRun(t, store, day(4), trendCtx{name: "prod", vcenter: "vc-1", dsStatus: "not recorded"})
+	for _, tt := range []struct {
+		name  string
+		since time.Time
+		want  TrendCoverage
+	}{
+		{"all", time.Time{}, TrendCoverage{Skipped: 1, LatestSkipped: true, Runs: 3, First: first.StartedAt, Last: last.StartedAt}},
+		{"last usable only", last.StartedAt, TrendCoverage{Skipped: 1, LatestSkipped: true, Runs: 1, First: last.StartedAt, Last: last.StartedAt}},
+		{"none usable", last.StartedAt.Add(time.Hour), TrendCoverage{Skipped: 1, LatestSkipped: true, Earlier: last.StartedAt}},
+		{"after every capture", day(9), TrendCoverage{Earlier: last.StartedAt}},
+	} {
+		opts, got, err := service.ScopedTrendWindow(ctx, "prod", tt.since, 0)
+		if err != nil || got != tt.want {
+			t.Errorf("%s: %+v %v, want %+v", tt.name, got, err, tt.want)
+		}
+		if tt.name != "all" {
+			continue
+		}
+		for _, cut := range []struct {
+			opts TrendOptions
+			ids  [2]int64
+		}{{opts.Ends(), [2]int64{first.ID, last.ID}}, {opts.Newest(2), [2]int64{first.ID + 1, last.ID}}} {
+			trend, err := service.ChurnTrend(ctx, cut.opts)
+			if err != nil || len(trend.Points) != 2 || trend.Points[0].Run.ID != cut.ids[0] || trend.Points[1].Run.ID != cut.ids[1] {
+				t.Errorf("cut window: %+v %v, want %v", trend.Points, err, cut.ids)
+			}
+		}
+	}
+	if _, _, err := service.ScopedTrendWindow(ctx, "nowhere", time.Time{}, 0); !errors.Is(err, ErrUnknownStoredContext) {
+		t.Errorf("unknown vCenter: %v", err)
 	}
 }

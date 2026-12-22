@@ -174,9 +174,21 @@ func (c *Client) alarmNames(ctx context.Context, states [][]types.AlarmState) ma
 	if len(refs) == 0 {
 		return nil
 	}
+	pc := property.DefaultCollector(c.VIM())
 	var alarms []mo.Alarm
-	if err := property.DefaultCollector(c.VIM()).Retrieve(ctx, refs, []string{"info.name"}, &alarms); err != nil {
-		return nil
+	if err := pc.Retrieve(ctx, refs, []string{"info.name"}, &alarms); err != nil {
+		// One definition deleted since the alarm fired fails the whole
+		// request, so ask again one at a time and lose only that name.
+		alarms = nil
+		for _, ref := range refs {
+			if ctx.Err() != nil {
+				break
+			}
+			var one []mo.Alarm
+			if err := pc.Retrieve(ctx, []types.ManagedObjectReference{ref}, []string{"info.name"}, &one); err == nil {
+				alarms = append(alarms, one...)
+			}
+		}
 	}
 	out := make(map[types.ManagedObjectReference]string, len(alarms))
 	for i := range alarms {
@@ -201,32 +213,40 @@ func hidesHosts(idx *index, hosts []types.ManagedObjectReference, count int) boo
 }
 
 // triggeredAlarms turns a triggeredAlarmState into alarms, critical before
-// warning. vSphere lists only alarms that are not green; a gray state is
-// unknown, not a finding, and is left out too.
+// warning.
 func triggeredAlarms(idx *index, states []types.AlarmState, names map[types.ManagedObjectReference]string) []Alarm {
 	var out []Alarm
 	for _, st := range states {
-		status := string(st.OverallStatus)
-		if status != "red" && status != "yellow" {
-			continue
+		if alarm, ok := triggeredAlarm(idx, st, names); ok {
+			out = append(out, alarm)
 		}
-		name := strings.TrimSpace(names[st.Alarm])
-		if name == "" {
-			name = st.Alarm.Value
-		}
-		entity := idx.name(&st.Entity)
-		if entity == "" {
-			entity = st.Entity.Value
-		}
-		out = append(out, Alarm{
-			Name: name, Status: status, Entity: entity, EntityType: st.Entity.Type,
-			Acknowledged: st.Acknowledged != nil && *st.Acknowledged,
-		})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		return out[i].Status == "red" && out[j].Status != "red"
 	})
 	return out
+}
+
+// triggeredAlarm turns one alarm state into an Alarm. vSphere lists only
+// alarms that are not green; a gray state is unknown, not a finding, and
+// reports false.
+func triggeredAlarm(idx *index, st types.AlarmState, names map[types.ManagedObjectReference]string) (Alarm, bool) {
+	status := string(st.OverallStatus)
+	if status != "red" && status != "yellow" {
+		return Alarm{}, false
+	}
+	name := strings.TrimSpace(names[st.Alarm])
+	if name == "" {
+		name = st.Alarm.Value
+	}
+	entity := idx.name(&st.Entity)
+	if entity == "" {
+		entity = st.Entity.Value
+	}
+	return Alarm{
+		Name: name, Status: status, Entity: entity, EntityType: st.Entity.Type,
+		Acknowledged: st.Acknowledged != nil && *st.Acknowledged,
+	}, true
 }
 
 type clusterSetting struct {

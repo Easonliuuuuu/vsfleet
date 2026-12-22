@@ -31,7 +31,6 @@ func openSessions(t *testing.T, ctx context.Context, control *govmomi.Client) in
 // through Manager.Connect. They must share one login: every extra login is a
 // vCenter session nothing will ever log out of.
 func TestConcurrentConnectsShareOneLogin(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	cfg := newCfg(t)
 	resolver := staticResolver()

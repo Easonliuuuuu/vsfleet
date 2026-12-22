@@ -20,7 +20,6 @@ import (
 // vCenter. The command must return once --timeout elapses, not once the
 // simulator's artificial delay does.
 func TestTimeoutBoundsInventoryEnumeration(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

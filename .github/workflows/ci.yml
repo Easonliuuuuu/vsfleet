@@ -17,12 +17,13 @@ on:
       - "!.github/ISSUE_TEMPLATE/**"
       - "docs/test-catalog.md"
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -34,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      macos: ${{ steps.diff.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -41,10 +43,14 @@ jobs:
           fetch-depth: 2
       # Mirrors the push path filter: a pull request touching only docs,
       # Markdown, mkdocs or issue templates skips the jobs below.
+      # macOS hosted runners queue heavily on GitHub Actions; regular PRs
+      # cross-check GOOS=darwin vet/build on Linux, while pushes to main,
+      # manual runs, and PRs touching OS-sensitive paths also run macos-latest.
       - id: diff
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
             echo code=true >> "$GITHUB_OUTPUT"
+            echo macos=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only HEAD^1 HEAD)
@@ -54,26 +60,31 @@ jobs:
           else
             echo code=false >> "$GITHUB_OUTPUT"
           fi
+          if printf '%s\n' "$files" | grep -qE '^(go\.mod|go\.sum|internal/cli/restart_|internal/cli/update|internal/tui/handoff|internal/credentials/|internal/config/|internal/uistate/|cmd/vsfleet-harness/|\.github/workflows/ci\.yml|\.github/actions/)'; then
+            echo macos=true >> "$GITHUB_OUTPUT"
+          else
+            echo macos=false >> "$GITHUB_OUTPUT"
+          fi
 
-  build:
-    name: Build and test
+  build-linux:
+    name: Build and test (ubuntu-latest, ${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        shard: [core, tui-report, vsphere-testbed, simulator-a, simulator-b]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache-scope: build
+          cache-scope: build-linux-${{ matrix.shard }}
 
       - name: Verify formatting
-        if: runner.os == 'Linux'
+        if: matrix.shard == 'core'
         run: |
           unformatted=$(gofmt -l . )
           if [ -n "$unformatted" ]; then
@@ -83,29 +94,123 @@ jobs:
           fi
 
       - name: Verify go.mod is tidy
-        if: runner.os == 'Linux'
+        if: matrix.shard == 'core'
         run: |
           go mod tidy
           git diff --exit-code -- go.mod go.sum
 
       - name: Test auto labeling
-        if: runner.os == 'Linux'
+        if: matrix.shard == 'core'
         run: node --test scripts/test-labeler.cjs
 
       - name: Verify release pins
-        if: runner.os == 'Linux'
+        if: matrix.shard == 'core'
         run: scripts/check-release-pins.sh
 
       - name: Vet
+        if: matrix.shard == 'core'
         run: go vet ./...
+
+      - name: Cross-check macOS vet and build
+        if: matrix.shard == 'core'
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./...
+          go build ./...
+
+      - name: Build
+        if: matrix.shard == 'core'
+        run: go build ./...
 
       # The in-process simulator suite lives in tests/ and exercises packages
       # outside that directory. -coverpkg credits that work in the aggregate
-      # profile; without it Go reports only package-local coverage.
+      # profile; each shard emits binary coverage data merged by the coverage job.
       - name: Test with coverage
-        if: runner.os == 'Linux'
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./...
+          covdir="${RUNNER_TEMP}/covdata"
+          mkdir -p "$covdir"
+          extra=()
+          case "$SHARD" in
+            core)
+              mapfile -t pkgs < <(go list ./... | grep -vE '^github\.com/easonliuuuuu/vsfleet/(internal/tui|internal/report|internal/rvimport|internal/vsphere|internal/testbed|internal/testbed/scenarios|tests)$')
+              ;;
+            tui-report)
+              pkgs=(./internal/tui ./internal/report ./internal/rvimport)
+              ;;
+            vsphere-testbed)
+              pkgs=(./internal/vsphere ./internal/testbed ./internal/testbed/scenarios)
+              ;;
+            simulator-a)
+              pkgs=(./tests)
+              extra=(-run '^Test[A-F]')
+              ;;
+            simulator-b)
+              pkgs=(./tests)
+              extra=(-run '^Test[^A-F]')
+              ;;
+            *)
+              echo "unknown shard: $SHARD" >&2
+              exit 1
+              ;;
+          esac
+          go test -race -covermode=atomic -coverpkg=./... "${extra[@]}" "${pkgs[@]}" -args -test.gocoverdir="$covdir"
+
+      - name: Upload shard coverage data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: covdata-${{ matrix.shard }}
+          path: ${{ runner.temp }}/covdata
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Run deterministic semantic scenarios
+        if: matrix.shard == 'vsphere-testbed'
+        run: go run ./cmd/vsfleet-harness test --results-dir "${{ runner.temp }}/vsfleet-scenarios"
+
+      - name: Upload scenario diagnostics
+        if: failure() && matrix.shard == 'vsphere-testbed'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tui-scenario-results-ubuntu-latest
+          path: ${{ runner.temp }}/vsfleet-scenarios
+          if-no-files-found: ignore
+
+  coverage:
+    name: Coverage report
+    needs: [changes, build-linux]
+    if: needs.changes.outputs.code == 'true' && needs.build-linux.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache: false
+
+      - name: Download shard coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: covdata-*
+          path: ${{ runner.temp }}/covdata
+
+      - name: Merge coverage profiles
+        run: |
+          inputs=""
+          for dir in "${RUNNER_TEMP}"/covdata/covdata-*; do
+            [ -d "$dir" ] || continue
+            inputs="${inputs:+${inputs},}${dir}"
+          done
+          test -n "$inputs"
+          mkdir -p "${RUNNER_TEMP}/covmerged"
+          go tool covdata merge -i="$inputs" -o="${RUNNER_TEMP}/covmerged"
+          go tool covdata textfmt -i="${RUNNER_TEMP}/covmerged" -o=coverage.out
           go tool cover -func=coverage.out | tee coverage-summary.txt
           go tool cover -html=coverage.out -o coverage.html
           {
@@ -116,12 +221,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test
-        if: runner.os != 'Linux'
-        run: go test -race ./...
-
       - name: Upload coverage report
-        if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
@@ -130,6 +230,27 @@ jobs:
             coverage.html
           if-no-files-found: error
           retention-days: 14
+
+  build-windows:
+    name: Build and test (windows-latest)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-go-cached
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-scope: build-windows
+
+      - name: Vet
+        run: go vet ./...
+
+      # Linux owns the race detector across every package and vcsim integration;
+      # Windows verifies platform behavior without race-detector overhead.
+      - name: Test
+        run: go test ./...
 
       - name: Build
         run: go build ./...
@@ -141,13 +262,48 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tui-scenario-results-${{ matrix.os }}
+          name: tui-scenario-results-windows-latest
+          path: ${{ runner.temp }}/vsfleet-scenarios
+          if-no-files-found: ignore
+
+  build-macos:
+    name: Build and test (macos-latest)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-go-cached
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-scope: build-macos
+
+      - name: Vet
+        run: go vet ./...
+
+      # Linux owns the race detector across every package and vcsim integration;
+      # macOS verifies platform behavior without race-detector overhead.
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Run deterministic semantic scenarios
+        run: go run ./cmd/vsfleet-harness test --results-dir "${{ runner.temp }}/vsfleet-scenarios"
+
+      - name: Upload scenario diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tui-scenario-results-macos-latest
           path: ${{ runner.temp }}/vsfleet-scenarios
           if-no-files-found: ignore
 
   platform-status:
     name: Publish platform build and test status
-    needs: build
+    needs: [build-linux, build-windows, build-macos]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -156,7 +312,7 @@ jobs:
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          MATRIX_RESULT: ${{ needs.build.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         with:
           retries: 3
           script: |
@@ -168,13 +324,22 @@ jobs:
               core.info('A newer CI run owns the platform badge.');
               return;
             }
+            const results = (process.env.RESULTS || '').trim().split(/\s+/).filter(Boolean);
+            let combined = 'success';
+            if (results.includes('failure')) {
+              combined = 'failure';
+            } else if (results.includes('cancelled')) {
+              combined = 'cancelled';
+            } else if (!results.length || results.every((r) => r === 'skipped')) {
+              combined = 'skipped';
+            }
             const statuses = {
               success: { message: 'passing', color: 'brightgreen' },
               failure: { message: 'failing', color: 'red' },
               cancelled: { message: 'cancelled', color: 'lightgrey' },
               skipped: { message: 'skipped', color: 'lightgrey' },
             };
-            const status = statuses[process.env.MATRIX_RESULT] || { message: 'unknown', color: 'lightgrey' };
+            const status = statuses[combined] || { message: 'unknown', color: 'lightgrey' };
             const content = JSON.stringify({
               schemaVersion: 1,
               label: 'Linux · macOS · Windows',
@@ -288,10 +453,10 @@ jobs:
             grype-db-${{ runner.os }}-${{ runner.arch }}-
 
       # A snapshot builds and loads one image per platform, and buildx
-      # refuses index annotations on a single-platform export. Everything
-      # else in this copy is the release configuration unchanged.
+      # refuses index annotations on a single-platform export. Drop the
+      # redundant go mod tidy hook here because build-linux already checks it.
       - name: Derive the snapshot configuration
-        run: sed 's/"index,manifest:/"manifest:/' .goreleaser.yaml > "${RUNNER_TEMP}/goreleaser-snapshot.yaml"
+        run: sed -e 's/"index,manifest:/"manifest:/' -e '/^before:/,/^$/d' .goreleaser.yaml > "${RUNNER_TEMP}/goreleaser-snapshot.yaml"
 
       - name: Read the base image from the Dockerfile
         run: scripts/base-image-env.sh >> "$GITHUB_ENV"
@@ -411,7 +576,7 @@ jobs:
 
   result:
     name: CI result
-    needs: [changes, build, staticcheck, tui-pty, release-snapshot, integration-vcsim]
+    needs: [changes, build-linux, coverage, build-windows, build-macos, staticcheck, tui-pty, release-snapshot, integration-vcsim]
     if: always()
     runs-on: ubuntu-latest
     steps:

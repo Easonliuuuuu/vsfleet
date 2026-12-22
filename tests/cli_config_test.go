@@ -10,7 +10,6 @@ import (
 // the kept credential reference and pinned thumbprint have to survive for
 // the save to succeed at all.
 func TestSetContextUpdatesOnlyThePassedSettings(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")

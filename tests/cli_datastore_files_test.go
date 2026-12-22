@@ -75,7 +75,6 @@ func seedDatastoreFile(t *testing.T, baseDir, canonicalPath string) {
 }
 
 func TestDatastoreFilesListRootAndSubdirectory(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -122,7 +121,6 @@ func TestDatastoreFilesListRootAndSubdirectory(t *testing.T) {
 }
 
 func TestDatastoreFilesFindIsRecursiveAndReportsLiveReferences(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -162,7 +160,6 @@ func TestDatastoreFilesFindIsRecursiveAndReportsLiveReferences(t *testing.T) {
 }
 
 func TestDatastoreFilesFindLimitAndTypeFilter(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -214,7 +211,6 @@ func TestDatastoreFilesFindLimitAndTypeFilter(t *testing.T) {
 }
 
 func TestDatastoreFilesListMissingDatastoreFails(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addContext("lab", vc)
@@ -229,7 +225,6 @@ func TestDatastoreFilesListMissingDatastoreFails(t *testing.T) {
 }
 
 func TestDatastoreFilesListPermissionDenied(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	vc.Service.FaultInjector().AddRule(&simulator.FaultInjectionRule{
 		MethodName:  "SearchDatastore_Task",
@@ -261,7 +256,6 @@ func TestDatastoreFilesListPermissionDenied(t *testing.T) {
 // on purpose: the resolver must refuse to guess which one an operator meant
 // rather than silently browsing whichever it found first.
 func TestDatastoreFilesAmbiguousNameAcrossContextsIsRefused(t *testing.T) {
-	t.Parallel()
 	a := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 1 })
 	b := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 1 })
 	r := newRunner(t)

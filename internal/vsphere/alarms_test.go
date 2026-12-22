@@ -12,7 +12,6 @@ import (
 )
 
 func TestListAlarms(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.ClusterHost = 2
 	createSimModel(t, model)
@@ -119,7 +118,6 @@ func TestListAlarms(t *testing.T) {
 }
 
 func TestListAlarmsReportsFailedRead(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	idx, err := c.NewIndex(context.Background())
 	if err != nil {

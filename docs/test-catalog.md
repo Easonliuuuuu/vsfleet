@@ -9,27 +9,29 @@ connects to a real vCenter.
 
 | Tier | Command | CI job | Runs | Simulates |
 | --- | --- | --- | --- | --- |
-| [Unit and package](#unit-and-package-tests) | `go test -race ./...` | `build` (Linux, macOS, Windows) | every push and PR | pure logic, persistence, CLI wiring, one in-process simulator per test |
-| [In-process simulator](#in-process-simulator-tests) | same command, `tests/` package | `build` | every push and PR | the real CLI against `govmomi/simulator`, direct and through SOCKS5/HTTP proxies |
+| [Unit and package](#unit-and-package-tests) | `go test -race ./...` | `build-linux` (`-race`, sharded), `build-windows`, `build-macos` | Linux & Windows on every push and PR; macOS on `main`, manual runs, and OS-sensitive PRs (`GOOS=darwin` vet/build on all PRs) | pure logic, persistence, CLI wiring, one in-process simulator per test |
+| [In-process simulator](#in-process-simulator-tests) | same command, `tests/` package | `build-linux` (`simulator-a`/`simulator-b` shards), `build-windows`, `build-macos` | every push and PR (macOS gated on PRs) | the real CLI against `govmomi/simulator`, direct and through SOCKS5/HTTP proxies |
 | [Multi-vCenter integration](#multi-vcenter-vcsim-integration) | `go test -tags integration -run '^TestVCSIM' ./tests/...` | `integration-vcsim` | every push and PR | several independent vCenter processes, one of which can be killed |
-| [TUI scenarios](#tui-scenarios) | `scripts/testbed test` | `build` (Linux, macOS, Windows) | every push and PR | the TUI model driven key by key, with render goldens |
+| [TUI scenarios](#tui-scenarios) | `scripts/testbed test` | `build-linux` (`vsphere-testbed` shard), `build-windows`, `build-macos` | every push and PR (macOS gated on PRs) | the TUI model driven key by key, with render goldens |
 | [PTY journeys](#pty-journeys) | `scripts/testbed pty` | `tui-pty` (Linux) | every push and PR | the real testbed binary in a real terminal |
-| [Fuzzing](#fuzz-targets) | seeds: `go test ./...`; campaigns: `go test -fuzz` | seeds in `build`; campaigns in `fuzz.yml` | seeds always; campaigns nightly and on PRs that touch fuzzing | arbitrary keys, messages, files, and expressions |
+| [Fuzzing](#fuzz-targets) | seeds: `go test ./...`; campaigns: `go test -fuzz` | seeds in `build-linux`/`build-windows`/`build-macos`; campaigns in `fuzz.yml` | seeds always; campaigns nightly and on PRs that touch fuzzing | arbitrary keys, messages, files, and expressions |
 | [Kubernetes end-to-end](#kubernetes-end-to-end) | `scripts/test-kubernetes.sh` | `kubernetes-e2e` | weekly; PRs that change backend or deploy files | the shipped CronJob in a kind cluster against two vcsim Services |
 | [Release snapshot](#release-snapshot-and-pins) | `goreleaser release --snapshot` | `release-snapshot` | every push and PR | the full release build without publishing |
 | [Vulnerability scans](security-scanning.md) | `scripts/vulnscan` | `Go vulnerabilities`; scans in `release-snapshot` | every PR; daily rescan | reachable Go vulnerabilities, fixable High/Critical image findings, stale databases, expired exceptions |
 | [Action pins](repository-security.md#controls) | `scripts/check-action-pins.sh` | `Pinned actions` | every PR | an action or reusable workflow referenced by tag or branch, or without a version comment |
-| [Release pins](#release-snapshot-and-pins) | `scripts/check-release-pins.sh` | `build` (Linux) | every push and PR | drift between Dockerfile, goreleaser, docs, and the CronJob |
+| [Release pins](#release-snapshot-and-pins) | `scripts/check-release-pins.sh` | `build-linux` (`core` shard) | every push and PR | drift between Dockerfile, goreleaser, docs, and the CronJob |
 
-The `build` job also runs `gofmt`, `go mod tidy`, `go vet`, the labeler
-workflow tests (`node --test scripts/test-labeler.cjs`) and a coverage report.
-`staticcheck` runs as its own job, and `docs.yml` builds this site with
-`mkdocs build --strict`.
+The `build-linux` (`core` shard) job also runs `gofmt`, `go mod tidy`, `go vet`,
+`GOOS=darwin` cross-vet/build, and the labeler workflow tests
+(`node --test scripts/test-labeler.cjs`); the `coverage` job merges shard
+coverage into a single report. `staticcheck` runs as its own job, and `docs.yml`
+builds this site with `mkdocs build --strict`.
 
 ## Unit and package tests
 
-Untagged `_test.go` files run on Linux, macOS, and Windows with `-race`.
-Packages needing a vCenter use an in-process simulator.
+Untagged `_test.go` files run with `-race` on Linux (sharded across five
+runners) and without `-race` on Windows and macOS. Packages needing a vCenter
+use an in-process simulator.
 
 | Package | What it covers | Situations simulated |
 | --- | --- | --- |

@@ -18,7 +18,6 @@ import (
 // destroying the switch stands in for hiding it: VM NICs still name its UUID
 // and the listing no longer returns it.
 func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
-	t.Parallel()
 	model := func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -70,7 +69,6 @@ func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
 // Issue #533: a live host listing is checked as a capture's is. vcsim enforces
 // no permissions, so each case edits what the hidden host would leave behind.
 func TestGetReportsHostsTheInventoryCountsThatWereNotReturned(t *testing.T) {
-	t.Parallel()
 	const hidden = "possible permission-hidden inventory: "
 	for _, tc := range []struct {
 		name   string

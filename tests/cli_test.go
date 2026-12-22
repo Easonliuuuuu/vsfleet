@@ -176,7 +176,6 @@ func (r *runner) runContext(ctx context.Context, stdin string, args ...string) (
 }
 
 func TestRunnerClosesHistoryDatabase(t *testing.T) {
-	t.Parallel()
 	r := newRunner(t)
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 
@@ -215,7 +214,6 @@ func (r *runner) addContext(name string, vc *vcenter, extra ...string) {
 }
 
 func TestContextLifecycleAndInventory(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -278,7 +276,6 @@ func TestContextLifecycleAndInventory(t *testing.T) {
 }
 
 func TestGetAllAcrossVCenters(t *testing.T) {
-	t.Parallel()
 	a := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	b := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	r := newRunner(t)
@@ -314,7 +311,6 @@ func TestGetAllAcrossVCenters(t *testing.T) {
 // TestFailureIsolation is the behaviour that separates this tool from a set of
 // per-vCenter scripts: one broken environment costs one line of output.
 func TestFailureIsolation(t *testing.T) {
-	t.Parallel()
 	good := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addContext("healthy", good)
@@ -357,7 +353,6 @@ func TestFailureIsolation(t *testing.T) {
 // must not fail before the interface claims the terminal: in this headless
 // integration test the expected first failure is the missing TTY itself.
 func TestUIStartsTheInterfaceBeforeResolvingCredentials(t *testing.T) {
-	t.Parallel()
 	r := newRunner(t)
 	r.mustRun("", "config", "set-context",
 		"lab",
@@ -384,7 +379,6 @@ func TestUIStartsTheInterfaceBeforeResolvingCredentials(t *testing.T) {
 // so that path needs a real terminal and is exercised in internal/tui, where
 // the model is driven directly rather than through a live TTY.
 func TestUINamedContextMustExist(t *testing.T) {
-	t.Parallel()
 	r := newRunner(t)
 
 	_, _, err := r.run("", "ui", "--context", "does-not-exist")
@@ -412,7 +406,6 @@ func TestUINamedContextMustExist(t *testing.T) {
 // avoid it. The interface's actual behaviour is exercised in internal/tui,
 // driven directly through its model rather than a live terminal.
 func TestBareCommandRoutesToTheInterface(t *testing.T) {
-	t.Parallel()
 	app := &cli.App{}
 	root := cli.NewRootCommand(app)
 
@@ -432,7 +425,6 @@ func TestBareCommandRoutesToTheInterface(t *testing.T) {
 // as such rather than being silently swallowed by the interface launch that
 // a bare "vsfleet" now performs.
 func TestUnknownSubcommandIsRejected(t *testing.T) {
-	t.Parallel()
 	r := newRunner(t)
 
 	_, _, err := r.run("", "statas")

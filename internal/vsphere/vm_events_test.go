@@ -13,7 +13,6 @@ import (
 )
 
 func TestClassifyEventMapsEventClassesToStoredChanges(t *testing.T) {
-	t.Parallel()
 	at := time.Date(2026, 9, 16, 2, 40, 0, 0, time.UTC)
 	vmEvent := func() types.VmEvent {
 		return types.VmEvent{Event: types.Event{
@@ -87,7 +86,6 @@ func TestClassifyEventMapsEventClassesToStoredChanges(t *testing.T) {
 }
 
 func TestClassifyEventFallsBackToTheMessageForDetail(t *testing.T) {
-	t.Parallel()
 	arg := func(name string) types.EntityEventArgument { return types.EntityEventArgument{Name: name} }
 	event := func(message string) types.VmEvent {
 		return types.VmEvent{Event: types.Event{
@@ -195,7 +193,6 @@ func TestClassifyEventFallsBackToTheMessageForDetail(t *testing.T) {
 // VM it creates and powers on, and the read must return only the asked-for
 // VM's, oldest first, attributed to the context.
 func TestVMEventsReadsOneVMsLogFromTheSimulator(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.Datacenter, model.Cluster, model.ClusterHost, model.Machine = 1, 1, 2, 2
 	createSimModel(t, model)

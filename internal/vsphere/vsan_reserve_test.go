@@ -50,7 +50,6 @@ func init() {
 }
 
 func TestListDatastoresReadsVSANReserves(t *testing.T) {
-	t.Parallel()
 	fakeVSAN.reservation = &vsantypes.VsanCapacityReservationInfo{VsanOpSpaceThreshold: "Enforced", HostRebuildThreshold: "Reported"}
 	fakeVSAN.usage = vsantypes.VsanSpaceUsage{SpaceDetail: &vsantypes.VsanSpaceUsageDetailResult{SpaceUsageByObjectType: []vsantypes.VsanObjectSpaceSummary{
 		{ObjType: "vdisk", UsedB: 1 << 40},

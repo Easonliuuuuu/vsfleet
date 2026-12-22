@@ -18,7 +18,6 @@ import (
 // closed, lands on a session nothing tracks any more. It must be logged out,
 // not left open on the vCenter until its idle timeout.
 func TestLoginInFlightWhenSessionIsDiscardedIsLoggedOut(t *testing.T) {
-	t.Parallel()
 	tests := []struct {
 		name    string
 		discard func(context.Context, *session.Manager, *config.Context) error

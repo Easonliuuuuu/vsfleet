@@ -14,7 +14,6 @@ import (
 )
 
 func TestHostSubresourceCommandsListDeviceEvidence(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -50,7 +49,6 @@ func TestHostSubresourceCommandsListDeviceEvidence(t *testing.T) {
 }
 
 func TestHostSubresourceHostFlagNarrowsAndNeverLeaks(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

@@ -34,7 +34,6 @@ func finishedTask(key string, chain int32, id string, at time.Time, state types.
 }
 
 func TestApplyTaskHistoryJoinsOutcomesOntoTaskEvents(t *testing.T) {
-	t.Parallel()
 	at := time.Date(2026, 10, 10, 13, 34, 45, 0, time.UTC)
 	events := []vsphere.VMEvent{
 		vsphere.ClassifyEvent(queuedTaskEvent(10, "task-failed", "VirtualMachine.reconfigure", at)),
@@ -83,7 +82,6 @@ func TestApplyTaskHistoryJoinsOutcomesOntoTaskEvents(t *testing.T) {
 }
 
 func TestApplyTaskHistoryKeepsAFailedSnapshotFromExplainingAChange(t *testing.T) {
-	t.Parallel()
 	at := time.Date(2026, 10, 10, 9, 0, 0, 0, time.UTC)
 	events := []vsphere.VMEvent{vsphere.ClassifyEvent(queuedTaskEvent(5, "snap", "VirtualMachine.createSnapshot", at))}
 	if events[0].Explains != vsphere.EventSnapshotCreated {
@@ -98,7 +96,6 @@ func TestApplyTaskHistoryKeepsAFailedSnapshotFromExplainingAChange(t *testing.T)
 }
 
 func TestApplyTaskHistoryAddsFailedTasksThatHaveNoEvent(t *testing.T) {
-	t.Parallel()
 	at := time.Date(2026, 10, 10, 13, 0, 0, 0, time.UTC)
 	events := []vsphere.VMEvent{vsphere.ClassifyEvent(queuedTaskEvent(20, "ok", "VirtualMachine.powerOn", at))}
 	tasks := []types.TaskInfo{
@@ -150,7 +147,6 @@ func failedAndSucceededPowerTasks(t *testing.T, vm *object.VirtualMachine) {
 }
 
 func TestVMTasksReadsOutcomesFromTheSimulator(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.Datacenter, model.Cluster, model.ClusterHost, model.Machine = 1, 1, 2, 2
 	createSimModel(t, model)
@@ -230,7 +226,6 @@ func TestVMTasksReadsOutcomesFromTheSimulator(t *testing.T) {
 // collectors. vCenter and the simulator both cap them (32 by default), so a
 // read that left its collector behind would start failing partway through.
 func TestVMTasksDestroysItsCollector(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.Datacenter, model.Cluster, model.ClusterHost, model.Machine = 1, 1, 2, 1
 	createSimModel(t, model)
@@ -263,7 +258,6 @@ func TestVMTasksDestroysItsCollector(t *testing.T) {
 // that may read events but not task history: the events still come back, with
 // the reason, rather than the whole read failing.
 func TestVMEventsKeepsEventsWhenTaskHistoryCannotBeRead(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.Datacenter, model.Cluster, model.ClusterHost, model.Machine = 1, 1, 2, 1
 	createSimModel(t, model)

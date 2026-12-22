@@ -66,7 +66,6 @@ func licenseModel(m *simulator.Model) {
 }
 
 func TestFetchLicensesReportsProductUsageAndExpirationWithoutKeys(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
 	createSimModel(t, model)
@@ -128,7 +127,6 @@ func TestFetchLicensesReportsProductUsageAndExpirationWithoutKeys(t *testing.T) 
 }
 
 func TestFetchLicensesWithDeniedAssignmentsIsPartialAndKeyFree(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
 	createSimModel(t, model)
@@ -169,7 +167,6 @@ func TestFetchLicensesWithDeniedAssignmentsIsPartialAndKeyFree(t *testing.T) {
 // An account without the license privilege can be handed an empty list rather
 // than an error. That must be unavailable, never a zero-license inventory.
 func TestFetchLicensesEmptyListIsUnavailableNotEmpty(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	licenseModel(model)
 	createSimModel(t, model)

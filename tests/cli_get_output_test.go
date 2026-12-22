@@ -66,7 +66,6 @@ func tagSimulatorVMs(t *testing.T, vc *vcenter, byVM map[string]string) {
 }
 
 func TestGetOutputAndSelectors(t *testing.T) {
-	t.Parallel()
 	vc := startVCenterWithTagging(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -136,7 +135,6 @@ func TestGetOutputAndSelectors(t *testing.T) {
 // -w renders, waits the refresh interval and renders again, until the
 // context ends; ending it is a clean exit, not an error.
 func TestGetWatchRerendersUntilInterrupted(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")

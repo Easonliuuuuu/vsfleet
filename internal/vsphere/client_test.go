@@ -12,7 +12,6 @@ import (
 // denied SessionIsActive. vcsim does not enforce that privilege, so the
 // denial is injected; the connection test must not depend on the call.
 func TestPingSucceedsWithoutSessionValidatePrivilege(t *testing.T) {
-	t.Parallel()
 	c, faults := newSimulator(t, nil)
 	faults.AddRule(&simulator.FaultInjectionRule{
 		MethodName:  "SessionIsActive",
@@ -30,7 +29,6 @@ func TestPingSucceedsWithoutSessionValidatePrivilege(t *testing.T) {
 }
 
 func TestPingReportsAnEndedSession(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	ctx := context.Background()
 	if _, err := c.Ping(ctx); err != nil {

@@ -6,7 +6,6 @@ import (
 )
 
 func TestHostsReportMountedDatastores(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	ctx := context.Background()
 	hosts, err := c.ListHosts(ctx)
@@ -36,7 +35,6 @@ func TestHostsReportMountedDatastores(t *testing.T) {
 }
 
 func TestClustersReportHAConfiguration(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	clusters, err := c.ListClusters(context.Background())
 	if err != nil {

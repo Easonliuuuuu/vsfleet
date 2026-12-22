@@ -14,7 +14,6 @@ import (
 // The simulator's statistics are synthetic, so this checks the wire path and
 // the shape of the result — never the values.
 func TestCollectPerfAgainstSimulator(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) { m.Machine = 3 })
 	ctx := context.Background()
 	idx, err := c.NewIndex(ctx)

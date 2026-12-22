@@ -8,7 +8,6 @@ import (
 )
 
 func TestHostConfigIsExplicitlyOptIn(t *testing.T) {
-	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	ctx := context.Background()
 	idx, err := c.NewIndex(ctx)

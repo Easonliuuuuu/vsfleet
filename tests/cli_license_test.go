@@ -135,7 +135,6 @@ func coverageStatus(t *testing.T, dir, sheet string) (status, message string, fo
 }
 
 func TestDefaultAssessmentDoesNotCollectLicenses(t *testing.T) {
-	t.Parallel()
 	vc := startLicensedVCenter(t, nil)
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")
@@ -167,7 +166,6 @@ func TestDefaultAssessmentDoesNotCollectLicenses(t *testing.T) {
 }
 
 func TestLicenseAssessmentReportsMetadataAndNeverAKey(t *testing.T) {
-	t.Parallel()
 	vc := startLicensedVCenter(t, nil)
 	r := newRunner(t)
 	r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")
@@ -259,7 +257,6 @@ func TestLicenseAssessmentReportsMetadataAndNeverAKey(t *testing.T) {
 }
 
 func TestLicenseAssessmentWithDeniedAssignmentsIsExplicit(t *testing.T) {
-	t.Parallel()
 	vc := startLicensedVCenter(t, func(model *simulator.Model) {
 		model.Service.FaultInjector().AddRule(&simulator.FaultInjectionRule{
 			MethodName: "QueryAssignedLicenses", ObjectType: "*", ObjectName: "*", Probability: 1, Enabled: true,
@@ -298,7 +295,6 @@ func TestLicenseAssessmentWithDeniedAssignmentsIsExplicit(t *testing.T) {
 // A read-only account can be given an empty list instead of an error. That
 // must never render as an apparently complete, license-free estate.
 func TestLicenseAssessmentWithEmptyListIsUnavailable(t *testing.T) {
-	t.Parallel()
 	vc := startLicensedVCenter(t, func(model *simulator.Model) {
 		m := model.Map()
 		lm := m.Get(types.ManagedObjectReference{Type: "LicenseManager", Value: "LicenseManager"}).(*simulator.LicenseManager)

@@ -29,7 +29,6 @@ func (p *countingPrompt) Store(context.Context, credentials.Ref, credentials.Cre
 func (p *countingPrompt) Delete(context.Context, credentials.Ref) error { return errDeclined }
 
 func TestDiagnoseSessionReusesLiveLoginForPromptPassword(t *testing.T) {
-	t.Parallel()
 	tests := []struct {
 		name      string
 		live      bool

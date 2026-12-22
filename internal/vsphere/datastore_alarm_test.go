@@ -9,7 +9,6 @@ import (
 )
 
 func TestListDatastoresReadsTriggeredAlarms(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.Datastore = 2
 	createSimModel(t, model)

@@ -55,7 +55,6 @@ func coverageRow(t *testing.T, dir, sheet string) []string {
 }
 
 func TestDefaultAssessmentNeverBrowsesDatastoresAndSaysVFileInfoIsNotCaptured(t *testing.T) {
-	t.Parallel()
 	r, vc, db, _ := fileInventoryEstate(t)
 	// A default capture must not issue a recursive datastore search at all.
 	vc.Service.FaultInjector().AddRule(&simulator.FaultInjectionRule{MethodName: "SearchDatastoreSubFolders_Task", ObjectType: "*", ObjectName: "*", Probability: 1, FaultType: simulator.FaultTypeNoPermission, Message: "browsing must be opt-in", Enabled: true})
@@ -79,7 +78,6 @@ func TestDefaultAssessmentNeverBrowsesDatastoresAndSaysVFileInfoIsNotCaptured(t 
 }
 
 func TestFileInventoryLimitFlagsDoNotSilentlyEnableBrowsing(t *testing.T) {
-	t.Parallel()
 	r, _, db, _ := fileInventoryEstate(t)
 	_, _, err := r.run("", "--db", db, "capture", "run", "--all-contexts", "--file-inventory-max-files", "5")
 	if err == nil || !strings.Contains(err.Error(), "--datastore-file-inventory") {
@@ -99,7 +97,6 @@ func TestFileInventoryLimitFlagsDoNotSilentlyEnableBrowsing(t *testing.T) {
 }
 
 func TestFileInventoryCaptureExportsFilesAndIsOfflineAndByteIdentical(t *testing.T) {
-	t.Parallel()
 	r, _, db, _ := fileInventoryEstate(t)
 	stdout := r.mustRun("", "--db", db, "capture", "run", "--all-contexts", "--datastore-file-inventory", "-o", "json")
 	var run struct {
@@ -175,7 +172,6 @@ func TestFileInventoryCaptureExportsFilesAndIsOfflineAndByteIdentical(t *testing
 }
 
 func TestFileInventoryTruncationAndDenialAreVisibleInHumanAndMachineOutput(t *testing.T) {
-	t.Parallel()
 	r, vc, db, _ := fileInventoryEstate(t)
 	stdout, stderr, err := r.run("", "--db", db, "capture", "run", "--all-contexts", "--datastore-file-inventory", "--file-inventory-max-files", "2")
 	if err != nil {

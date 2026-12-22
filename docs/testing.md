@@ -16,8 +16,12 @@ go test -race ./...
 go vet ./...
 ```
 
-The CI `build` job runs these on Linux, macOS, and Windows. Linux also records
-whole-suite coverage, without enforcing a percentage threshold:
+The CI `build-linux` job shards these across Linux runners with `-race` and
+merges whole-suite coverage, without enforcing a percentage threshold.
+`build-windows` runs the suite without `-race` on every push and PR;
+`build-macos` runs without `-race` on `main` pushes, manual runs, and PRs that
+touch OS-sensitive paths (other PRs cross-check `GOOS=darwin` vet and build on
+Linux):
 
 ```sh
 go test -race -covermode=atomic -coverpkg=./... -coverprofile=coverage.out ./...

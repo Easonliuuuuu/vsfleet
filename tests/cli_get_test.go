@@ -12,7 +12,6 @@ import (
 )
 
 func TestGetArgumentForms(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

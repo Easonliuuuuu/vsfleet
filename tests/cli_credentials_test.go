@@ -29,7 +29,6 @@ func (r *runner) addNonInteractiveContext(name string, vc *vcenter, ref string, 
 }
 
 func TestContextResolvesAnEnvironmentCredential(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 
@@ -57,7 +56,6 @@ func TestContextResolvesAnEnvironmentCredential(t *testing.T) {
 }
 
 func TestContextResolvesAFileCredential(t *testing.T) {
-	t.Parallel()
 	path := filepath.Join(t.TempDir(), "vcenter-password")
 	if err := os.WriteFile(path, []byte(testPassword+"\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -73,7 +71,6 @@ func TestContextResolvesAFileCredential(t *testing.T) {
 }
 
 func TestContextResolvesAnExecCredential(t *testing.T) {
-	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the helper fixture is a shell script")
 	}
@@ -100,7 +97,6 @@ func TestContextResolvesAnExecCredential(t *testing.T) {
 // piped in and try it as a password. It must fail and say what is wrong, and
 // it must leave standard input alone.
 func TestNonInteractiveCredentialMissDoesNotConsumeStandardInput(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 
@@ -126,7 +122,6 @@ func TestNonInteractiveCredentialMissDoesNotConsumeStandardInput(t *testing.T) {
 // a password on standard input and then dropping it silently would leave an
 // operator believing a secret was saved that never was.
 func TestPasswordStdinIsRejectedForReadOnlySchemes(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 
@@ -152,7 +147,6 @@ func TestPasswordStdinIsRejectedForReadOnlySchemes(t *testing.T) {
 }
 
 func TestUnknownCredentialSchemeNamesTheSupportedOnes(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 

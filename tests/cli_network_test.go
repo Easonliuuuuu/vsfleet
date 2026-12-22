@@ -47,7 +47,6 @@ func mustURL(t *testing.T, value string) *url.URL {
 }
 
 func TestAssessmentNetworkComparisonUsesCrossVCenterEvidence(t *testing.T) {
-	t.Parallel()
 	left := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

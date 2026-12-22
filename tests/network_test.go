@@ -12,7 +12,6 @@ import (
 const remoteOnlyHost = "vcsa.customer-a.internal"
 
 func TestSOCKS5WithRemoteDNS(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startSOCKS(t, map[string]string{remoteOnlyHost: vc.Address})
 
@@ -65,7 +64,6 @@ func TestSOCKS5WithRemoteDNS(t *testing.T) {
 }
 
 func TestSOCKS5WithoutRemoteDNSCannotResolve(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startSOCKS(t, map[string]string{remoteOnlyHost: vc.Address})
 
@@ -97,7 +95,6 @@ func TestSOCKS5WithoutRemoteDNSCannotResolve(t *testing.T) {
 }
 
 func TestSOCKS5ProxyOffline(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startSOCKS(t, nil)
 	address := proxy.Address()
@@ -132,7 +129,6 @@ func TestSOCKS5ProxyOffline(t *testing.T) {
 }
 
 func TestTLSThumbprintMismatch(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	wrong := strings.Repeat("AB:", 31) + "AB"
 
@@ -160,7 +156,6 @@ func TestTLSThumbprintMismatch(t *testing.T) {
 }
 
 func TestTLSSystemRejectsSelfSignedCertificate(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.mustRun(testPassword+"\n", "config", "set-context",
@@ -185,7 +180,6 @@ func TestTLSSystemRejectsSelfSignedCertificate(t *testing.T) {
 // TestTLSThumbprintDiscovery covers the unattended path: asking for pinning
 // without supplying a fingerprint records the one the server presents.
 func TestTLSThumbprintDiscovery(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.mustRun(testPassword+"\n"+testPassword+"\n", "config", "set-context",
@@ -209,7 +203,6 @@ func TestTLSThumbprintDiscovery(t *testing.T) {
 // configure a proxy credential from the command line, so this never had a
 // path to a real proxy.
 func TestSOCKS5BasicAuth(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startSOCKS(t, nil)
 	proxy.RequireAuth = &socksAuth{Username: "svc-proxy", Password: "proxy-secret"}
@@ -241,7 +234,6 @@ func TestSOCKS5BasicAuth(t *testing.T) {
 }
 
 func TestSOCKS5WrongCredentialFails(t *testing.T) {
-	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startSOCKS(t, nil)
 	proxy.RequireAuth = &socksAuth{Username: "svc-proxy", Password: "proxy-secret"}

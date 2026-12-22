@@ -218,7 +218,6 @@ func startRecordingVCenter(t *testing.T) (string, *soapRecorder) {
 // TestEveryCommandIsReadOnly drives every command that talks to a vCenter and
 // asserts that nothing outside readOnlyMethods was ever sent.
 func TestEveryCommandIsReadOnly(t *testing.T) {
-	t.Parallel()
 	endpoint, rec := startRecordingVCenter(t)
 
 	r := newRunner(t)
@@ -324,7 +323,6 @@ func outsideSourceTree(root, path string, d fs.DirEntry) bool {
 // operations, so each one lives in a file a reviewer reads before approving a
 // new call to a vCenter.
 func TestOnlyPerfAndBrowserShimsDefineFault(t *testing.T) {
-	t.Parallel()
 	root := ".."
 	var faultMethods []string
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -511,7 +509,6 @@ var mutatingPackages = []string{
 // the API surface a mutation would have to come from. Test files are exempt
 // — they run against vcsim, never a real vCenter, and never ship.
 func TestNoMutationCapablePackageIsImported(t *testing.T) {
-	t.Parallel()
 	root := ".."
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

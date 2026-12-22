@@ -9,7 +9,6 @@ import (
 )
 
 func TestListClustersReadsTriggeredAlarms(t *testing.T) {
-	t.Parallel()
 	model := simulator.VPX()
 	model.ClusterHost = 2
 	createSimModel(t, model)

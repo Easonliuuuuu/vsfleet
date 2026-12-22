@@ -266,7 +266,7 @@ func (m *Model) fleetProblems(height int) []string {
 	if len(rows) == 0 || height < 3 {
 		return nil
 	}
-	lines := []string{"", m.alarmHeader(m.states)}
+	lines := []string{"", m.alarmHeader(m.states, m.width)}
 	visible := visibleProblems(rows, height-2)
 	for _, p := range visible {
 		lines = append(lines, m.problemLine(p, false, true))
@@ -282,13 +282,9 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	if !m.allScope && m.current() != nil && m.hasDashboardHistory() {
 		switch {
 		case key.Matches(msg, k.Captures):
-			cmd := m.enterChanges()
-			m.switchHistoryPane(historyPaneRuns)
-			return cmd
+			return m.openHistoryPane(historyPaneRuns)
 		case key.Matches(msg, k.Findings):
-			cmd := m.enterChanges()
-			m.switchHistoryPane(historyPaneHealth)
-			return cmd
+			return m.openHistoryPane(historyPaneHealth)
 		case key.Matches(msg, k.Changes):
 			return m.enterChanges()
 		}

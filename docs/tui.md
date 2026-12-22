@@ -54,15 +54,20 @@ Performance and Capacity.
   come from vCenter, so changing an alarm's thresholds there changes them
   here. Objects with the same alarm share a row.
 - **vsfleet checks** are critical findings from the latest capture that no
-  alarm in the list covers. `F` opens every finding, including warnings.
+  alarm in the list covers.
 - **Capacity** shows usage now, with the fullest cluster, standalone host or
   datastore. Its name is coloured when vCenter has an alarm for it.
 - **Last 24 hours** charts CPU and memory for the whole vCenter.
-- **Changed since** compares two stored captures. `D` opens them.
+- **Changed since** compares two stored captures.
 
-Press `Enter` on a row to list its objects in their own tab, and `Esc` to
-come back. Press `A` for every alarm with its start time, including
-acknowledged ones, which the Overview only counts.
+Use `↑`/`↓` and `Enter` to open any line with an arrow, and `Esc` to come
+back to it. The arrow names where it leads:
+
+- A row lists its objects in their own tab.
+- **→ All alarms** lists every alarm with its start time, including
+  acknowledged ones, which the Overview only counts.
+- **→ Health** lists every finding, including warnings.
+- **→ Changes** lists what changed.
 
 An account sees alarms only on objects it has access to. The Overview says
 so when some hosts are hidden. A context limited to one datacenter does not
@@ -104,7 +109,7 @@ the highest reported CPU or memory percentage. Press `4` to compare
 window. The cursor moves to that resource if it appears in the filtered
 inventory. VMs without a matching runtime host appear in the unplaced count.
 
-From the dashboard, three shortcuts open stored history. The capture IDs
+From any dashboard page, three shortcuts also open stored history. The capture IDs
 and dates identify the evidence behind the summaries.
 Changing the chart range leaves both summaries unchanged.
 

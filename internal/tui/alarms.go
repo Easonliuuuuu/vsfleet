@@ -105,6 +105,8 @@ type problem struct {
 	name    string
 	kind    vsphere.Kind // empty when no resource tab lists the object
 	objects []problemObject
+	// opens is the full list a heading leads to; empty on a problem row.
+	opens overviewList
 }
 
 type problemObject struct {

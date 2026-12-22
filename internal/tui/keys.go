@@ -67,6 +67,7 @@ type keyMap struct {
 	History     key.Binding
 	Migration   key.Binding
 	Captures    key.Binding
+	AllAlarms   key.Binding
 	Findings    key.Binding
 	Changes     key.Binding
 	Capture     key.Binding
@@ -230,6 +231,7 @@ func defaultKeys() keyMap {
 		Doctor:         key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "diagnose")),
 		Dashboard:      key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "dashboard")),
 		Migration:      key.NewBinding(key.WithKeys("M"), key.WithHelp("M", "toggle migration")),
+		AllAlarms:      key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "all alarms")),
 		Captures:       key.NewBinding(key.WithKeys("C"), key.WithHelp("C", "captures")),
 		Findings:       key.NewBinding(key.WithKeys("F"), key.WithHelp("F", "findings")),
 		Changes:        key.NewBinding(key.WithKeys("D"), key.WithHelp("D", "changes")),
@@ -587,6 +589,16 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
 		if m.showsCapacityHistory() && m.capacityHistory.auditing {
 			return []key.Binding{described(k.Back, "esc", "capacity"), k.PerfRange, described(k.Down, "↑↓", "scroll"), k.Reload, k.Help, k.Quit}
+		}
+		if m.showsOverview() {
+			if m.overview.listed {
+				return []key.Binding{described(k.Back, "esc", "overview"), described(k.Down, "↑↓", "select"), described(k.Open, "enter", "show object"), k.Reload, k.Help, k.Quit}
+			}
+			hints = append([]key.Binding{described(k.Down, "↑↓", "select"), k.Open, k.AllAlarms}, hints...)
+			if m.offersFirstCapture() {
+				hints = append([]key.Binding{k.Capture}, hints...)
+			}
+			return append(hints, k.Back, k.Help, k.Quit)
 		}
 		if m.dashboardCharts() || m.showsCapacityHistory() {
 			hints = append([]key.Binding{k.PerfRange}, hints...)

@@ -16,6 +16,7 @@ func TestDashboardPanelLayout(t *testing.T) {
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	at := dashNow.AddDate(0, 0, -44)
 	m.insights.summary = dashboardSummary{
@@ -54,6 +55,7 @@ func TestSparseDashboardSeries(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	u := m.dashboard.data.CPU
 	for i := 1; i < len(u.Values); i++ {

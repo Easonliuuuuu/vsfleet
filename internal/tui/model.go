@@ -193,6 +193,8 @@ type contextState struct {
 	// quiet timer refresh. A background refresh may use stored credentials or
 	// an existing session, but it never gets to interrupt the screen for input.
 	allowCredentialPrompt bool
+	// alarms is the last triggered alarm read; see ensureAlarms.
+	alarms alarmState
 	// quiet marks the in-flight read as one nobody asked for — the periodic
 	// background refresh rather than a keystroke. It suppresses the pending
 	// indicator and the success message, so a table being kept current does
@@ -391,6 +393,7 @@ func (s *contextState) reset() {
 	s.stopStages()
 	s.inv = nil
 	s.netTopo = nil
+	s.alarms = alarmState{generation: s.alarms.generation + 1}
 	s.invalidateRows()
 	s.kinds = make(map[vsphere.Kind]*kindState, len(vsphere.AllKinds))
 	for _, kind := range vsphere.AllKinds {
@@ -654,7 +657,8 @@ type Model struct {
 	ctxCursor                 int
 	contextsFrom, historyFrom mode
 	dashboard                 dashboardPerf
-	dashboardCapacityPage     bool
+	dashboardPage             dashboardPage
+	overview                  overviewState
 	insights                  dashboardInsights
 	capacityHistory           capacityHistoryState
 	// returnTo is the screen the form or the delete confirmation was opened
@@ -1451,6 +1455,10 @@ type jumpConstraint struct {
 	kind    vsphere.Kind
 	matcher string
 	value   string
+	// values are the IDs the "morefs" matcher accepts.
+	values []string
+	// dashboard marks a jump the dashboard made, which esc returns to.
+	dashboard bool
 	// label is what the message line reports, so a narrowed table explains
 	// itself instead of just looking short.
 	label string
@@ -1464,6 +1472,8 @@ func (j *jumpConstraint) matches(r row) bool {
 	switch j.matcher {
 	case "moref":
 		return r.target.moref == j.value
+	case "morefs":
+		return r.target.moref != "" && containsString(j.values, r.target.moref)
 	case "host":
 		return r.joins.host == j.value
 	case "cluster":
@@ -1619,7 +1629,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.applyBeginInventory(msg)
 
 	case groupMsg:
-		return m, tea.Batch(m.applyGroup(msg), m.ensureNetTopology(false), m.ensureDashboardPerf(false))
+		return m, tea.Batch(m.applyGroup(msg), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureAlarms())
 
 	case netTopoMsg:
 		m.applyNetTopo(msg)
@@ -1649,6 +1659,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
+	case alarmsMsg:
+		return m, m.applyAlarms(msg)
 	case dashboardPerfMsg:
 		return m, m.applyDashboardPerf(msg)
 	case dashboardTick:
@@ -1877,7 +1889,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
-		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false), m.ensureDashboardInsights(false))
+		return m, tea.Batch(m.handleKey(msg), m.resumeVMPerf(), m.ensureNetTopology(false), m.ensureDashboardPerf(false), m.ensureCapacityHistory(false), m.ensureDashboardInsights(false), m.ensureAlarms())
 	}
 	return m, nil
 }
@@ -2739,6 +2751,9 @@ func (m *Model) handleBrowseKey(msg tea.KeyMsg) tea.Cmd {
 			// is the more specific of the two narrowings, so backing out one
 			// step at a time means the jump first, the way it would if a
 			// filter were typed after arriving at the jump's table.
+			if m.jump.dashboard {
+				m.mode = modeDashboard
+			}
 			m.jump = nil
 			m.clampCursor()
 		case m.filter.Value() != "":

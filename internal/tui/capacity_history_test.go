@@ -14,6 +14,7 @@ func TestCapacityHistoryNavigation(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0", ">", "tab")
 	if view := ansi.Strip(m.View()); !strings.Contains(view, "[30d]") || !strings.Contains(view, "none in range · latest ") || !strings.Contains(view, "> longer range") {
 		t.Fatal(view)
@@ -29,7 +30,7 @@ func TestCapacityHistoryNavigation(t *testing.T) {
 	if view := ansi.Strip(m.View()); !strings.Contains(view, "2 → 1") || m.capacityHistory.name != "customer-a" {
 		t.Fatal(view)
 	}
-	press(t, m, "tab")
+	press(t, m, "shift+tab")
 	if !strings.Contains(m.View(), "24h") || len(b.reads) != 3 {
 		t.Fatal(b.reads, m.View())
 	}
@@ -40,6 +41,7 @@ func TestCapacityHistoryCoverage(t *testing.T) {
 	b := &perfFakeBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
+	m.dashboardPage = capacityPageID
 	m.mode = modeDashboard
 	pending := m.ensureCapacityHistory(false)
 	press(t, m, "esc")
@@ -87,6 +89,7 @@ func TestCapacityHistoryCoverage(t *testing.T) {
 func TestAuditNavigationAndMissingData(t *testing.T) {
 	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.dashboardPage = capacityPageID
 	press(t, m, "0", "enter")
 	view := func() string { return ansi.Strip(m.View()) }
 	if v := view(); !strings.Contains(v, "none in range") || strings.Contains(v, "Resource audit") || strings.Contains(v, "enter audit") {

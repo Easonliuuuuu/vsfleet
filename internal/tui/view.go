@@ -239,7 +239,11 @@ func (m *Model) viewMessage() string {
 		// A jump explains a short table the way a filter explains one: the
 		// reader should never be left wondering whether five VMs is really
 		// every VM on this host or whether something failed to load.
-		return truncate(t.accent.Render("showing: "+m.jump.label)+t.dim.Render("  ·  esc clears"), m.width)
+		back := "  ·  esc clears"
+		if m.jump.dashboard {
+			back = "  ·  esc dashboard"
+		}
+		return truncate(t.accent.Render("showing: "+m.jump.label)+t.dim.Render(back), m.width)
 	}
 	if m.mode == modeBrowse && m.folderView() && (m.message == "" || m.messageInventory) {
 		// Where you are outranks the load summary, but not an error.
@@ -1270,27 +1274,30 @@ func (m *Model) helpLines() []string {
 		// Each page's keys under its own name; keys that work on every
 		// page go under Navigation.
 		sections = []helpSection{
+			{"Overview", []key.Binding{
+				described(k.Down, "↑/↓", "choose problem"),
+				described(k.Open, "enter", "show its objects"),
+				k.AllAlarms,
+			}},
 			{"Performance", []key.Binding{
-				described(k.NextPane, "tab", "Capacity page"),
 				described(k.PerfRange, "< / >", "chart range"),
 				described(k.Kind, "4", "compare clusters"),
 				described(k.Reload, "r", "refresh charts"),
 			}},
 			{"Capacity", []key.Binding{
-				described(k.NextPane, "tab", "Performance page"),
 				described(k.PerfRange, "< / >", "captures range"),
 				described(k.Down, "↑/↓", "scroll"),
 				described(k.Open, "enter", "resource audit"),
 				described(k.Reload, "r", "reload vCenter"),
 				k.ReloadAll,
 			}},
-			{"Navigation", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
+			{"Navigation", []key.Binding{described(k.NextPane, "tab", "next page"), k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
 			{"Stored captures", []key.Binding{described(k.Findings, "F", "health findings"), described(k.Changes, "D", "compare captures"), k.Captures}},
 		}
 		if m.allScope {
 			sections = []helpSection{
 				{"Compare vCenters", []key.Binding{described(k.Down, "↑/↓", "choose vCenter"), described(k.Open, "enter", "open vCenter"), k.ReloadAll}},
-				sections[2],
+				{"Navigation", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
 			}
 		}
 	}

@@ -40,6 +40,7 @@ func TestDashboardPerformanceNavigation(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	for i, rng := range perfRanges {
 		if i > 0 {
@@ -69,7 +70,7 @@ func TestDashboardPerformanceNavigation(t *testing.T) {
 	if len(b.reads) != 4 || !strings.Contains(m.View(), "[Capacity]") {
 		t.Fatalf("unexpected reads: %v", b.reads)
 	}
-	press(t, m, "tab", "a")
+	press(t, m, "shift+tab", "a")
 	if len(b.reads) != 4 {
 		t.Fatal("fleet comparison launched a query")
 	}
@@ -84,6 +85,7 @@ func TestDashboardPerformanceRefresh(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	old := m.dashboard.generation
 	b.err = errors.New("reading timed out")
@@ -115,6 +117,7 @@ func TestDashboardTimerFollowsVisibleRange(t *testing.T) {
 		delays = append(delays, wait)
 		return nil
 	}
+	m.dashboardPage = performancePage
 	press(t, m, "0", ">")
 	if len(delays) != 2 || delays[0] != 20*time.Second || delays[1] != 5*time.Minute {
 		t.Fatalf("refresh cadence: %v", delays)
@@ -139,6 +142,7 @@ func TestDashboardCancelsPendingRead(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
+	m.dashboardPage = performancePage
 	m.mode = modeDashboard
 	pending := m.ensureDashboardPerf(false)
 	if pending == nil || m.ensureDashboardPerf(true) != nil {
@@ -166,6 +170,7 @@ func TestDashboardClusterComparison(t *testing.T) {
 	m := newTestModel(t, backend.fakeBackend, Options{Current: "prod"})
 	m.backend = backend
 	m.width, m.height = 80, 24
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	m.dashboard.data.CPU.Values = []float64{60, 70}
 	if g, f, v, ok := m.dashboard.busiest(); !ok || g != b || f != cpuChart || v != 70 {
@@ -220,6 +225,7 @@ func TestDashboardLastSampleCoverage(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
 	m.width, m.height = 80, 24
+	m.dashboardPage = performancePage
 	press(t, m, "0", ">")
 	data := &m.dashboard.data
 	data.Hosts = 2

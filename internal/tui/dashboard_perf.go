@@ -41,7 +41,7 @@ type dashboardTick uint64
 
 func (m *Model) dashboardCharts() bool {
 	_, ok := m.backend.(hostHistoryBackend)
-	return ok && m.mode == modeDashboard && !m.allScope && m.current() != nil && !m.dashboardCapacityPage
+	return ok && m.mode == modeDashboard && !m.allScope && m.current() != nil && m.dashboardPage == performancePage
 }
 
 func (m *Model) canReadDashboardPerf(st *contextState) bool {
@@ -64,6 +64,9 @@ func (m *Model) ensureDashboardPerf(force bool) tea.Cmd {
 		return nil
 	}
 	rng := perfRanges[p.index]
+	if m.showsOverview() {
+		rng = perfRanges[overviewRange]
+	}
 	if p.cc != st.cc || p.rng != rng {
 		if p.cancel != nil {
 			p.cancel()

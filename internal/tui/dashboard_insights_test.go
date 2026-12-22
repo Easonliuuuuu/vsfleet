@@ -20,6 +20,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
 	m.width, m.height = 80, 24
+	m.dashboardPage = performancePage
 	press(t, m, "0", "down")
 	gen := m.insights.generation
 	press(t, m, ">")
@@ -123,6 +124,7 @@ func TestDashboardInsightsShowCaptureAge(t *testing.T) {
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	at := dashNow.AddDate(0, 0, -42)
 	m.insights.summary = dashboardSummary{
@@ -150,6 +152,7 @@ func TestDashboardSharedNavigation(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	m.backend = b
 	m.width, m.height = 100, 30
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	footer := m.viewKeys()
 	for _, page := range []string{"[Performance]", "[Capacity]"} {

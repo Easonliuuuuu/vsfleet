@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
+	"github.com/easonliuuuuu/vsfleet/internal/health"
 )
 
 type dashboardInsights struct {
@@ -27,7 +28,13 @@ type dashboardSummary struct {
 	changes, diffSource    string
 	// healthAt and diffAt date the evidence, so its age is shown against
 	// the current clock rather than frozen when the summary was read.
-	healthAt, diffAt time.Time
+	healthAt, diffAt, baseAt time.Time
+	// The Overview lists critical findings itself and only counts warnings.
+	critical []health.Finding
+	warnings int
+	// uncaptured means the vCenter has no stored capture yet, incomplete
+	// that the latest one failed.
+	uncaptured, incomplete bool
 }
 
 func (m *Model) hasDashboardHistory() bool {
@@ -70,15 +77,21 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 	h := readHistoryHealth(ctx, service, scope)
 	switch {
 	case errors.Is(h.err, assessment.ErrUnknownStoredContext):
-		out.findings = "No stored capture"
+		out.findings, out.uncaptured = "No stored capture", true
 	case h.err != nil:
 		out.findings = "Unavailable · open Health for details"
 	default:
 		out.healthSource, out.healthAt = fmt.Sprintf("#%d · %s", h.report.RunID, h.capturedAt.Local().Format("02 Jan 2006")), h.capturedAt
 		c := h.report.Counts
+		out.warnings = c.Warning
+		for _, f := range h.report.Findings {
+			if f.Severity == health.SeverityCritical {
+				out.critical = append(out.critical, f)
+			}
+		}
 		out.findings = fmt.Sprintf("%d critical · %s · %d info", c.Critical, countWord(c.Warning, "warning", "warnings"), c.Info)
 		if len(h.missed) > 0 {
-			out.findings = "Collection incomplete"
+			out.findings, out.incomplete = "Collection incomplete", true
 		} else {
 			for _, rule := range h.report.Rules {
 				if incompleteRule(rule) || len(rule.Partial) > 0 {
@@ -110,6 +123,7 @@ func readDashboardSummary(ctx context.Context, service *assessment.Service, name
 		return out
 	}
 	out.diffSource, out.diffAt = fmt.Sprintf("#%d → #%d · %s", base, target, d.Target.StartedAt.Local().Format("02 Jan 2006")), d.Target.StartedAt
+	out.baseAt = d.Base.StartedAt
 	out.changes = countWord(len(d.VMs), "VM", "VMs") + " · " + countWord(len(d.Snapshots), "snapshot", "snapshots") + " · " + countWord(len(d.Resources), "resource", "resources")
 	if len(d.Coverage) > 0 || len(d.Warnings) > 0 {
 		out.changes = "gaps · " + out.changes

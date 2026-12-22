@@ -25,6 +25,7 @@ func TestClusterTrendsFromDashboard(t *testing.T) {
 	b.groups = append(b.groups, vsphere.GroupHistory{ComputeGroup: vsphere.ComputeGroup{Name: other.Name, Path: other.Path}, CPU: vsphere.HostUsage{Values: []float64{11, 15}}})
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
+	m.dashboardPage = performancePage
 	press(t, m, "0", "4", "enter", "3")
 	if view := ansi.Strip(m.View()); m.mode != modeDetail || !strings.Contains(view, "[3 Trends]") || !strings.Contains(view, "last 74.0%") {
 		t.Fatal(view)
@@ -52,6 +53,7 @@ func TestDashboardFocusesHighestCluster(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
 	m.width, m.height = 100, 30
+	m.dashboardPage = performancePage
 	press(t, m, "0")
 	data := &m.dashboard.data
 	data.CPU.Values = []float64{60, 30}

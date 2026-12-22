@@ -26,6 +26,18 @@ const (
 // the Performance page is on.
 const overviewRange = 1
 
+// overviewList is a full list the Overview only summarizes. Its heading opens
+// it, the way a problem row opens its objects.
+type overviewList string
+
+const (
+	alarmsList  overviewList = "All alarms"
+	healthList  overviewList = "Health"
+	changesList overviewList = "Changes"
+)
+
+func (l overviewList) stop() problem { return problem{key: "list\x00" + string(l), opens: l} }
+
 // overviewState is the Overview's cursor. It follows a row by key, so a
 // refresh that reorders the list cannot move the cursor onto another problem.
 type overviewState struct {
@@ -116,8 +128,22 @@ func visibleProblems(rows []problem, lines int) []problem {
 	return rows
 }
 
-func (p overviewPlan) selectable() []problem {
-	return append(append([]problem(nil), visibleProblems(p.alarms, p.alarmRows)...), visibleProblems(p.checks, p.checkRows)...)
+// stops is every line the cursor visits, top to bottom. A heading stays a
+// stop while its section reloads, so Enter never lands on another line.
+func (m *Model) stops(p overviewPlan) []problem {
+	var out []problem
+	if _, ok := m.backend.(alarmBackend); ok {
+		out = append(out, alarmsList.stop())
+	}
+	out = append(out, visibleProblems(p.alarms, p.alarmRows)...)
+	if m.hasDashboardHistory() {
+		out = append(out, healthList.stop())
+	}
+	out = append(out, visibleProblems(p.checks, p.checkRows)...)
+	if p.changes {
+		out = append(out, changesList.stop())
+	}
+	return out
 }
 
 func (m *Model) overviewCursor(rows []problem) int {
@@ -126,7 +152,31 @@ func (m *Model) overviewCursor(rows []problem) int {
 			return i
 		}
 	}
+	// Start on the first problem rather than on the heading above it.
+	for i := range rows {
+		if rows[i].opens == "" {
+			return i
+		}
+	}
 	return 0
+}
+
+func (m *Model) openOverviewList(l overviewList) tea.Cmd {
+	switch l {
+	case alarmsList:
+		m.overview.listed, m.overview.cursor = true, 0
+	case healthList:
+		return m.openHistoryPane(historyPaneHealth)
+	case changesList:
+		return m.openHistoryPane(historyPaneChanges)
+	}
+	return nil
+}
+
+func (m *Model) openHistoryPane(pane int) tea.Cmd {
+	cmd := m.enterChanges()
+	m.switchHistoryPane(pane)
+	return cmd
 }
 
 func (m *Model) handleOverviewKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -159,7 +209,7 @@ func (m *Model) handleOverviewKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		o.cursor = clamp(o.cursor, 0, max(0, len(alarms)-1))
 		return nil, true
 	}
-	rows := m.planOverview(m.current()).selectable()
+	rows := m.stops(m.planOverview(m.current()))
 	at := m.overviewCursor(rows)
 	switch {
 	case key.Matches(msg, k.Up), key.Matches(msg, k.Down):
@@ -172,11 +222,15 @@ func (m *Model) handleOverviewKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			o.key = rows[clamp(at, 0, len(rows)-1)].key
 		}
 	case key.Matches(msg, k.Open):
-		if at < len(rows) {
-			m.openProblem(rows[at])
+		if at >= len(rows) {
+			return nil, true
 		}
+		if l := rows[at].opens; l != "" {
+			return m.openOverviewList(l), true
+		}
+		m.openProblem(rows[at])
 	case key.Matches(msg, k.AllAlarms):
-		o.listed, o.cursor = true, 0
+		return m.openOverviewList(alarmsList), true
 	case key.Matches(msg, k.Capture) && m.offersFirstCapture():
 		return m.captureCommand(), true
 	case key.Matches(msg, k.Reload):
@@ -228,35 +282,41 @@ func (m *Model) viewOverview(st *contextState) []string {
 		return append(lines, m.viewAlarmList(st, m.bodyHeight()-1)...)
 	}
 	p := m.planOverview(st)
-	rows := p.selectable()
-	at := m.overviewCursor(rows)
+	rows := m.stops(p)
+	selected := ""
+	if len(rows) > 0 {
+		selected = rows[m.overviewCursor(rows)].key
+	}
 	gap := func() {
 		if p.gaps > 0 {
 			p.gaps--
 			lines = append(lines, "")
 		}
 	}
-	section := func(problems []problem, count, first int, more string) {
+	section := func(problems []problem, count int) {
 		visible := visibleProblems(problems, count)
 		for i := range visible {
-			lines = append(lines, m.problemLine(visible[i], first+i == at, false))
+			lines = append(lines, m.problemLine(visible[i], visible[i].key == selected, false))
 		}
 		if hidden := problems[len(visible):]; len(hidden) > 0 {
-			lines = append(lines, joinEnds("  "+hiddenProblems(hidden, len(visible) > 0), t.accent.Render(more), m.width))
+			lines = append(lines, t.dim.Render("  "+hiddenProblems(hidden, len(visible) > 0)))
 		}
 	}
 
-	lines = append(lines, m.alarmHeader([]*contextState{st}))
+	heading := func(l overviewList, text func(int) string) {
+		lines = append(lines, m.overviewHeading(l, rows, selected, text))
+	}
+	heading(alarmsList, func(w int) string { return m.alarmHeader([]*contextState{st}, w) })
 	if len(p.alarms) == 0 {
 		lines = append(lines, m.noAlarms(st))
 	}
-	section(p.alarms, p.alarmRows, 0, "A all alarms")
+	section(p.alarms, p.alarmRows)
 	gap()
-	lines = append(lines, m.checksHeader(p.checks))
+	heading(healthList, func(w int) string { return m.checksHeader(p.checks, w) })
 	if len(p.checks) == 0 {
 		lines = append(lines, m.noChecks())
 	}
-	section(p.checks, p.checkRows, len(visibleProblems(p.alarms, p.alarmRows)), "F all findings")
+	section(p.checks, p.checkRows)
 	if p.resources {
 		gap()
 		lines = append(lines, m.overviewCapacity(st)...)
@@ -267,12 +327,29 @@ func (m *Model) viewOverview(st *contextState) []string {
 	}
 	if p.changes {
 		gap()
-		lines = append(lines, m.changesLine())
+		heading(changesList, m.changesLine)
 	}
 	for i := range lines {
 		lines[i] = truncate(lines[i], m.width)
 	}
 	return scrollLines(lines, 0, m.bodyHeight())
+}
+
+// overviewHeading draws a section heading, with where Enter leads when the
+// heading is a stop. text gets the width it has to fit.
+func (m *Model) overviewHeading(l overviewList, rows []problem, selected string, text func(int) string) string {
+	t, key, tail := m.theme, l.stop().key, ""
+	for i := range rows {
+		if rows[i].key == key && m.width >= 60 {
+			tail = "  → " + string(l)
+		}
+	}
+	w := m.width - 2 - ansi.StringWidth(tail)
+	line := padStyled(text(w), w)
+	if key == selected {
+		return t.focused.Render(glyphCursor + " " + ansi.Strip(line) + tail)
+	}
+	return "  " + line + t.accent.Render(tail)
 }
 
 // overviewTimes says when the live figures were read.
@@ -291,7 +368,7 @@ func (m *Model) overviewTimes(st *contextState) string {
 	return out
 }
 
-func (m *Model) alarmHeader(states []*contextState) string {
+func (m *Model) alarmHeader(states []*contextState, width int) string {
 	t := m.theme
 	title := t.title.Render("VCENTER ALARMS")
 	var notes []string
@@ -336,12 +413,12 @@ func (m *Model) alarmHeader(states []*contextState) string {
 	}
 	right := strings.Join(parts, t.dim.Render(" · "))
 	if len(notes) > 0 {
-		room := m.width - ansi.StringWidth(title) - ansi.StringWidth(right) - 4
+		room := width - ansi.StringWidth(title) - ansi.StringWidth(right) - 4
 		if room >= 12 {
 			title += "  " + t.warn.Render(truncate(strings.Join(notes, " · "), room))
 		}
 	}
-	return joinEnds(title, right, m.width)
+	return joinEnds(title, right, width)
 }
 
 // noAlarms words an empty list. Only a read that could see every host may say
@@ -359,7 +436,7 @@ func (m *Model) noAlarms(st *contextState) string {
 	case !a.read():
 		return t.warn.Render("  Alarms not read · r reload")
 	case len(a.list.Alarms) > 0:
-		return t.dim.Render("  Every triggered alarm is acknowledged · A shows them")
+		return t.dim.Render("  Every triggered alarm is acknowledged")
 	case a.list.HostsHidden:
 		return t.dim.Render("  No alarms on the objects this account can see")
 	default:
@@ -367,30 +444,32 @@ func (m *Model) noAlarms(st *contextState) string {
 	}
 }
 
-func (m *Model) checksHeader(checks []problem) string {
+func (m *Model) checksHeader(checks []problem, width int) string {
 	t, s := m.theme, &m.insights.summary
-	title := t.title.Render("VSFLEET CHECKS")
+	const title = "VSFLEET CHECKS"
 	if m.insights.cancel != nil || s.healthAt.IsZero() {
-		return title
+		return t.title.Render(title)
 	}
 	id, _, _ := strings.Cut(s.healthSource, " · ")
 	age := captureAge(s.healthAt, m.now())
-	if m.width >= 115 {
-		title += "  " + t.dim.Render("not covered by an alarm · capture "+id+" "+age)
-	} else if m.width >= 60 {
-		title += "  " + t.dim.Render("capture "+id+" "+age)
-	}
 	n := 0
 	for i := range checks {
 		n += len(checks[i].objects)
 	}
-	right := t.dim.Render(fmt.Sprintf("%d critical · %s", n, countWord(s.warnings, "warning", "warnings")))
-	if m.width >= 90 {
-		right += "  " + t.accent.Render("F all findings")
-	} else if m.width >= 75 {
-		right += "  " + t.accent.Render("F all")
+	counts := fmt.Sprintf("%d critical · %s", n, countWord(s.warnings, "warning", "warnings"))
+	short := compactDashboardCounts.Replace(counts)
+	// The age goes last: an old capture must not pass for a current one.
+	for _, v := range [][2]string{
+		{"not covered by an alarm · capture " + id + " " + age, counts},
+		{"capture " + id + " " + age, counts},
+		{age, counts},
+		{age, short},
+	} {
+		if len(title)+2+ansi.StringWidth(v[0])+2+ansi.StringWidth(v[1]) <= width {
+			return joinEnds(t.title.Render(title)+"  "+t.dim.Render(v[0]), t.dim.Render(v[1]), width)
+		}
 	}
-	return joinEnds(title, right, m.width)
+	return t.title.Render(title) + "  " + t.dim.Render(age)
 }
 
 func (m *Model) noChecks() string {
@@ -515,7 +594,7 @@ func (m *Model) listedAlarms() []vsphere.TriggeredAlarm {
 
 func (m *Model) viewAlarmList(st *contextState, height int) []string {
 	t, o := m.theme, &m.overview
-	lines := []string{m.alarmHeader([]*contextState{st})}
+	lines := []string{m.alarmHeader([]*contextState{st}, m.width)}
 	alarms := m.listedAlarms()
 	if len(alarms) == 0 {
 		return append(lines, m.noAlarms(st))
@@ -655,7 +734,7 @@ func (m *Model) overviewCapacity(st *contextState) []string {
 	if showTop {
 		head += "FULLEST"
 	}
-	lines := []string{t.title.Render(pad("CAPACITY", 13, false)) + t.header.Render(head)}
+	lines := []string{t.title.Render("  "+pad("CAPACITY", 11, false)) + t.header.Render(head)}
 	for _, r := range []struct {
 		family chartFamily
 		sample capacitySample
@@ -707,7 +786,7 @@ func (m *Model) overviewCharts(st *contextState) bool {
 func (m *Model) overviewUsage(height int, axis bool) []string {
 	p, t := &m.dashboard, m.theme
 	rng := perfRanges[overviewRange]
-	title := t.title.Render("LAST 24 HOURS")
+	title := "  " + t.title.Render("LAST 24 HOURS")
 	total := 1 + 1 + height
 	if axis {
 		total++
@@ -780,21 +859,21 @@ func padStyled(s string, w int) string {
 	return s + strings.Repeat(" ", max(0, w-ansi.StringWidth(s)))
 }
 
-func (m *Model) changesLine() string {
+func (m *Model) changesLine(width int) string {
 	t, s := m.theme, &m.insights.summary
-	title := "CHANGES"
 	if m.insights.cancel != nil || m.insights.name != m.current().cc.Name {
-		return t.title.Render(title) + "  " + t.dim.Render("Comparing captures…")
+		return t.title.Render("CHANGES") + "  " + t.dim.Render("Comparing captures…")
 	}
 	if s.baseAt.IsZero() {
-		return joinEnds(t.title.Render(title)+"  "+t.dim.Render(s.changes), t.accent.Render("D changes"), m.width)
+		return t.title.Render("CHANGES") + "  " + t.dim.Render(s.changes)
 	}
-	title = "CHANGED SINCE " + strings.ToUpper(s.baseAt.Local().Format("2 Jan"))
-	left := t.title.Render(title) + "  " + s.changes
-	right := t.accent.Render("D all changes")
+	left := t.title.Render("CHANGED SINCE "+strings.ToUpper(s.baseAt.Local().Format("2 Jan"))) + "  " + s.changes
 	ids, _, _ := strings.Cut(s.diffSource, " · ")
-	if full := left + "  " + t.dim.Render("captures "+ids); ansi.StringWidth(full)+ansi.StringWidth(right)+2 <= m.width {
-		left = full
+	if full := left + "  " + t.dim.Render("captures "+ids); ansi.StringWidth(full) <= width {
+		return full
 	}
-	return joinEnds(left, right, m.width)
+	if ansi.StringWidth(left) > width {
+		left = compactDashboardCounts.Replace(left)
+	}
+	return left
 }

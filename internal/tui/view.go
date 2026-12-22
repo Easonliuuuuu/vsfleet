@@ -1275,8 +1275,8 @@ func (m *Model) helpLines() []string {
 		// page go under Navigation.
 		sections = []helpSection{
 			{"Overview", []key.Binding{
-				described(k.Down, "↑/↓", "choose problem"),
-				described(k.Open, "enter", "show its objects"),
+				described(k.Down, "↑/↓", "select a line"),
+				described(k.Open, "enter", "open what → names"),
 				k.AllAlarms,
 			}},
 			{"Performance", []key.Binding{

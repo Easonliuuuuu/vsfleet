@@ -594,7 +594,7 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 			if m.overview.listed {
 				return []key.Binding{described(k.Back, "esc", "overview"), described(k.Down, "↑↓", "select"), described(k.Open, "enter", "show object"), k.Reload, k.Help, k.Quit}
 			}
-			hints = append([]key.Binding{described(k.Down, "↑↓", "select"), k.Open, k.AllAlarms}, hints...)
+			hints = append([]key.Binding{described(k.Down, "↑↓", "select"), k.Open, described(k.NextPane, "tab", "page")}, hints...)
 			if m.offersFirstCapture() {
 				hints = append([]key.Binding{k.Capture}, hints...)
 			}

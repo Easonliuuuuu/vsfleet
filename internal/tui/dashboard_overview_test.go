@@ -9,6 +9,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/health"
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
@@ -231,6 +232,89 @@ func TestOverviewKeepsCoverage(t *testing.T) {
 		m.width, m.height = w, 30
 		if view := ansi.Strip(m.View()); !strings.Contains(view, "1000/1001 ") {
 			t.Errorf("width %d lost the datastore coverage:\n%s", w, view)
+		}
+	}
+}
+
+// Enter opens every line that shows where it leads, and Esc returns to it.
+func TestOverviewHeadingsOpenLists(t *testing.T) {
+	t.Parallel()
+	b := &alarmFake{dashboardBackend: &dashboardBackend{fakeBackend: twoHealthy()}}
+	b.list.Alarms = []vsphere.TriggeredAlarm{triggered("red", "Host CPU usage", "HostSystem", "h", "esxi-01")}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
+	m.width, m.height = 100, 30
+	press(t, m, "0")
+	cursor := func(want string) {
+		t.Helper()
+		for _, line := range strings.Split(ansi.Strip(m.View()), "\n") {
+			if strings.HasPrefix(line, "▸") {
+				if !strings.Contains(line, want) {
+					t.Fatalf("cursor on %q, want %q", line, want)
+				}
+				return
+			}
+		}
+		t.Fatalf("no cursor:\n%s", m.View())
+	}
+	cursor("Host CPU usage")
+
+	press(t, m, "up")
+	cursor("→ All alarms")
+	press(t, m, "enter")
+	if !m.overview.listed {
+		t.Fatal("alarm heading did not open the list")
+	}
+	press(t, m, "esc")
+	cursor("→ All alarms")
+
+	for _, tt := range []struct {
+		down int
+		want string
+		pane int
+	}{{2, "→ Health", historyPaneHealth}, {1, "→ Changes", historyPaneChanges}} {
+		for range tt.down {
+			press(t, m, "down")
+		}
+		cursor(tt.want)
+		press(t, m, "enter")
+		if m.mode != modeChanges || m.historyPane != tt.pane {
+			t.Fatalf("%s opened mode %v pane %v", tt.want, m.mode, m.historyPane)
+		}
+		press(t, m, "esc")
+		cursor(tt.want)
+	}
+
+	// The letters still work without being on the page.
+	view := ansi.Strip(m.View())
+	for _, hint := range []string{"F all", "D all", "D changes", "A all"} {
+		if strings.Contains(view, hint) {
+			t.Errorf("page still advertises %q", hint)
+		}
+	}
+	press(t, m, "F")
+	if m.mode != modeChanges || m.historyPane != historyPaneHealth {
+		t.Fatal("F stopped working")
+	}
+}
+
+// Old evidence must not pass for current: the age outlasts everything else on
+// a narrow heading.
+func TestOverviewChecksKeepCaptureAge(t *testing.T) {
+	t.Parallel()
+	b := &alarmFake{dashboardBackend: &dashboardBackend{fakeBackend: twoHealthy()}}
+	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
+	m.backend = b
+	press(t, m, "0")
+	m.insights.summary = dashboardSummary{healthSource: "#24 · 26 Jul 2026", healthAt: dashNow.AddDate(0, 0, -42), warnings: 1411}
+	for _, w := range []int{40, 50, 60, 70, 80, 120} {
+		m.width, m.height = w, 24
+		view := ansi.Strip(m.View())
+		if !strings.Contains(view, "42 days ago") {
+			t.Errorf("width %d lost the capture age:\n%s", w, view)
+		}
+		if w >= 60 && !strings.Contains(view, "1411 warn") {
+			t.Errorf("width %d lost the warning count:\n%s", w, view)
 		}
 	}
 }

@@ -42,100 +42,89 @@ Enter
 Wait+Screen /api-01/
 Sleep 1800ms
 
-# Preview a new vCenter connection. Demo never tests or saves the form.
-Type "c"
-Wait+Screen /Contexts/
-Sleep 1200ms
-Type "n"
-Wait+Screen /Add a vCenter/
-Sleep 800ms
-Type@90ms "lab-vc"
-Down
-Type@45ms "https://vcsa.example.invalid"
-Down
-Type@55ms "reader@vsphere.local"
-Down
-Right
-Sleep 2200ms
-Escape
-Wait+Screen /Contexts/
-Sleep 600ms
-Escape
-Sleep 500ms
-
-# Inspect a VM, its CPU and network charts, then its per-VM timeline.
-Type "/"
-Type@120ms "wiki-05"
-Enter
-Sleep 600ms
-Enter
-Wait+Screen /CPU usage/
-Sleep 2500ms
+# Start on what needs attention, then open the first alarm's objects.
+Type "0"
+Wait+Screen /LAST 24 HOURS/
+Sleep 3200ms
 Screenshot docs/assets/vsfleet.png
 Sleep 400ms
-Type "1"
-Wait+Screen /CPU ready/
-Sleep 2000ms
-Type "4"
-Wait+Screen /Transmitted/
-Sleep 2000ms
-Type "h"
-Wait+Screen /stored assessments/
-Sleep 2200ms
-Type "2"
-Wait+Screen /LIVE from prod-vc/
-Sleep 2500ms
-Type "3"
-Wait+Screen /snapshot created/
-Sleep 2500ms
-Escape
-Sleep 500ms
-Escape
-Sleep 500ms
-Escape
-Sleep 500ms
-
-# Inspect the distributed switch, its wiring, and a port group's policies.
-Type "6"
-Wait+Screen /DVS-Production/
-Sleep 1600ms
 Enter
-Wait+Screen /distributed switch/
+Wait+Screen /5 Datastores/
+Sleep 2000ms
+Escape
+Wait+Screen /LAST 24 HOURS/
+Sleep 600ms
+
+# Chart the whole vCenter, then widen the range.
+Tab
+Wait+Screen /Highest/
+Sleep 1800ms
+Type ">"
+Wait+Screen /24h/
+Sleep 1800ms
+
+# Stored captures: growth with fill dates, then what changed.
+Type "H"
+Wait+Screen /FULL BY/
+Sleep 3000ms
+Escape
+Wait+Screen /Highest/
+Sleep 400ms
+Type "D"
+Wait+Screen /baseline/
+Sleep 1200ms
+Down 3
+Sleep 1800ms
+Escape
+Wait+Screen /Highest/
+Sleep 400ms
+
+# Compare clusters side by side.
+Type "4"
+Wait+Screen /compute-b/
+Sleep 2600ms
+
+# Inspect a VM, its CPU charts, then its changes and vCenter events together.
+Type "1"
+Wait+Screen /ad-dc-01/
+Sleep 500ms
+Type "/"
+Type@110ms "wiki-05"
+Enter
+Sleep 500ms
+Enter
+Wait+Screen /CPU usage/
 Sleep 2400ms
 Type "1"
-Wait+Screen /PHYSICAL/
-Sleep 2800ms
+Wait+Screen /Sizing signal/
+Sleep 1800ms
+Type "h"
+Wait+Screen /stored assessments/
+Sleep 900ms
+Type "3"
+Wait+Screen /snapshot created/
+Sleep 2400ms
+Escape
+Sleep 400ms
+Escape
+Sleep 400ms
+Escape
+Sleep 400ms
+
+# Trace a distributed switch down to its physical uplinks.
+Type "6"
+Wait+Screen /DVS-Production/
+Sleep 1300ms
 Enter
-Wait+Screen /Teaming/
+Wait+Screen /distributed switch/
+Sleep 900ms
+Type "1"
+Wait+Screen /PHYSICAL/
 Sleep 2600ms
 Escape
 Sleep 400ms
-Escape
-Sleep 400ms
-Type "v"
-Wait+Screen /VLAN/
-Sleep 2400ms
-Escape
-Sleep 400ms
 
-# Open a vApp with nested members, allocation and startup order.
-Type "7"
-Type "/"
-Type@110ms "api-stack"
-Enter
-Sleep 500ms
-Enter
-Wait+Screen /Members/
-Sleep 2800ms
-Type "s"
-Wait+Screen /busiest first/
-Sleep 2300ms
-Escape
-Sleep 400ms
-Escape
-Sleep 400ms
-
-# Visit the second healthy vCenter, then widen a VM query to the estate.
+# Connect the second vCenter, then search the estate while the third is down.
 Type "c"
 Wait+Screen /Contexts/
 Sleep 1000ms
@@ -144,24 +133,21 @@ Enter
 Wait+Screen /edge-vc  ·  2 connected/
 Type "1"
 Wait+Screen /10.42.0.211/
-Sleep 1600ms
+Sleep 800ms
 Type "a"
 Wait+Screen /all 3 vCenters/
-Sleep 1300ms
+Sleep 1000ms
 Type "/"
 Type@140ms "api-01"
-Sleep 1600ms
+Sleep 1000ms
 Tab
 Wait+Screen /not searched/
-Sleep 3000ms
-Escape
-Sleep 400ms
-Escape
-Sleep 400ms
-
-# Finish on inventory. Never open the History workspace in this tour.
-Sleep 1800ms
+Sleep 3500ms
 Hide
+Escape
+Sleep 300ms
+Escape
+Sleep 300ms
 Type "q"
 Sleep 500ms
 Type `rm -rf -- "$demo_dir"`

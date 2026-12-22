@@ -10,7 +10,7 @@ vsfleet never powers VMs on or off, changes networks, provisions resources,
 manages snapshots, or deletes inventory objects. Estate-wide operations keep
 healthy results when another vCenter fails.
 
-![vsfleet demo command and startup animation, a connection form preview, VM details and timeline, network wiring and policies, vApp members, and estate-wide search](assets/vsfleet.gif){ width="1200" }
+![vsfleet demo command and startup animation, the vCenter dashboard with alarms and capacity, performance charts, storage trends with fill dates, changes between captures, cluster comparison, VM charts and timeline, network wiring, and estate-wide search with one vCenter down](assets/vsfleet.gif){ width="1200" }
 
 <span id="try-it-without-a-vcenter"></span>
 

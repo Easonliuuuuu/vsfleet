@@ -14,11 +14,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/vsfleet.png">
-    <img src="docs/assets/vsfleet.gif" alt="vsfleet demo command and startup animation, a connection form preview, VM details and timeline, network wiring and policies, vApp members, and estate-wide search" width="1200">
+    <img src="docs/assets/vsfleet.gif" alt="vsfleet demo command and startup animation, the vCenter dashboard with alarms and capacity, performance charts, storage trends with fill dates, changes between captures, cluster comparison, VM charts and timeline, network wiring, and estate-wide search with one vCenter down" width="1200">
   </picture>
 </p>
 
-<p align="center"><sub>Explore a synthetic estate: connection setup, VM details and timeline, networks, vApps, and search.</sub></p>
+<p align="center"><sub>Explore a synthetic estate: alarms, capacity trends, changes, clusters, VMs, networks, and search.</sub></p>
 
 <p align="center">
   <a href="#why-vsfleet">Why vsfleet?</a> &bull;

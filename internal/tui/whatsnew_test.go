@@ -48,6 +48,7 @@ func notesKey(k string) tea.KeyMsg {
 }
 
 func TestWhatsNewAnyKeyClosesWithoutActingOnTheKey(t *testing.T) {
+	t.Parallel()
 	p := newWhatsNewFixture(t, 120, 40)
 	next, cmd := p.Update(notesKey("q"))
 	if next != p.inner {
@@ -59,6 +60,7 @@ func TestWhatsNewAnyKeyClosesWithoutActingOnTheKey(t *testing.T) {
 }
 
 func TestWhatsNewCtrlCStillQuits(t *testing.T) {
+	t.Parallel()
 	p := newWhatsNewFixture(t, 120, 40)
 	_, cmd := p.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
 	if cmd == nil {
@@ -70,6 +72,7 @@ func TestWhatsNewCtrlCStillQuits(t *testing.T) {
 }
 
 func TestWhatsNewFullListOpensAndClosesBackToThePopup(t *testing.T) {
+	t.Parallel()
 	p := newWhatsNewFixture(t, 120, 40)
 	if next, _ := p.Update(notesKey("w")); next != p || p.list == nil {
 		t.Fatal("w should open the full list over the popup")
@@ -86,6 +89,7 @@ func TestWhatsNewFullListOpensAndClosesBackToThePopup(t *testing.T) {
 }
 
 func TestWhatsNewFullListScrollsWithinItsLines(t *testing.T) {
+	t.Parallel()
 	p := newWhatsNewFixture(t, 120, 16)
 	p.Update(notesKey("w"))
 	p.View()
@@ -108,6 +112,7 @@ func TestWhatsNewFullListScrollsWithinItsLines(t *testing.T) {
 // A shorter terminal drops the "try" lines, then highlights from the end,
 // but keeps every heads-up item.
 func TestWhatsNewPopupShrinksToTheTerminal(t *testing.T) {
+	t.Parallel()
 	for _, height := range []int{40, 20, 16} {
 		p := newWhatsNewFixture(t, 120, height)
 		box := p.popup()
@@ -130,6 +135,7 @@ func TestWhatsNewPopupShrinksToTheTerminal(t *testing.T) {
 }
 
 func TestWhatsNewInATinyTerminalOpensTheInterfaceWithANote(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{ctx("prod", "https://vcsa.prod.internal")}}
 	m := newTestModel(t, b, Options{Current: "prod"})
 	p := newWhatsNewPanel(m, m, sampleNotes)
@@ -143,6 +149,7 @@ func TestWhatsNewInATinyTerminalOpensTheInterfaceWithANote(t *testing.T) {
 }
 
 func TestUpgradePromptShowsHeadsUpAndOpensTheNotes(t *testing.T) {
+	t.Parallel()
 	offer := brewOffer
 	notes := sampleNotes[0]
 	offer.Notes = &notes

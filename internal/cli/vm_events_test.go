@@ -10,6 +10,7 @@ import (
 )
 
 func TestStoredEventTargetsReadEachVCenterOnce(t *testing.T) {
+	t.Parallel()
 	seen := func(contextName, vcenter, id string) assessment.VMHistoryEvent {
 		return assessment.VMHistoryEvent{Observation: &assessment.Observation{Context: contextName, VCenterID: vcenter, VM: vsphere.VM{ID: id}}}
 	}
@@ -40,6 +41,7 @@ func TestStoredEventTargetsReadEachVCenterOnce(t *testing.T) {
 }
 
 func TestTaskHistoryNoteNamesTheContextAndWhatIsLeftOut(t *testing.T) {
+	t.Parallel()
 	note := taskHistoryNote(vsphere.VMEventListing{Context: "lab", TaskHistoryError: "NoPermission: System.View"})
 	for _, want := range []string{"task history on lab", "task results are unknown", "failed tasks may be missing", "NoPermission: System.View"} {
 		if !strings.Contains(note, want) {

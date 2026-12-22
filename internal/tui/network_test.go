@@ -93,6 +93,7 @@ func findingTexts(sw netSwitch) string {
 }
 
 func TestBuildNetSwitchesGroupsWiresAndJudges(t *testing.T) {
+	t.Parallel()
 	switches := buildNetSwitches("prod", switchedInventory("prod"), switchedTopology("prod"))
 	var names []string
 	for _, sw := range switches {
@@ -148,6 +149,7 @@ func TestBuildNetSwitchesGroupsWiresAndJudges(t *testing.T) {
 }
 
 func TestBuildNetSwitchesWithoutTopologyGroupsBySwitchName(t *testing.T) {
+	t.Parallel()
 	switches := buildNetSwitches("prod", switchedInventory("prod"), nil)
 	if len(switches) != 3 {
 		t.Fatalf("switches = %d, want dvs-a, the standard networks and the opaque ones", len(switches))
@@ -168,6 +170,7 @@ func TestBuildNetSwitchesWithoutTopologyGroupsBySwitchName(t *testing.T) {
 }
 
 func TestTeamingFindingsNameTheHostLeftWithoutAPath(t *testing.T) {
+	t.Parallel()
 	topo := switchedTopology("prod")
 	topo.Hosts[0].NICs[1].LinkSpeedMB = nil // h1 vmnic2, up1: no link
 	switches := buildNetSwitches("prod", switchedInventory("prod"), topo)
@@ -206,6 +209,7 @@ func rowNames(rows []row) []string {
 }
 
 func TestNetworksTabGroupsFoldsAndLists(t *testing.T) {
+	t.Parallel()
 	m, b := openNetworks(t)
 	if b.calls != 1 {
 		t.Fatalf("topology reads = %d, want 1 once the Networks tab is open", b.calls)
@@ -244,6 +248,7 @@ func TestNetworksTabGroupsFoldsAndLists(t *testing.T) {
 }
 
 func TestNetworksFilterKeepsTheSwitchOfAMatch(t *testing.T) {
+	t.Parallel()
 	m, _ := openNetworks(t)
 	press(t, m, " ") // a folded switch must not hide a match
 	press(t, m, "/")
@@ -258,6 +263,7 @@ func TestNetworksFilterKeepsTheSwitchOfAMatch(t *testing.T) {
 }
 
 func TestSwitchWorkspaceOpensPagesAndReturns(t *testing.T) {
+	t.Parallel()
 	m, _ := openNetworks(t)
 	press(t, m, "enter")
 	if m.mode != modeSwitchDetail {
@@ -296,6 +302,7 @@ func TestSwitchWorkspaceOpensPagesAndReturns(t *testing.T) {
 }
 
 func TestJumpFromASwitchPortGroupLeavesTheWorkspace(t *testing.T) {
+	t.Parallel()
 	m, _ := openNetworks(t)
 	press(t, m, "enter", "1", "enter", "enter")
 	if m.actions == nil {
@@ -313,6 +320,7 @@ func TestJumpFromASwitchPortGroupLeavesTheWorkspace(t *testing.T) {
 }
 
 func TestTopologyIsReadOnlyForNetworkScreens(t *testing.T) {
+	t.Parallel()
 	b := &topoFakeBackend{fakeBackend: twoHealthy(), topo: map[string]*vsphere.NetworkTopology{}}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -331,6 +339,7 @@ func TestTopologyIsReadOnlyForNetworkScreens(t *testing.T) {
 }
 
 func TestFailedTopologyKeepsTheInventoryGrouping(t *testing.T) {
+	t.Parallel()
 	b := &topoFakeBackend{fakeBackend: twoHealthy(), err: errors.New("permission to perform this operation was denied")}
 	b.inventories["prod"] = switchedInventory("prod")
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
@@ -351,6 +360,7 @@ func TestFailedTopologyKeepsTheInventoryGrouping(t *testing.T) {
 }
 
 func TestSwitchScreensFitTheTerminal(t *testing.T) {
+	t.Parallel()
 	m, _ := openNetworks(t)
 	for _, size := range [][2]int{{60, 20}, {80, 24}, {100, 30}} {
 		m.width, m.height = size[0], size[1]

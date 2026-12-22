@@ -10,6 +10,7 @@ import (
 // The "lab" cells are those of the real RVTools 4.8.1.4 export of the nested
 // lab for Cluster-DR, where HA is off and its settings are still reported.
 func TestVClusterSettingsAreReadBack(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	lab := map[string]string{
 		"Config status": "green", "OverallStatus": "green", "NumCpuThreads": "4", "Num VMotions": "0",

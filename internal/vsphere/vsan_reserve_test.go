@@ -50,6 +50,7 @@ func init() {
 }
 
 func TestListDatastoresReadsVSANReserves(t *testing.T) {
+	t.Parallel()
 	fakeVSAN.reservation = &vsantypes.VsanCapacityReservationInfo{VsanOpSpaceThreshold: "Enforced", HostRebuildThreshold: "Reported"}
 	fakeVSAN.usage = vsantypes.VsanSpaceUsage{SpaceDetail: &vsantypes.VsanSpaceUsageDetailResult{SpaceUsageByObjectType: []vsantypes.VsanObjectSpaceSummary{
 		{ObjType: "vdisk", UsedB: 1 << 40},
@@ -60,9 +61,7 @@ func TestListDatastoresReadsVSANReserves(t *testing.T) {
 
 	model := simulator.VPX()
 	model.Datastore = 2
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	model.Service.RegisterEndpoints = true
 

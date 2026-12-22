@@ -97,6 +97,7 @@ func sheetRowsOf(t *testing.T, b []byte, name string) [][]string {
 }
 
 func TestSharedProfilesDoNotLeakOriginalValues(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	for _, profile := range ShareProfileNames() {
 		out := writeShareBytes(t, data, ShareOptions{Profile: profile, Pseudonymize: true, Key: testShareKey})
@@ -114,6 +115,7 @@ func TestSharedProfilesDoNotLeakOriginalValues(t *testing.T) {
 }
 
 func TestSharedIsDeterministicAndKeyed(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	opts := ShareOptions{Profile: ProfileFullInventory, Pseudonymize: true, Key: testShareKey}
 	a, b := writeShareBytes(t, data, opts), writeShareBytes(t, data, opts)
@@ -145,6 +147,7 @@ func TestSharedIsDeterministicAndKeyed(t *testing.T) {
 }
 
 func TestSharedPreservesJoinsAndDuplicateNames(t *testing.T) {
+	t.Parallel()
 	out := writeShareBytes(t, shareEstate(), ShareOptions{Profile: ProfileSizingSummary, Pseudonymize: true, Key: testShareKey})
 	info, disks, stores := sheetRowsOf(t, out, "vInfo"), sheetRowsOf(t, out, "vDisk"), sheetRowsOf(t, out, "vDatastore")
 	col := func(rows [][]string, h string) int {
@@ -182,6 +185,7 @@ func TestSharedPreservesJoinsAndDuplicateNames(t *testing.T) {
 }
 
 func TestSharedVMKernelPortGroupPreservesNetworkJoin(t *testing.T) {
+	t.Parallel()
 	out := writeShareBytes(t, shareEstate(), ShareOptions{Profile: ProfileFullInventory, Pseudonymize: true, Key: testShareKey})
 	vmk, ports := sheetRowsOf(t, out, "vSC_VMK"), sheetRowsOf(t, out, "vPort")
 	if vmk[0][3] != "Port Group" || ports[0][3] != "Port Group" {
@@ -193,6 +197,7 @@ func TestSharedVMKernelPortGroupPreservesNetworkJoin(t *testing.T) {
 }
 
 func TestSharedFailsClosed(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	var buf bytes.Buffer
 	cases := map[string]ShareOptions{
@@ -212,6 +217,7 @@ func TestSharedFailsClosed(t *testing.T) {
 }
 
 func TestShareRulesCoverEveryColumn(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	sheets, err := rvtoolsSheetsFor(data, healthReport(data), sheetOptions{describeAll: true})
 	if err != nil {
@@ -237,6 +243,7 @@ func TestShareRulesCoverEveryColumn(t *testing.T) {
 }
 
 func TestSharePreviewMatchesExport(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	for _, profile := range ShareProfileNames() {
 		opts := ShareOptions{Profile: profile, Pseudonymize: true, Key: testShareKey}
@@ -273,6 +280,7 @@ func TestSharePreviewMatchesExport(t *testing.T) {
 }
 
 func TestSharePartialAssessmentStaysVisiblyPartial(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	plan, err := PlanShare(data, healthReport(data), ShareOptions{Profile: ProfileSizingSummary, Pseudonymize: true})
 	if err != nil || !plan.Partial || len(plan.Gaps) == 0 {
@@ -294,6 +302,7 @@ func TestSharePartialAssessmentStaysVisiblyPartial(t *testing.T) {
 }
 
 func TestOrdinaryExportIsUnchangedByShareCode(t *testing.T) {
+	t.Parallel()
 	data := shareEstate()
 	var buf bytes.Buffer
 	if err := WriteRVToolsWith(&buf, data, healthReport(data), ExportOptions{}); err != nil {
@@ -306,6 +315,7 @@ func TestOrdinaryExportIsUnchangedByShareCode(t *testing.T) {
 }
 
 func TestSharedWithoutPseudonymizationKeepsValues(t *testing.T) {
+	t.Parallel()
 	out := cellText(t, writeShareBytes(t, shareEstate(), ShareOptions{Profile: ProfileSizingSummary}))
 	if !strings.Contains(out, "payroll-db01") {
 		t.Fatal("scoping alone must not rewrite values; the scan above would be vacuous")

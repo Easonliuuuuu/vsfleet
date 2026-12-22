@@ -56,6 +56,7 @@ func assertFrame(t *testing.T, m *Model, w, h int) string {
 }
 
 func TestAllScopeNamesVCentersThatAreNotConnected(t *testing.T) {
+	t.Parallel()
 	b := threeVCenters()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	press(t, m, "a")
@@ -83,6 +84,7 @@ func TestAllScopeNamesVCentersThatAreNotConnected(t *testing.T) {
 
 // The keys the line names must do what it says.
 func TestUnloadedLineKeysConnectAndDiagnose(t *testing.T) {
+	t.Parallel()
 	b := threeVCenters()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	press(t, m, "a")
@@ -113,6 +115,7 @@ func TestUnloadedLineKeysConnectAndDiagnose(t *testing.T) {
 }
 
 func TestUnloadedLineDistinguishesStates(t *testing.T) {
+	t.Parallel()
 	b := threeVCenters()
 	b.contexts = append(b.contexts, ctx("lab-vc", "https://vcsa.lab.internal"), ctx("old-vc", "https://vcsa.old.internal"))
 	b.failures = map[string]error{"old-vc": errors.New("dial tcp: i/o timeout")}
@@ -147,6 +150,7 @@ func TestUnloadedLineDistinguishesStates(t *testing.T) {
 }
 
 func TestUnloadedLineStaysCompactWhenManyAreMissing(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{inventories: map[string]*vsphere.Inventory{}}
 	for i := 0; i < 12; i++ {
 		name := fmt.Sprintf("site-%02d-vcenter", i)
@@ -168,6 +172,7 @@ func TestUnloadedLineStaysCompactWhenManyAreMissing(t *testing.T) {
 }
 
 func TestUnloadedLineIsAllScopeOnlyAndSearchWordingIsShared(t *testing.T) {
+	t.Parallel()
 	b := threeVCenters()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	resize(m, 100, 30)
@@ -187,6 +192,7 @@ func TestUnloadedLineIsAllScopeOnlyAndSearchWordingIsShared(t *testing.T) {
 }
 
 func TestUnloadedEmptyTableDoesNotClaimNoVMs(t *testing.T) {
+	t.Parallel()
 	b := threeVCenters()
 	b.contexts = b.contexts[1:] // prod is not configured; nothing is selected-and-loaded
 	m := newTestModel(t, b, Options{Current: "edge-vc", AllContexts: true})

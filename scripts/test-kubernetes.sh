@@ -42,7 +42,7 @@ job_json() {
 wait_complete() {
   local name="$1"
   local failed
-  for _ in {1..90}; do
+  for _ in {1..360}; do
     if kubectl -n "$namespace" get "job/$name" -o json | jq -e 'any(.status.conditions[]?; .type == "Complete" and .status == "True")' >/dev/null; then
       return 0
     fi
@@ -52,7 +52,7 @@ wait_complete() {
       kubectl -n "$namespace" logs "job/$name" >&2 || true
       return 1
     fi
-    sleep 2
+    sleep 0.5
   done
   printf 'job %s did not complete within 3m\n' "$name" >&2
   return 1
@@ -68,12 +68,12 @@ wait_failed() {
 wait_for_ready_endpoints() {
   local service="$1"
   local ready=0
-  for _ in {1..60}; do
+  for _ in {1..240}; do
     ready="$(kubectl -n "$namespace" get endpointslices -l "kubernetes.io/service-name=$service" -o json | jq '[.items[].endpoints[]? | select(.conditions.ready == true)] | length')"
     if [[ "$ready" != "0" ]]; then
       return 0
     fi
-    sleep 2
+    sleep 0.5
   done
   printf 'service %s has no ready endpoint after 2m\n' "$service" >&2
   return 1
@@ -82,12 +82,12 @@ wait_for_ready_endpoints() {
 wait_for_no_ready_endpoints() {
   local service="$1"
   local ready=1
-  for _ in {1..30}; do
+  for _ in {1..120}; do
     ready="$(kubectl -n "$namespace" get endpointslices -l "kubernetes.io/service-name=$service" -o json | jq '[.items[].endpoints[]? | select(.conditions.ready == true)] | length')"
     if [[ "$ready" == "0" ]]; then
       return 0
     fi
-    sleep 2
+    sleep 0.5
   done
   printf 'service %s still has %s ready endpoint(s) after scale-down\n' "$service" "$ready" >&2
   return 1
@@ -107,7 +107,7 @@ wait_for_reachable_vcenters() {
       kubectl -n "$namespace" patch cronjob vsfleet-assessment --type strategic -p "{\"spec\":{\"jobTemplate\":{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"vsfleet\",\"args\":$args}]}}}}}}"
       return 0
     fi
-    sleep 2
+    sleep 0.5
   done
   printf 'vcsim Services were not reachable from the cluster after %s attempts\n' "$attempt" >&2
   return 1
@@ -132,10 +132,16 @@ kubectl -n "$namespace" wait --for=jsonpath='{.status.phase}'=Bound pvc/vsfleet-
 kubectl -n "$namespace" create configmap vsfleet-config --from-file=config.toml="$repo_root/tests/kubernetes/config.toml"
 kubectl -n "$namespace" create secret generic vsfleet-credentials --from-literal=vsfleet-vcsim=vsfleet-vcsim-password
 kubectl -n "$namespace" apply -f "$repo_root/tests/kubernetes/vcsim.yaml"
-kubectl -n "$namespace" rollout status deployment/vsfleet-vcsim-prod --timeout=2m
-kubectl -n "$namespace" rollout status deployment/vsfleet-vcsim-edge --timeout=2m
-wait_for_ready_endpoints vsfleet-vcsim-prod
-wait_for_ready_endpoints vsfleet-vcsim-edge
+kubectl -n "$namespace" rollout status deployment/vsfleet-vcsim-prod --timeout=2m &
+pid_prod=$!
+kubectl -n "$namespace" rollout status deployment/vsfleet-vcsim-edge --timeout=2m &
+pid_edge=$!
+wait "$pid_prod" "$pid_edge"
+wait_for_ready_endpoints vsfleet-vcsim-prod &
+pid_ep_prod=$!
+wait_for_ready_endpoints vsfleet-vcsim-edge &
+pid_ep_edge=$!
+wait "$pid_ep_prod" "$pid_ep_edge"
 
 kubectl -n "$namespace" apply -f "$repo_root/deploy/kubernetes/cronjob.yaml"
 kubectl -n "$namespace" patch cronjob vsfleet-assessment --type merge -p '{"spec":{"suspend":true}}'

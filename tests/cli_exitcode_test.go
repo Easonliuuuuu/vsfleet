@@ -42,7 +42,7 @@ func exitCode(err error) int {
 // scheduled job written before --fail-on-partial existed treats one site being
 // down as routine, and an upgrade must not start failing those.
 func TestPartialCaptureExitsZeroByDefault(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	historyDB := filepath.Join(t.TempDir(), "history.db")
@@ -64,7 +64,7 @@ func TestPartialCaptureExitsZeroByDefault(t *testing.T) {
 // With the flag, a partial capture is exit 3 — distinct from 1 (vsfleet could
 // not do its job) and from 2 (a policy or health gate failed).
 func TestPartialCaptureExitsThreeWhenAsked(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	historyDB := filepath.Join(t.TempDir(), "history.db")
@@ -90,7 +90,7 @@ func TestPartialCaptureExitsThreeWhenAsked(t *testing.T) {
 
 // A capture where everything answered exits 0 even under the flag.
 func TestCompleteCaptureExitsZeroUnderFailOnPartial(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	historyDB := filepath.Join(t.TempDir(), "history.db")

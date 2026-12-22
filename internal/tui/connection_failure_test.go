@@ -10,6 +10,7 @@ import (
 )
 
 func TestConnectionFailureHasOneOperatorLine(t *testing.T) {
+	t.Parallel()
 	for _, all := range []bool{false, true} {
 		b := twoHealthy()
 		b.failures = map[string]error{"customer-a": errors.New("socks5 proxy <dynamic>: connection refused")}
@@ -41,6 +42,7 @@ func TestConnectionFailureHasOneOperatorLine(t *testing.T) {
 }
 
 func TestCredentialCancellationRetainsOneRetryLine(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"customer-a": errPromptCanceled}
 	m := newTestModel(t, b, Options{Current: "customer-a"})

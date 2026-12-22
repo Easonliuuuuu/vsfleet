@@ -13,6 +13,7 @@ import (
 // TestVCSIMTopologyAncestryAndAttachments checks the exact deterministic
 // hierarchy and VM attachment edges from the small topology fixture.
 func TestVCSIMTopologyAncestryAndAttachments(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureTopology(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)
@@ -53,6 +54,7 @@ func TestVCSIMTopologyAncestryAndAttachments(t *testing.T) {
 // TestVCSIMBlastRadiusNeverCrossesDuplicateNameContexts checks that a
 // same-named local datastore in one endpoint cannot traverse into the other.
 func TestVCSIMBlastRadiusNeverCrossesDuplicateNameContexts(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureDuplicateNames(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

@@ -68,6 +68,7 @@ func int64Ptr(value int64) *int64 { return &value }
 func int32Ptr(value int32) *int32 { return &value }
 
 func TestWriteRVToolsWithIsDeterministicAndComplete(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := sampleExportData(when)
 	var first, second bytes.Buffer
@@ -210,6 +211,7 @@ func TestWriteRVToolsWithIsDeterministicAndComplete(t *testing.T) {
 }
 
 func TestWriteRVToolsWithSetsWorksheetDimensions(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	var output bytes.Buffer
 	if err := WriteRVToolsWith(&output, data, healthReport(data), ExportOptions{}); err != nil {
@@ -268,6 +270,7 @@ func TestWriteRVToolsWithSetsWorksheetDimensions(t *testing.T) {
 // the in-memory writer: a styled, frozen, filterable header row, column
 // widths and formats, and date cells that render as dates.
 func TestWriteRVToolsWithKeepsWorksheetPresentation(t *testing.T) {
+	t.Parallel()
 	data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	var output bytes.Buffer
 	if err := WriteRVToolsWith(&output, data, healthReport(data), ExportOptions{}); err != nil {
@@ -325,6 +328,7 @@ func TestWriteRVToolsWithKeepsWorksheetPresentation(t *testing.T) {
 }
 
 func TestRVToolsCSVMatchesXLSXAndIsDeterministic(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := sampleExportData(when)
 
@@ -403,6 +407,7 @@ func TestRVToolsCSVMatchesXLSXAndIsDeterministic(t *testing.T) {
 }
 
 func TestRVToolsPreservesTemplateRowsAndHealthCoverageGaps(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	data := sampleExportData(when)
 	data.VMs = append(data.VMs, assessment.ExportVM{Observation: assessment.Observation{Context: "prod", VCenterID: "vc-uuid", VM: vsphere.VM{ID: "tpl-1", Name: "golden", IsTemplate: true}}})
@@ -442,6 +447,7 @@ func readCSV(t *testing.T, data []byte) [][]string {
 }
 
 func TestWriteRVToolsWithMarksDeviceTabsNotRecordedForOldRuns(t *testing.T) {
+	t.Parallel()
 	data := assessment.ExportData{
 		Run:      assessment.Run{ID: 8, StartedAt: time.Unix(0, 0).UTC(), FinishedAt: time.Unix(1, 0).UTC(), Status: assessment.RunComplete, InventorySchemaVersion: "1"},
 		Contexts: []assessment.ContextRun{{Name: "prod", VMStatus: "success"}},
@@ -528,6 +534,7 @@ func TestWriteRVToolsWithMarksDeviceTabsNotRecordedForOldRuns(t *testing.T) {
 }
 
 func TestRVToolsDeviceWorksheetsAreCanonicalAndContextAware(t *testing.T) {
+	t.Parallel()
 	connected, starts, autoDetect := true, false, true
 	data := assessment.ExportData{
 		Run: assessment.Run{ID: 12, Status: assessment.RunComplete, InventorySchemaVersion: assessment.CurrentInventorySchemaVersion},
@@ -571,6 +578,7 @@ func TestRVToolsDeviceWorksheetsAreCanonicalAndContextAware(t *testing.T) {
 }
 
 func TestRVToolsDeviceWorksheetsHaveNoRowsForVMsWithoutDevices(t *testing.T) {
+	t.Parallel()
 	data := assessment.ExportData{
 		Run:      assessment.Run{ID: 13, Status: assessment.RunComplete, InventorySchemaVersion: assessment.CurrentInventorySchemaVersion},
 		Contexts: []assessment.ContextRun{{Name: "prod", VMStatus: "success"}},
@@ -593,6 +601,7 @@ func TestRVToolsDeviceWorksheetsHaveNoRowsForVMsWithoutDevices(t *testing.T) {
 }
 
 func TestWriteRVToolsWithMarksToolsVersionGapForSchemaTwoRuns(t *testing.T) {
+	t.Parallel()
 	data := assessment.ExportData{
 		Run:      assessment.Run{ID: 9, StartedAt: time.Unix(0, 0).UTC(), FinishedAt: time.Unix(1, 0).UTC(), Status: assessment.RunComplete, InventorySchemaVersion: "2"},
 		Contexts: []assessment.ContextRun{{Name: "prod", VMStatus: "success"}},
@@ -628,6 +637,7 @@ func TestWriteRVToolsWithMarksToolsVersionGapForSchemaTwoRuns(t *testing.T) {
 }
 
 func TestWriteRVToolsWithDeviceCoverageMirrorsVMCollectionStatus(t *testing.T) {
+	t.Parallel()
 	// vdisk/vnetwork are never persisted as their own collection kind, so the
 	// coverage sheet has to read their status off the VM capture they ride on.
 	connected := true
@@ -721,6 +731,7 @@ func partitionVM(name string, parts ...vsphere.VMPartition) assessment.ExportVM 
 }
 
 func TestWriteRVToolsWithRendersGuestPartitions(t *testing.T) {
+	t.Parallel()
 	data := partitionRun(assessment.CurrentInventorySchemaVersion, []assessment.ExportVM{
 		partitionVM("app", vsphere.VMPartition{Path: "/", DiskKeys: []int32{2000}, CapacityBytes: 8 << 30, FreeBytes: 2 << 30, FilesystemType: "ext4"}),
 	})
@@ -749,6 +760,7 @@ func TestWriteRVToolsWithRendersGuestPartitions(t *testing.T) {
 // having it: nothing before vSphere 7.0, one key normally, and several for a
 // volume spanning disks.
 func TestWriteRVToolsWithRendersPartitionDiskKeys(t *testing.T) {
+	t.Parallel()
 	data := partitionRun(assessment.CurrentInventorySchemaVersion, []assessment.ExportVM{
 		partitionVM("mapped", vsphere.VMPartition{Path: "/", DiskKeys: []int32{2000}, CapacityBytes: 1 << 30}),
 		partitionVM("spanned", vsphere.VMPartition{Path: "/data", DiskKeys: []int32{2000, 2001}, CapacityBytes: 1 << 30}),
@@ -777,6 +789,7 @@ func TestWriteRVToolsWithRendersPartitionDiskKeys(t *testing.T) {
 // A capacity vSphere could not size must not be reported as a full disk: the
 // column is summed downstream, and 0% free reads as an alarm.
 func TestWriteRVToolsWithHandlesUnsizedPartitions(t *testing.T) {
+	t.Parallel()
 	data := partitionRun(assessment.CurrentInventorySchemaVersion, []assessment.ExportVM{
 		partitionVM("app", vsphere.VMPartition{Path: "/mnt/unsized"}),
 		// Tools occasionally reports free space exceeding capacity; consumed
@@ -803,6 +816,7 @@ func TestWriteRVToolsWithHandlesUnsizedPartitions(t *testing.T) {
 // distinguishable from a small estate. Partitions come from VMware Tools, so
 // a fully successful capture can still cover only part of the estate.
 func TestWriteRVToolsWithReportsPartialGuestPartitionCoverage(t *testing.T) {
+	t.Parallel()
 	withParts := partitionVM("app", vsphere.VMPartition{Path: "/", CapacityBytes: 1 << 30, FreeBytes: 1 << 29})
 	noParts := partitionVM("no-tools")
 
@@ -858,6 +872,7 @@ func TestWriteRVToolsWithReportsPartialGuestPartitionCoverage(t *testing.T) {
 }
 
 func TestWriteRVToolsWithHealthCoverageStates(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	base := sampleExportData(when)
 	for _, tc := range []struct {
@@ -901,6 +916,7 @@ func TestWriteRVToolsWithHealthCoverageStates(t *testing.T) {
 // column added to a worksheet without a description in compatibility.go fails
 // here rather than shipping a report that quietly omits it.
 func TestEveryExportedColumnIsDocumented(t *testing.T) {
+	t.Parallel()
 	profile, err := Profile()
 	if err != nil {
 		t.Fatalf("building the compatibility profile: %v", err)
@@ -933,6 +949,7 @@ func TestEveryExportedColumnIsDocumented(t *testing.T) {
 // order it writes them — that is what lets a reader map a description to a
 // spreadsheet column.
 func TestProfileMatchesRenderedHeaderRow(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2024, 5, 1, 12, 0, 0, 0, time.UTC)
 	data := withSyntheticLicenses(sampleExportData(when))
 	var buf bytes.Buffer

@@ -11,6 +11,7 @@ import (
 // every diff, and a run that did not read them (before schema 34, or a VM on
 // a standalone host) is not compared.
 func TestCompareVMsReportsClusterRulesAndHASettings(t *testing.T) {
+	t.Parallel()
 	apart := vsphere.VMClusterRule{Name: "keep-apart", Kind: vsphere.RuleAntiAffinity, Enabled: true}
 	together := vsphere.VMClusterRule{Name: "keep-together", Kind: vsphere.RuleAffinity, Enabled: true}
 	lab := func(rules ...vsphere.VMClusterRule) *vsphere.VMClusterConfig {

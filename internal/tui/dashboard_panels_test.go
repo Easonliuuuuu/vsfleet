@@ -11,6 +11,7 @@ import (
 )
 
 func TestDashboardPanelLayout(t *testing.T) {
+	t.Parallel()
 	monochrome(t)
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
@@ -49,6 +50,7 @@ func TestDashboardPanelLayout(t *testing.T) {
 }
 
 func TestSparseDashboardSeries(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -65,6 +67,7 @@ func TestSparseDashboardSeries(t *testing.T) {
 }
 
 func TestAllocationPanelScale(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width = 80
 	lines := m.allocationPanels(assessment.CapacityHistory{Cores: 2, PhysicalMB: 512, Latest: assessment.Allocation{VCPU: 7, MissingMemory: true}})

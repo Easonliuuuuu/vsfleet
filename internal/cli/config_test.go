@@ -66,6 +66,7 @@ func viewJSON(t *testing.T, path string, args ...string) configView {
 // had: a leftover proxy address fails validation, so the update could
 // never be saved.
 func TestSetContextRouteSwitchDropsProxySettings(t *testing.T) {
+	t.Parallel()
 	path, args := withConfig(t, twoContexts, "config", "set-context", "a", "--transport", "direct", "--no-test")
 	if _, stderr, err := runArgs(t, args...); err != nil {
 		t.Fatalf("set-context: %v\n%s", err, stderr)
@@ -83,6 +84,7 @@ func TestSetContextRouteSwitchDropsProxySettings(t *testing.T) {
 // Without a terminal there is no wizard, so naming an existing context with
 // nothing to change is a mistake to report, not a silent re-save.
 func TestSetContextWithNothingToChangeFails(t *testing.T) {
+	t.Parallel()
 	path, args := withConfig(t, twoContexts, "config", "set-context", "b", "--no-test")
 	_, _, err := runArgs(t, args...)
 	if err == nil || !strings.Contains(err.Error(), "nothing to change") {
@@ -96,6 +98,7 @@ func TestSetContextWithNothingToChangeFails(t *testing.T) {
 // --minify keeps the context a command would act on: -n when given, the
 // current context otherwise.
 func TestConfigViewMinifySelectsOneContext(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		args []string

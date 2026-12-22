@@ -9,6 +9,7 @@ import (
 )
 
 func TestAPIResources(t *testing.T) {
+	t.Parallel()
 	db := filepath.Join(t.TempDir(), "history.db")
 	t.Run("table", func(t *testing.T) {
 		out, _, err := runCLI(t, db, "api-resources")
@@ -49,6 +50,7 @@ func TestAPIResources(t *testing.T) {
 
 // Removed CLI names must fail before a command can touch a vCenter or database.
 func TestRemovedCommandsAreUnknown(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		{"vm", "list"}, {"vms", "show", "web-01"},
 		{"template", "list"}, {"host", "list"}, {"node", "list"},
@@ -80,6 +82,7 @@ func TestRemovedCommandsAreUnknown(t *testing.T) {
 }
 
 func TestRemovedHistoryDBFlagIsUnknown(t *testing.T) {
+	t.Parallel()
 	_, _, err := runArgs(t, "--history-db", "x.db", "api-resources")
 	if err == nil || !strings.Contains(err.Error(), "unknown flag: --history-db") {
 		t.Fatalf("error = %v; want unknown --history-db flag", err)
@@ -89,6 +92,7 @@ func TestRemovedHistoryDBFlagIsUnknown(t *testing.T) {
 // kubectl's mutating verbs are a habit worth answering: vsfleet is read-only,
 // and the error says so rather than "unknown command".
 func TestMutatingVerbsSayVsfleetIsReadOnly(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"delete", "vm", "web-01"}, {"apply", "-f", "x.yaml"}, {"logs", "web-01"}} {
 		t.Run(args[0], func(t *testing.T) {
 			_, _, err := runArgs(t, args...)

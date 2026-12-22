@@ -53,6 +53,7 @@ func writeImportWorkbook(t *testing.T, mutate func(*assessment.ExportData)) stri
 }
 
 func TestImportDryRunWritesNothingAndReportsColumnsAndGaps(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 	out, _, err := runCLI(t, dbPath, "capture", "import", "rvtools", writeImportWorkbook(t, nil), "--dry-run", "--captured-at", "2026-01-01T00:00:00Z")
 	if err != nil {
@@ -70,6 +71,7 @@ func TestImportDryRunWritesNothingAndReportsColumnsAndGaps(t *testing.T) {
 }
 
 func TestImportTimezoneFlagInterpretsMetadataCaptureTime(t *testing.T) {
+	t.Parallel()
 	path := writeImportWorkbook(t, nil)
 	f, err := excelize.OpenFile(path)
 	if err != nil {
@@ -107,6 +109,7 @@ func TestImportTimezoneFlagInterpretsMetadataCaptureTime(t *testing.T) {
 }
 
 func TestImportedRunIsMarkedAndWorksWithStoredEvidenceCommands(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 	first := writeImportWorkbook(t, nil)
 	second := writeImportWorkbook(t, func(d *assessment.ExportData) { d.VMs[0].Observation.VM.Name = "web-01-renamed" })
@@ -141,6 +144,7 @@ func TestImportedRunIsMarkedAndWorksWithStoredEvidenceCommands(t *testing.T) {
 }
 
 func TestRepeatImportWarnsButStillImportsAndCanBeSilenced(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 	path := writeImportWorkbook(t, nil)
 	if _, errOut, err := runCLI(t, dbPath, "capture", "import", "rvtools", path); err != nil || strings.Contains(errOut, "already imported") {
@@ -165,6 +169,7 @@ func TestRepeatImportWarnsButStillImportsAndCanBeSilenced(t *testing.T) {
 // Issue #523: a workbook read without its collector's zone shifts every snapshot
 // by that zone, and only a live capture of the same snapshots can show it.
 func TestImportWarnsWhenSnapshotTimesLookLocalToTheCollector(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 9, 27, 16, 29, 35, 0, time.UTC)
 	const warning = "look local to the collector"
 	for _, tc := range []struct {
@@ -223,6 +228,7 @@ func TestImportWarnsWhenSnapshotTimesLookLocalToTheCollector(t *testing.T) {
 }
 
 func TestMalformedWorkbookImportFailsWithoutCreatingARun(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 	bad := filepath.Join(t.TempDir(), "bad.xlsx")
 	if err := os.WriteFile(bad, []byte("this is not a zip archive"), 0o600); err != nil {
@@ -242,6 +248,7 @@ func TestMalformedWorkbookImportFailsWithoutCreatingARun(t *testing.T) {
 }
 
 func TestImportRequiresNoConfigurationOrNetwork(t *testing.T) {
+	t.Parallel()
 	// Every side-effecting dependency on App is a lazy accessor; each one
 	// still being nil after the import proves it read no configuration,
 	// keyring or session.
@@ -263,6 +270,7 @@ func TestImportRequiresNoConfigurationOrNetwork(t *testing.T) {
 }
 
 func TestImportJSONReportCarriesGapsAndProvenance(t *testing.T) {
+	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "history.db")
 	var out, errOut bytes.Buffer
 	a := &App{DBPath: dbPath, Out: &out, Err: &errOut}

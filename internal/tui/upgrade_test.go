@@ -44,6 +44,7 @@ func runCmd(cmd tea.Cmd) {
 }
 
 func TestUpgradePromptYesQuitsAndReportsTheUpgrade(t *testing.T) {
+	t.Parallel()
 	p, chosen, _ := newPromptFixture(t, brewOffer)
 	next, cmd := answerPrompt(p, "y")
 	if next != p.inner {
@@ -64,6 +65,7 @@ func TestUpgradePromptYesQuitsAndReportsTheUpgrade(t *testing.T) {
 }
 
 func TestUpgradePromptNotNowSnoozesAndKeepsTheBadge(t *testing.T) {
+	t.Parallel()
 	for _, k := range []string{"n", "esc"} {
 		p, chosen, _ := newPromptFixture(t, brewOffer)
 		next, cmd := answerPrompt(p, k)
@@ -84,6 +86,7 @@ func TestUpgradePromptNotNowSnoozesAndKeepsTheBadge(t *testing.T) {
 }
 
 func TestUpgradePromptSkipHidesTheBadge(t *testing.T) {
+	t.Parallel()
 	p, chosen, _ := newPromptFixture(t, brewOffer)
 	_, cmd := answerPrompt(p, "s")
 	runCmd(cmd)
@@ -96,6 +99,7 @@ func TestUpgradePromptSkipHidesTheBadge(t *testing.T) {
 }
 
 func TestUpgradePromptOffersOnlyWhatTheInstallMethodAllows(t *testing.T) {
+	t.Parallel()
 	scoop := brewOffer
 	scoop.Command, scoop.Runs, scoop.Why = "scoop update vsfleet", false, "Windows can't replace a vsfleet.exe that is running."
 	p, chosen, h := newPromptFixture(t, scoop)
@@ -124,6 +128,7 @@ func TestUpgradePromptOffersOnlyWhatTheInstallMethodAllows(t *testing.T) {
 }
 
 func TestUpgradePromptWithoutACommandCopiesTheReleasePage(t *testing.T) {
+	t.Parallel()
 	pkg := brewOffer
 	pkg.Command, pkg.Runs, pkg.Why = "", false, "Installing it needs sudo, which vsfleet never runs."
 	p, _, h := newPromptFixture(t, pkg)
@@ -138,6 +143,7 @@ func TestUpgradePromptWithoutACommandCopiesTheReleasePage(t *testing.T) {
 }
 
 func TestUpgradePromptDrawsOverAFadedInterface(t *testing.T) {
+	t.Parallel()
 	p, _, _ := newPromptFixture(t, brewOffer)
 	view := p.View()
 	plain := ansi.Strip(view)
@@ -158,6 +164,7 @@ func TestUpgradePromptDrawsOverAFadedInterface(t *testing.T) {
 }
 
 func TestUpgradePromptStepsAsideInASmallTerminal(t *testing.T) {
+	t.Parallel()
 	p, _, _ := newPromptFixture(t, brewOffer)
 	if next, _ := p.Update(tea.WindowSizeMsg{Width: upgradeBoxWidth - 1, Height: 30}); next != p.inner {
 		t.Fatalf("a terminal narrower than the prompt should get the interface, got %T", next)
@@ -165,6 +172,7 @@ func TestUpgradePromptStepsAsideInASmallTerminal(t *testing.T) {
 }
 
 func TestWelcomeHandsOverToTheUpgradePrompt(t *testing.T) {
+	t.Parallel()
 	p, _, _ := newPromptFixture(t, brewOffer)
 	w := newWelcomeModel(p.inner, updatedWelcome)
 	w.next = p
@@ -178,6 +186,7 @@ func TestWelcomeHandsOverToTheUpgradePrompt(t *testing.T) {
 }
 
 func TestBackgroundCheckOnlyLightsTheBadge(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{ctx("prod", "https://vcsa.prod.internal")}}
 	m := newTestModel(t, b, Options{Current: "prod"})
 	m.Update(updateCheckedMsg{latest: "0.11.0"})

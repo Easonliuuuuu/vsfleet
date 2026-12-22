@@ -35,6 +35,7 @@ func runsStore(t *testing.T) (*assessment.Store, assessment.Run) {
 // the same column as an unpinned one's, in the Runs pane and the picker
 // (issue #474).
 func TestPinnedRunKeepsColumnsInLine(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width, m.height = 100, 30
 	at := time.Date(2026, 9, 6, 8, 0, 0, 0, time.UTC)
@@ -74,6 +75,7 @@ func TestPinnedRunKeepsColumnsInLine(t *testing.T) {
 // the run as "#N" and what changed, not "assessment N metadata updated"
 // (issue #474).
 func TestRunEditStatusNamesTheRunAndTheChange(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		keys []string
@@ -101,6 +103,7 @@ func TestRunEditStatusNamesTheRunAndTheChange(t *testing.T) {
 // and pin edits the way it refuses a capture, and that the capture refusal
 // does not call the store read-only while letting edits through (issue #474).
 func TestDemoRefusesRunEdits(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"p", "e", "N"} {
 		t.Run(key, func(t *testing.T) {
 			store, run := runsStore(t)
@@ -144,6 +147,7 @@ func TestDemoRefusesRunEdits(t *testing.T) {
 // vCenter made the selected run partial, and shows its note and pin, beside
 // the list and under it (issue #478).
 func TestRunsPaneDetailsTheSelectedRun(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{140, 80} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			m := partialEstateModel(t, Options{AllContexts: true}, width, 30)
@@ -165,6 +169,7 @@ func TestRunsPaneDetailsTheSelectedRun(t *testing.T) {
 // the selected run since the run before it, and that b and t make it one end
 // of the comparison (issue #478).
 func TestRunsPaneComparesTheSelectedRun(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		cursor       int
@@ -194,6 +199,7 @@ func TestRunsPaneComparesTheSelectedRun(t *testing.T) {
 // TestRunsPaneKeepsTheCursorOnScreen checks that the run list scrolls with
 // the cursor when there are more runs than rows (issue #478).
 func TestRunsPaneKeepsTheCursorOnScreen(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width, m.height = 80, 24
 	m.mode, m.historyPane = modeChanges, historyPaneRuns
@@ -211,6 +217,7 @@ func TestRunsPaneKeepsTheCursorOnScreen(t *testing.T) {
 // columns, the source among them, and offers only the keys it accepts
 // (issue #478).
 func TestRunPickerLabelsItsColumnsAndKeys(t *testing.T) {
+	t.Parallel()
 	m := partialEstateModel(t, Options{AllContexts: true}, 100, 30)
 	press(t, m, "R")
 	if m.mode != modeHistoryRuns {

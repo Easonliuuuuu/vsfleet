@@ -17,6 +17,20 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
+// simCreateMu serializes simulator.Model.Create because upstream govmomi
+// LicenseManager.init appends to the package-level EvalLicense slice.
+var simCreateMu sync.Mutex
+
+func createSimModel(t *testing.T, model *simulator.Model) {
+	t.Helper()
+	simCreateMu.Lock()
+	err := model.Create()
+	simCreateMu.Unlock()
+	if err != nil {
+		t.Fatalf("create simulator model: %v", err)
+	}
+}
+
 // newSimulator starts a vcsim vCenter and returns a client wired to it,
 // along with the fault injector for its underlying service — used by tests
 // that need one specific call to misbehave without the rest of the
@@ -27,9 +41,7 @@ func newSimulator(t *testing.T, tune func(*simulator.Model)) (*vsphere.Client, *
 	if tune != nil {
 		tune(model)
 	}
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 
 	_, endpoint := dialSimulator(t, model)
@@ -73,6 +85,7 @@ func clientFor(t *testing.T, endpoint, datacenter string) *vsphere.Client {
 }
 
 func TestListInventory(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 2
@@ -145,6 +158,7 @@ func TestListInventory(t *testing.T) {
 }
 
 func TestListVMsCapturesConnectionState(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	vms, err := c.ListVMs(context.Background())
 	if err != nil {
@@ -162,11 +176,10 @@ func TestListVMsCapturesConnectionState(t *testing.T) {
 // lower-case name sorts among the upper-case ones rather than after all of
 // them (and "VM Network" among lower-case port groups).
 func TestListVMsOrdersNamesIgnoringCase(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	model.Datacenter, model.Machine = 1, 2
-	if err := model.Create(); err != nil {
-		t.Fatal(err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	gc, endpoint := dialSimulator(t, model)
 	ctx := context.Background()
@@ -203,6 +216,7 @@ func TestListVMsOrdersNamesIgnoringCase(t *testing.T) {
 }
 
 func TestListVApps(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -261,6 +275,7 @@ func markTemplate(t *testing.T, c *vsphere.Client, name string) {
 }
 
 func TestListTemplates(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	ctx := context.Background()
 
@@ -320,6 +335,7 @@ func TestListTemplates(t *testing.T) {
 // changes, expect this to need recalibrating the same way: run it, see
 // which kind actually got denied, adjust.
 func TestListInventoryIsPartialOnOneKindFailing(t *testing.T) {
+	t.Parallel()
 	c, faults := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -380,6 +396,7 @@ func TestListInventoryIsPartialOnOneKindFailing(t *testing.T) {
 // lets a caller show live status or name what was in flight when a deadline
 // cut the operation off.
 func TestListInventoryReportsStages(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -419,6 +436,7 @@ func TestListInventoryReportsStages(t *testing.T) {
 // message names the last stage from, ends up holding the final stage
 // ListInventory reached.
 func TestStageTrackerReflectsListInventoryProgress(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	tracker := &vsphere.StageTracker{}
 	ctx := vsphere.WithStageReporter(context.Background(), tracker.Report)
@@ -445,9 +463,7 @@ func twoDatacenterModel(t *testing.T) *simulator.Model {
 	model.App = 1
 	model.Machine = 1
 	model.Datastore = 1
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 	return model
 }
@@ -457,6 +473,7 @@ func twoDatacenterModel(t *testing.T) *simulator.Model {
 // ever sees that datacenter's objects, across every resource kind, and
 // nothing from the other one configured in the same vCenter.
 func TestListInventoryScopesToConfiguredDatacenter(t *testing.T) {
+	t.Parallel()
 	model := twoDatacenterModel(t)
 	_, endpoint := dialSimulator(t, model)
 	c := clientFor(t, endpoint, "DC0")
@@ -528,6 +545,7 @@ func TestListInventoryScopesToConfiguredDatacenter(t *testing.T) {
 // criterion: a missing or misspelled datacenter is an explicit configuration
 // error, never a silent fall back to the vCenter-wide root.
 func TestListInventoryUnknownDatacenterFails(t *testing.T) {
+	t.Parallel()
 	model := twoDatacenterModel(t)
 	_, endpoint := dialSimulator(t, model)
 	c := clientFor(t, endpoint, "does-not-exist")
@@ -547,6 +565,7 @@ func TestListInventoryUnknownDatacenterFails(t *testing.T) {
 // datacenters can legitimately share a name. Resolving one by name alone
 // must fail rather than silently pick one of them.
 func TestListInventoryAmbiguousDatacenterFails(t *testing.T) {
+	t.Parallel()
 	model := twoDatacenterModel(t)
 	gc, endpoint := dialSimulator(t, model)
 	ctx := context.Background()

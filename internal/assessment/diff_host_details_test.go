@@ -10,6 +10,7 @@ import (
 )
 
 func TestHostDetailChanges(t *testing.T) {
+	t.Parallel()
 	one, zero, no, yes := int64(1), int64(0), false, true
 	boot := time.Date(2026, 10, 4, 13, 24, 29, 0, time.UTC)
 	reboot := boot.Add(48 * time.Hour)

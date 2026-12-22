@@ -40,6 +40,7 @@ func askInBackground(ctx context.Context, coord *PromptCoordinator, label string
 // as a global shortcut, and the answer typed there must be what the
 // background caller receives.
 func TestCredPromptOwnsKeystrokes(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	coord := NewPromptCoordinator()
 	m := New(context.Background(), b, Options{Credentials: coord})
@@ -121,6 +122,7 @@ func TestCredPromptOwnsKeystrokes(t *testing.T) {
 // request with cancellation, closes the overlay, and re-arms the listener,
 // but — unlike ctrl+c — leaves the interface running.
 func TestCredPromptEscCancelsWithoutQuitting(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	coord := NewPromptCoordinator()
 	m := New(context.Background(), b, Options{Credentials: coord})
@@ -157,6 +159,7 @@ func TestCredPromptEscCancelsWithoutQuitting(t *testing.T) {
 // meaning of quitting the interface outright, but must still answer the
 // stuck background caller rather than leaving it blocked forever.
 func TestCredPromptCtrlCCancelsAndQuits(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	coord := NewPromptCoordinator()
 	m := New(context.Background(), b, Options{Credentials: coord})
@@ -191,6 +194,7 @@ func TestCredPromptCtrlCCancelsAndQuits(t *testing.T) {
 // using a prompt credential: its request must not be shown until the first
 // is resolved, so the two overlays never race for the screen.
 func TestCredPromptSerializesConcurrentAskers(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab-a"}, {Name: "lab-b"}}}
 	coord := NewPromptCoordinator()
 	m := New(context.Background(), b, Options{Credentials: coord})
@@ -250,6 +254,7 @@ func TestCredPromptSerializesConcurrentAskers(t *testing.T) {
 }
 
 func TestCredPromptMarksTheSelectedContextAsCredentialsRequired(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	m := New(context.Background(), b, Options{Credentials: NewPromptCoordinator()})
 	st := m.byName["lab"]
@@ -273,6 +278,7 @@ func TestCredPromptMarksTheSelectedContextAsCredentialsRequired(t *testing.T) {
 // credential boundary leaves the normal pane usable. Reloading is the explicit
 // action that may then open the masked password overlay.
 func TestStartupCredentialRequestWaitsForExplicitLoad(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	m := New(context.Background(), b, Options{Credentials: NewPromptCoordinator()})
 	m.width, m.height = 120, 30
@@ -327,6 +333,7 @@ func TestStartupCredentialRequestWaitsForExplicitLoad(t *testing.T) {
 }
 
 func TestBackgroundCredentialRequestDoesNotOpenPrompt(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	m := New(context.Background(), b, Options{Credentials: NewPromptCoordinator()})
 	st := m.byName["lab"]
@@ -356,6 +363,7 @@ func TestBackgroundCredentialRequestDoesNotOpenPrompt(t *testing.T) {
 }
 
 func TestBackgroundRefreshDoesNotRepeatCredentialPrompt(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	m.refreshInterval = time.Minute
@@ -410,6 +418,7 @@ func openCredOverlay(t *testing.T, w, h int) *Model {
 // sentence clipped mid-sentence ("...nothing else responds until i") while
 // the overlay owned every keystroke.
 func TestCredPromptWrapsAtNarrowWidth(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{minTermWidth, 80, 140} {
 		m := openCredOverlay(t, w, 24)
 		lines := m.viewCredPrompt()
@@ -485,6 +494,7 @@ func TestCredPromptWrapsAtNarrowWidth(t *testing.T) {
 // any inventory load, and must still be allowed to ask rather than fail
 // "Credential available" with a deferred prompt.
 func TestDiagnosisCredentialRequestOpensPrompt(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{{Name: "lab"}}}
 	m := New(context.Background(), b, Options{Credentials: NewPromptCoordinator()})
 	m.width, m.height = 120, 30

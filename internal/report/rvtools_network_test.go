@@ -32,6 +32,7 @@ func ptrTo[T any](v T) *T { return &v }
 // 192.168.150.11, dvSwitch-Lab and its dvpg-mgmt port group. vCenter reports
 // shaping in bit/s and bytes, which RVTools writes in Kbit/s and KB.
 func TestWriteRVToolsNetworkPolicy(t *testing.T) {
+	t.Parallel()
 	labNIC := vsphere.HostNICPolicy{TeamingPolicy: "loadbalance_srcid", ReversePolicy: ptrTo(true), NotifySwitches: ptrTo(true),
 		Failback: ptrTo(true), ShapingAverageKbps: ptrTo(int64(0)), ShapingPeakKbps: ptrTo(int64(0)), ShapingBurstKB: ptrTo(int64(0)),
 		ChecksumOffload: ptrTo(true), TCPSegmentation: ptrTo(true), ZeroCopyTransmit: ptrTo(true)}

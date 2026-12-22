@@ -17,6 +17,7 @@ import (
 )
 
 func TestChangesRunPickerSelectsAnotherBaseline(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -76,6 +77,7 @@ func TestChangesRunPickerSelectsAnotherBaseline(t *testing.T) {
 // mass deletion. It also pins that the name is the operator's context name,
 // not the raw VCenterID diff.go used to leak into these messages.
 func TestComparisonBarNamesBothRunsAndCoverageGap(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -141,6 +143,7 @@ func TestComparisonBarNamesBothRunsAndCoverageGap(t *testing.T) {
 // the baseline but not the target, and the reverse, and the axis hint said
 // its objects read as vanished and that "c" would fix it.
 func TestComparisonBarNamesAVCenterMissingFromBothRuns(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width = 160
 	m.changeDiff = &assessment.Diff{
@@ -169,6 +172,7 @@ func TestComparisonBarNamesAVCenterMissingFromBothRuns(t *testing.T) {
 // "+56d · 0 runs", with every appeared object counted as vanished. The arrows
 // now stop at the other end, and a pick past it reorders the pair.
 func TestChangesSpanStaysForward(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -272,6 +276,7 @@ func oneVMDiffStore(t *testing.T) *assessment.Store {
 // flattened summary and never the diff's own Before/After observations. The
 // inspector now reads Before/After directly.
 func TestChangeDetailShowsFieldsForVanishedVM(t *testing.T) {
+	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
@@ -293,6 +298,7 @@ func TestChangeDetailShowsFieldsForVanishedVM(t *testing.T) {
 // dropped. This exercises the narrow-terminal fallback specifically, where
 // modeChangeDetail is still reached by Enter.
 func TestChangeDetailTimelineKeyOpensTimeline(t *testing.T) {
+	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	m.width = 80 // below the split threshold, so Enter opens the fallback mode
@@ -317,6 +323,7 @@ func TestChangeDetailTimelineKeyOpensTimeline(t *testing.T) {
 // list draws with nothing on screen showing where it went — the inspector
 // still tracked it, but the highlighted row itself was invisible.
 func TestChangesScrollsListToFollowCursor(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -378,6 +385,7 @@ func TestChangesScrollsListToFollowCursor(t *testing.T) {
 // and Enter — which used to open a whole separate screen for exactly this
 // content — does nothing, because there is nothing left to open.
 func TestChangesSplitShowsInlineInspector(t *testing.T) {
+	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	// newTestModel sets width 140, comfortably above the split threshold.
@@ -399,6 +407,7 @@ func TestChangesSplitShowsInlineInspector(t *testing.T) {
 // to "filter changes", and every exit path — not just the one from the Changes
 // pane — must put the browse placeholder back.
 func TestLeavingAnyHistoryPaneRestoresBrowseFilterState(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		// keystrokes to reach the pane after "H" has opened History.
@@ -436,6 +445,7 @@ func TestLeavingAnyHistoryPaneRestoresBrowseFilterState(t *testing.T) {
 // below the split threshold, Enter still opens the full-screen inspector
 // the way it always has.
 func TestChangesNarrowStillOpensFullScreenDetail(t *testing.T) {
+	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	m.width = 80
@@ -451,6 +461,7 @@ func TestChangesNarrowStillOpensFullScreenDetail(t *testing.T) {
 }
 
 func TestHistoryHeaderNamesTheSelectedPane(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.runs = []assessment.Run{{ID: 42}}
 	m.targetRun = 42
@@ -481,6 +492,7 @@ func TestHistoryHeaderNamesTheSelectedPane(t *testing.T) {
 }
 
 func TestTimelineHeaderNamesTimelineAndEntity(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.mode = modeHistoryTimeline
 	m.timelineQuery = "billing"
@@ -532,6 +544,7 @@ func TestTimelineHeaderNamesTimelineAndEntity(t *testing.T) {
 }
 
 func TestTimelineHeaderWidthSafeAtMinimumTerminalWidth(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.timelineQuery = "extremely-long-virtual-machine-name-that-would-exceed-the-terminal-width"
 
@@ -557,6 +570,7 @@ func TestTimelineHeaderWidthSafeAtMinimumTerminalWidth(t *testing.T) {
 }
 
 func TestHistoryHealthPaneLoadsLatestAssessment(t *testing.T) {
+	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H", "tab", "tab", "tab")
@@ -572,6 +586,7 @@ func TestHistoryHealthPaneLoadsLatestAssessment(t *testing.T) {
 // TestHistoryCaptureKeyIsPaneIndependent pins the resolution of the old "n"
 // collision: capture from every pane, and the note editor on "N".
 func TestHistoryCaptureKeyIsPaneIndependent(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -602,6 +617,7 @@ func TestHistoryCaptureKeyIsPaneIndependent(t *testing.T) {
 }
 
 func TestHistoryNoteKeyOpensTheNoteEditor(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -626,6 +642,7 @@ func TestHistoryNoteKeyOpensTheNoteEditor(t *testing.T) {
 // footer used to borrow NextTab/PrevTab and tell the operator "next kind" on a
 // screen that has no kinds.
 func TestChangesFooterDescribesPanesNotKinds(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.mode = modeChanges
 	for _, b := range defaultKeys().footerHints(m) {
@@ -640,6 +657,7 @@ func TestChangesFooterDescribesPanesNotKinds(t *testing.T) {
 // all-vCenters view is on — rather than every configured vCenter regardless
 // of scope.
 func TestCaptureContextsIsScoped(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -667,6 +685,7 @@ func TestCaptureContextsIsScoped(t *testing.T) {
 // vCenter is deferred exactly like a quiet background refresh, while one
 // naming the in-scope vCenter opens an overlay labelled with it.
 func TestCaptureCredentialRequestIsScopedAndAttributed(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -714,6 +733,7 @@ func TestCaptureCredentialRequestIsScopedAndAttributed(t *testing.T) {
 // cleared once historyCaptureMsg lands, the same way a load's own gate closes
 // in finishLoad.
 func TestCaptureCredentialGateClosesOnCompletion(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -753,6 +773,7 @@ func TestCaptureCredentialGateClosesOnCompletion(t *testing.T) {
 // neither offer the "n capture" action nor let a keypress enter a capturing
 // state that only a collector could leave.
 func TestStoreOnlyServiceDoesNotAdvertiseOrEnterCapture(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -807,6 +828,7 @@ func TestStoreOnlyServiceDoesNotAdvertiseOrEnterCapture(t *testing.T) {
 // issue #119: a failed capture cleared m.capturing but left the footer stuck
 // on "capturing …" with no way back.
 func TestCaptureErrorReplacesTheStickyProgressMessage(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -838,6 +860,7 @@ func TestCaptureErrorReplacesTheStickyProgressMessage(t *testing.T) {
 // instead of in the footer with every other pane's bindings. The pane answers
 // e/N/p, so the footer has to say so.
 func TestRunsPaneAdvertisesItsActionsInTheFooter(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.mode = modeChanges
 	m.historyPane = historyPaneRuns
@@ -870,6 +893,7 @@ func TestRunsPaneAdvertisesItsActionsInTheFooter(t *testing.T) {
 // TestTrendsPaneKeepsScrollingHintsInTheFooter keeps the Trends subtitle
 // descriptive instead of duplicating key bindings above the data.
 func TestTrendsPaneKeepsScrollingHintsInTheFooter(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.mode = modeChanges
 	m.historyPane = historyPaneTrends

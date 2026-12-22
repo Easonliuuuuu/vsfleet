@@ -14,6 +14,7 @@ import (
 // shows field changes in operator names and units, with their values in one
 // column, rather than as stored paths and raw numbers (issue #472).
 func TestHistoryInspectorNamesFieldsAndUnits(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.changeDiff = &assessment.Diff{Target: assessment.Run{ID: 2}}
 	v := assessment.VMChange{After: &assessment.Observation{VM: vsphere.VM{CPU: 4, MemoryMB: 8192}}, Fields: []assessment.FieldChange{
@@ -74,6 +75,7 @@ func TestHistoryInspectorNamesFieldsAndUnits(t *testing.T) {
 // TestSnapshotChangeUsesTheHubDateFormat checks that a snapshot row dates
 // itself as the rest of the hub does, not in RFC 3339 (issue #472).
 func TestSnapshotChangeUsesTheHubDateFormat(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)
 	d := &assessment.Diff{Snapshots: []assessment.SnapshotChange{{Kind: "created", VMName: "web-05", Context: "prod", Name: "pre-patch", After: at.Format(time.RFC3339), CreateTime: at.Format(time.RFC3339)}}}
 	rows := classifyDiff(d)
@@ -89,6 +91,7 @@ func TestSnapshotChangeUsesTheHubDateFormat(t *testing.T) {
 // TestTimelineNamesEventKindsInWords checks that the timeline list and its
 // detail spell a stored event kind as words (issue #473).
 func TestTimelineNamesEventKindsInWords(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 140, 40
 	obs := &assessment.Observation{Context: "prod", VM: vsphere.VM{Name: "old-api-22", CPU: 2, MemoryMB: 4096}}

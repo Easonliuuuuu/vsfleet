@@ -36,6 +36,7 @@ func (b *dashboardBackend) HostPerfHistory(_ context.Context, cc *config.Context
 }
 
 func TestDashboardPerformanceNavigation(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -79,6 +80,7 @@ func TestDashboardPerformanceNavigation(t *testing.T) {
 }
 
 func TestDashboardPerformanceRefresh(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -101,6 +103,7 @@ func TestDashboardPerformanceRefresh(t *testing.T) {
 }
 
 func TestDashboardTimerFollowsVisibleRange(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -132,6 +135,7 @@ func TestDashboardTimerFollowsVisibleRange(t *testing.T) {
 }
 
 func TestDashboardCancelsPendingRead(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -148,6 +152,7 @@ func TestDashboardCancelsPendingRead(t *testing.T) {
 }
 
 func TestDashboardClusterComparison(t *testing.T) {
+	t.Parallel()
 	a := computeGroup(&vsphere.Host{Location: vsphere.Location{Path: "/east/host/web/h1"}, Name: "h1", Cluster: "web"})
 	b := computeGroup(&vsphere.Host{Location: vsphere.Location{Path: "/west/host/web/h2"}, Name: "h2", Cluster: "web"})
 	if a == b || a.Path != "/east/host/web" {
@@ -185,6 +190,7 @@ func TestDashboardClusterComparison(t *testing.T) {
 }
 
 func TestDashboardVMPlacement(t *testing.T) {
+	t.Parallel()
 	st := newContextState(&config.Context{Name: "prod"})
 	st.inv = &vsphere.Inventory{
 		Hosts: []vsphere.Host{{ID: "h1", Name: "same", Cluster: "east", VMCount: 2}, {ID: "h2", Name: "same", Cluster: "west"}},
@@ -213,6 +219,7 @@ func TestDashboardVMPlacement(t *testing.T) {
 }
 
 func TestDashboardLastSampleCoverage(t *testing.T) {
+	t.Parallel()
 	b := &dashboardBackend{fakeBackend: twoHealthy()}
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -234,6 +241,7 @@ func TestDashboardLastSampleCoverage(t *testing.T) {
 // vCenter publishes samples late, so the final bucket is usually empty.
 // Rows compare the bucket behind the vCenter's last reading instead.
 func TestDashboardClusterRowsUseLatestReading(t *testing.T) {
+	t.Parallel()
 	nan := math.NaN()
 	group := func(name string, cpu []float64, partial int) vsphere.GroupHistory {
 		return vsphere.GroupHistory{
@@ -287,6 +295,7 @@ func TestDashboardClusterRowsUseLatestReading(t *testing.T) {
 }
 
 func TestClusterPlotLayout(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b

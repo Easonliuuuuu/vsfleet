@@ -12,6 +12,7 @@ import (
 )
 
 func TestToolsDetailUsesInstallationEvidence(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ state, version, want string }{
 		{"guestToolsNotRunning", "guestToolsNotInstalled", "not installed"},
 		{"guestToolsNotRunning", "guestToolsCurrent", "not running"},
@@ -46,6 +47,7 @@ func TestToolsDetailUsesInstallationEvidence(t *testing.T) {
 }
 
 func TestHistoryAndBrowseSharePowerWords(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.changeDiff = &assessment.Diff{Target: assessment.Run{ID: 2}}
 	v := assessment.VMChange{After: &assessment.Observation{VM: vsphere.VM{PowerState: "poweredOn"}}, Fields: []assessment.FieldChange{
@@ -62,6 +64,7 @@ func TestHistoryAndBrowseSharePowerWords(t *testing.T) {
 }
 
 func TestOperatorCountsIntervalsAndPicker(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		duration time.Duration
 		want     string

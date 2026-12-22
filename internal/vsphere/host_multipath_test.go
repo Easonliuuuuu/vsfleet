@@ -12,6 +12,7 @@ import (
 // A second path through an adapter the host does not list is named by its
 // runtime name's adapter part.
 func TestMapHostMultipathsReadsTheLUNAndItsPaths(t *testing.T) {
+	t.Parallel()
 	local := true
 	working := true
 	lun := types.ScsiLun{Key: "key-vim.host.ScsiDisk-0100", Uuid: "01000000006573786930316c6f63616c20202020202020202051454d552048",

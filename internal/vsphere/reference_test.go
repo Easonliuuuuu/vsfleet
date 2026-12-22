@@ -13,6 +13,7 @@ import (
 // Calling either deleted would hide permission-hidden inventory. The deleted
 // answer itself is covered end to end by the capture test for issue #403.
 func TestNetworkDeletedOnlyForMissingObjects(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		denied  bool

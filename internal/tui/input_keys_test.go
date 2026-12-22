@@ -150,9 +150,11 @@ func freeTextInputs() []freeTextInput {
 // datastore Find prompt used to lose its "q" and "?" to the global shortcuts,
 // so a query like "sql" quit the interface (issue #301).
 func TestFreeTextInputsOwnQuitAndHelpKeys(t *testing.T) {
+	t.Parallel()
 	const typed = "sql?q"
 	for _, in := range freeTextInputs() {
 		t.Run(in.name, func(t *testing.T) {
+			t.Parallel()
 			m := in.open(t)
 			if !in.active(m) {
 				t.Fatalf("setup did not leave the input focused: mode=%v", m.mode)
@@ -187,6 +189,7 @@ func TestFreeTextInputsOwnQuitAndHelpKeys(t *testing.T) {
 			}
 		})
 		t.Run(in.name+" ctrl+c", func(t *testing.T) {
+			t.Parallel()
 			m := in.open(t)
 			drive(t, m, discard(m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})))
 			if !m.quitting {

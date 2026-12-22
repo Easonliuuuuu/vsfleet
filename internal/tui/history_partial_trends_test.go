@@ -15,6 +15,7 @@ import (
 )
 
 func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -110,6 +111,7 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 }
 
 func TestScopedTrendGapsAndRefresh(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -160,6 +162,7 @@ func TestScopedTrendGapsAndRefresh(t *testing.T) {
 }
 
 func TestHistoryFillDateMeansZeroFreeSpace(t *testing.T) {
+	t.Parallel()
 	service := &assessment.Service{Store: twoContextStore(t)}
 	result := readHistoryTrends(t.Context(), service, []string{"prod"})
 	if result.err != nil || len(result.churn.Points) != 2 {

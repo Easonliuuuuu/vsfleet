@@ -34,6 +34,7 @@ func hiddenStatus(r ContextResult, kind string) (string, string) {
 }
 
 func TestMarkHiddenInventoryDemotesContradictedCollections(t *testing.T) {
+	t.Parallel()
 	nic := vsphere.VMNIC{Network: "dvpg-vlan200", NetworkID: "dvportgroup-1005", SwitchID: "50 aa"}
 	vm := vsphere.VM{Name: "app", PowerState: "poweredOn", Host: "esx-02", NICs: []vsphere.VMNIC{nic}}
 	r := ContextResult{
@@ -65,6 +66,7 @@ func TestMarkHiddenInventoryDemotesContradictedCollections(t *testing.T) {
 }
 
 func TestMarkHiddenInventoryLeavesConsistentInventoryAlone(t *testing.T) {
+	t.Parallel()
 	vm := vsphere.VM{Name: "app", PowerState: "poweredOn", Host: "esx-01", NICs: []vsphere.VMNIC{
 		{Network: "dvpg", NetworkID: "dvportgroup-1", SwitchID: "50-AA"},
 		{Network: "nsx-seg", NetworkID: "opaque-segment-uuid"},
@@ -89,6 +91,7 @@ func TestMarkHiddenInventoryLeavesConsistentInventoryAlone(t *testing.T) {
 // A live listing gets the capture's verdict: a VM using what was not returned
 // contradicts it, unless vCenter confirmed the network was deleted.
 func TestHiddenInListingChecksOneKind(t *testing.T) {
+	t.Parallel()
 	vms := []vsphere.VM{{Name: "app", NICs: []vsphere.VMNIC{{NetworkID: "dvportgroup-1005", SwitchID: "50 aa"}}}}
 	nothingDeleted := func([]string) map[string]bool { return nil }
 	for _, tc := range []struct {

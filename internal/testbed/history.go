@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/credentials"
@@ -32,13 +34,25 @@ func (l *Lab) seedHistory(ctx context.Context) error {
 
 	manager := NewSeedManager()
 	defer manager.Close(context.Background())
-	current := make(map[string]assessment.ContextResult)
-	for _, cc := range l.contexts[:3] {
-		result, err := collectContext(ctx, manager, cc)
-		if err != nil {
-			return fmt.Errorf("seed %s history: %w", cc.Name, err)
-		}
-		current[cc.Name] = result
+	seedContexts := l.contexts[:3]
+	collected := make([]assessment.ContextResult, len(seedContexts))
+	g, gctx := errgroup.WithContext(ctx)
+	for i, cc := range seedContexts {
+		g.Go(func() error {
+			result, err := collectContext(gctx, manager, cc)
+			if err != nil {
+				return fmt.Errorf("seed %s history: %w", cc.Name, err)
+			}
+			collected[i] = result
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
+	}
+	current := make(map[string]assessment.ContextResult, len(seedContexts))
+	for i, cc := range seedContexts {
+		current[cc.Name] = collected[i]
 	}
 
 	now := time.Now().UTC().Truncate(time.Millisecond)
@@ -102,13 +116,22 @@ func collectContext(ctx context.Context, manager *session.Manager, cc *config.Co
 	if err != nil {
 		return result, err
 	}
-	for _, group := range []vsphere.FetchGroup{vsphere.GroupVMs, vsphere.GroupHosts, vsphere.GroupClusters, vsphere.GroupResourcePools, vsphere.GroupVApps, vsphere.GroupDVSwitches, vsphere.GroupDatastores} {
-		var part *vsphere.Inventory
-		if group == vsphere.GroupHosts {
-			part = client.FetchGroupWith(opCtx, idx, group, vsphere.FetchOptions{HostConfig: true})
-		} else {
-			part = client.FetchGroup(opCtx, idx, group)
-		}
+	groups := []vsphere.FetchGroup{vsphere.GroupVMs, vsphere.GroupHosts, vsphere.GroupClusters, vsphere.GroupResourcePools, vsphere.GroupVApps, vsphere.GroupDVSwitches, vsphere.GroupDatastores}
+	parts := make([]*vsphere.Inventory, len(groups))
+	g, gctx := errgroup.WithContext(opCtx)
+	for i, group := range groups {
+		g.Go(func() error {
+			if group == vsphere.GroupHosts {
+				parts[i] = client.FetchGroupWith(gctx, idx, group, vsphere.FetchOptions{HostConfig: true})
+			} else {
+				parts[i] = client.FetchGroup(gctx, idx, group)
+			}
+			return nil
+		})
+	}
+	_ = g.Wait()
+	for i, group := range groups {
+		part := parts[i]
 		switch group {
 		case vsphere.GroupVMs:
 			collection := assessment.CollectionResult{Kind: "vm", Status: "success", ItemCount: len(part.VMs)}

@@ -24,6 +24,7 @@ func manyVMs(m *simulator.Model) {
 // hold above all others: reading an estate a page at a time must produce
 // exactly the estate, not a prefix of it and not a duplicate of anything.
 func TestPagedFetchMatchesUnpagedFetch(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, manyVMs)
 	ctx := context.Background()
 	idx, err := c.NewIndex(ctx)
@@ -67,6 +68,7 @@ func TestPagedFetchMatchesUnpagedFetch(t *testing.T) {
 // land is shown an ordered list, since the server hands them over in its own
 // traversal order rather than by name.
 func TestPagedFetchReturnsVMsInOrder(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, manyVMs)
 	ctx := context.Background()
 	idx, err := c.NewIndex(ctx)
@@ -86,6 +88,7 @@ func TestPagedFetchReturnsVMsInOrder(t *testing.T) {
 // snapshot trees it never shows. Comparing the two levels side by side keeps
 // the test honest about what is dropped and what has to survive.
 func TestDetailSummarySkipsTheExpensiveProperties(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, manyVMs)
 	ctx := context.Background()
 	idx, err := c.NewIndex(ctx)
@@ -128,6 +131,7 @@ func TestDetailSummarySkipsTheExpensiveProperties(t *testing.T) {
 // TestNewIndexIsReusedWithinItsTTL covers the other half of what made a
 // refresh expensive: rebuilding the whole estate's folder tree every time.
 func TestNewIndexIsReusedWithinItsTTL(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, manyVMs)
 	ctx := context.Background()
 	first, err := c.NewIndex(ctx)

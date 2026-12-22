@@ -15,6 +15,7 @@ func eventAt(m, d, h int) time.Time { return time.Date(2026, time.Month(m), d, h
 // span, a snapshot in the next, a failed reconfiguration, and a migration
 // newer than any run.
 func TestExplainTimelineAttachesEventsToTheChangesTheyCaused(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: eventAt(8, 2, 0)}
 	r7 := Run{ID: 7, StartedAt: eventAt(9, 13, 0)}
 	r8 := Run{ID: 8, StartedAt: eventAt(9, 20, 0)}
@@ -76,6 +77,7 @@ func TestExplainTimelineAttachesEventsToTheChangesTheyCaused(t *testing.T) {
 }
 
 func TestExplainTimelineRespectsFieldsAndNames(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: eventAt(9, 1, 0)}
 	r2 := Run{ID: 2, StartedAt: eventAt(9, 8, 0)}
 	history := []VMHistoryEvent{
@@ -105,6 +107,7 @@ func TestExplainTimelineRespectsFieldsAndNames(t *testing.T) {
 }
 
 func TestExplainTimelineWithoutEventsKeepsEveryChange(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: eventAt(9, 1, 0)}
 	r2 := Run{ID: 2, StartedAt: eventAt(9, 8, 0)}
 	history := []VMHistoryEvent{{Kind: "first_seen", Run: r1}, {Kind: "observed", Run: r2}, {Kind: "vanished", Run: Run{ID: 3, StartedAt: eventAt(9, 15, 0)}}}
@@ -118,6 +121,7 @@ func TestExplainTimelineWithoutEventsKeepsEveryChange(t *testing.T) {
 // VM some time after it starts, so an event logged during the run may be in
 // that run's observation (and explains its change) or only in the next one.
 func TestExplainTimelinePlacesEventsLoggedWhileARunCollected(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: eventAt(9, 1, 0)}
 	r2 := Run{ID: 2, StartedAt: eventAt(9, 8, 10), FinishedAt: eventAt(9, 8, 11)}
 	r3 := Run{ID: 3, StartedAt: eventAt(9, 15, 0)}
@@ -253,6 +257,7 @@ func checkProbeAttribution(t *testing.T, spans []EventSpan) {
 // table with the offsets stored: events are moved onto the local clock before
 // they are placed, so no tolerance is needed.
 func TestExplainTimelineShiftsEventsByTheOffsetTheRunsMeasured(t *testing.T) {
+	t.Parallel()
 	offset := -779 * time.Millisecond
 	history, events := probeScenario(&offset)
 	checkProbeAttribution(t, ExplainTimeline(history, events))
@@ -262,11 +267,13 @@ func TestExplainTimelineShiftsEventsByTheOffsetTheRunsMeasured(t *testing.T) {
 // as stored before offsets were recorded: the events sit up to 0.7 s on the
 // wrong side of run edges, and attribution has to come from the tolerance.
 func TestExplainTimelineToleratesSkewForRunsWithoutAnOffset(t *testing.T) {
+	t.Parallel()
 	history, events := probeScenario(nil)
 	checkProbeAttribution(t, ExplainTimeline(history, events))
 }
 
 func TestExplainTimelineToleranceReachesBothWaysAcrossARunEdge(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: probeAt(0), FinishedAt: probeAt(1)}
 	r2 := Run{ID: 2, StartedAt: probeAt(100), FinishedAt: probeAt(101)}
 	r3 := Run{ID: 3, StartedAt: probeAt(200), FinishedAt: probeAt(201)}
@@ -305,6 +312,7 @@ func TestExplainTimelineToleranceReachesBothWaysAcrossARunEdge(t *testing.T) {
 // With a measured offset there is nothing left to forgive: an event 2 s before
 // a run is before it, and does not explain the change after.
 func TestExplainTimelineAppliesNoToleranceWhereTheOffsetWasMeasured(t *testing.T) {
+	t.Parallel()
 	offset := time.Duration(0)
 	measured := func(id int64, start float64) Run {
 		return Run{ID: id, StartedAt: probeAt(start), FinishedAt: probeAt(start + 1), ClockOffsetsMS: map[string]int64{"lab": offset.Milliseconds()}}
@@ -321,6 +329,7 @@ func TestExplainTimelineAppliesNoToleranceWhereTheOffsetWasMeasured(t *testing.T
 // value, and when a gap sets it to the recorded value more than once the last
 // one is the cause: the earlier setting was undone.
 func TestExplainTimelineCreditsTheLastReconfigureThatSetTheRecordedValue(t *testing.T) {
+	t.Parallel()
 	r1 := Run{ID: 1, StartedAt: probeAt(0)}
 	r2 := Run{ID: 2, StartedAt: probeAt(100), FinishedAt: probeAt(101)}
 	history := []VMHistoryEvent{

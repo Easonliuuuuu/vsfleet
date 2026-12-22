@@ -11,6 +11,7 @@ import (
 // The simulator reports no time service, so the time zone, NTP and ntpd
 // mapping is covered here.
 func TestMapHostDetailsTimeServices(t *testing.T) {
+	t.Parallel()
 	running, offset := true, int32(-25200)
 	for _, tc := range []struct {
 		name   string
@@ -40,6 +41,7 @@ func TestMapHostDetailsTimeServices(t *testing.T) {
 // gateway or identifier fields; the "lab" case is what the nested lab's
 // vCenter 8.0.3 returns for 192.168.150.12.
 func TestMapHostDetailsConfiguration(t *testing.T) {
+	t.Parallel()
 	no := false
 	lab := &mo.HostSystem{
 		ManagedEntity: mo.ManagedEntity{ConfigStatus: types.ManagedEntityStatusYellow},
@@ -93,6 +95,7 @@ func TestMapHostDetailsConfiguration(t *testing.T) {
 // RetrieveProperties returns each setting under its key selector, and a
 // setting the host lacks in the missing set.
 func TestATSFromContent(t *testing.T) {
+	t.Parallel()
 	lab := types.ManagedObjectReference{Type: "OptionManager", Value: "EsxHostAdvSettings-17"}
 	old := types.ManagedObjectReference{Type: "OptionManager", Value: "EsxHostAdvSettings-20"}
 	got := atsFromContent([]types.ObjectContent{
@@ -123,6 +126,7 @@ func TestATSFromContent(t *testing.T) {
 }
 
 func TestHostDetailPropsForAPI(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		version string
 		tiering bool

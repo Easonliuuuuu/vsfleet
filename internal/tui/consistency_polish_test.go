@@ -17,6 +17,7 @@ import (
 // Item 1: a host's CPU and memory are usage bars like a datastore's, and the
 // gigahertz and gigabyte figures behind them share one precision.
 func TestHostCPUAndMemoryAreUsageBars(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{80, 100} {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 		m.width, m.height = width, 24
@@ -45,6 +46,7 @@ func TestHostCPUAndMemoryAreUsageBars(t *testing.T) {
 }
 
 func TestHostBarColumnsFitWithoutTruncation(t *testing.T) {
+	t.Parallel()
 	cols := columnsFor(vsphere.KindHost, false)
 	for _, total := range []int{60, 80, 100, 140} {
 		widths := layoutColumns(cols, total-glyphGutter)
@@ -65,6 +67,7 @@ func TestHostBarColumnsFitWithoutTruncation(t *testing.T) {
 }
 
 func TestCapacityBar(t *testing.T) {
+	t.Parallel()
 	if got := capacityBar(0, 0, hostBarWidth); got != "-" {
 		t.Errorf("no capacity should read as not reported, got %q", got)
 	}
@@ -80,6 +83,7 @@ func TestCapacityBar(t *testing.T) {
 }
 
 func TestHostDetailKeepsExactFiguresAtOnePrecision(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := b.inventories["prod"]
 	inv.Hosts[0].CPUUsageMHz, inv.Hosts[0].TotalCPUMHz = 18500, 115000
@@ -99,6 +103,7 @@ func TestHostDetailKeepsExactFiguresAtOnePrecision(t *testing.T) {
 
 // Item 2: the footer only promises "</> range" while charts are on screen.
 func TestRangeHintFollowsTheChartsOnScreen(t *testing.T) {
+	t.Parallel()
 	hasRange := func(m *Model) bool {
 		for _, b := range m.keys.footerHints(m) {
 			if b.Help().Key == "</>" {
@@ -153,6 +158,7 @@ func TestRangeHintFollowsTheChartsOnScreen(t *testing.T) {
 
 // Item 3: help puts datastore keys in a datastore section and says "tab" once.
 func TestHelpSectionsAreCoherent(t *testing.T) {
+	t.Parallel()
 	k := defaultKeys()
 	var tabs int
 	for _, sec := range k.helpSections(false) {
@@ -187,6 +193,7 @@ func TestHelpSectionsAreCoherent(t *testing.T) {
 
 // Item 4: the filter count names what it counted.
 func TestFilterCountSaysWhatItCounted(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 100, 24
 	press(t, m, "/")
@@ -217,6 +224,7 @@ func TestFilterCountSaysWhatItCounted(t *testing.T) {
 // Item 5: the Changes stream's IMPACT heading starts where its rows' impact
 // words do, whatever width the stream is drawn at.
 func TestChangeStreamHeadingAlignsWithRows(t *testing.T) {
+	t.Parallel()
 	base := []assessment.Observation{vmObservation("billing-primary-database", 2, 4096), vmObservation("doomed", 2, 4096)}
 	target := []assessment.Observation{vmObservation("billing-primary-database", 8, 65536)}
 	store := twoRunStore(t, base, target)
@@ -247,6 +255,7 @@ func TestChangeStreamHeadingAlignsWithRows(t *testing.T) {
 
 // Item 6: the kind bar begins over the table's first column.
 func TestKindBarStartsOverTheNameColumn(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 		m.width, m.height = width, 24

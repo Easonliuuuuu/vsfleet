@@ -16,11 +16,10 @@ import (
 // (key 2) both name vm-normal, keep-apart and the override name
 // vm-reservations, and vm-iso is in the VM group of a vm-host rule.
 func TestListVMsReadsEachVMsClusterRulesAndHASettings(t *testing.T) {
+	t.Parallel()
 	model := simulator.VPX()
 	model.Machine = 3
-	if err := model.Create(); err != nil {
-		t.Fatalf("create simulator model: %v", err)
-	}
+	createSimModel(t, model)
 	t.Cleanup(model.Remove)
 
 	m := model.Map()

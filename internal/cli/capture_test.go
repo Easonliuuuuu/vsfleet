@@ -28,6 +28,7 @@ func seedTwoCaptures(t *testing.T) string {
 }
 
 func TestCaptureListIsGetCaptures(t *testing.T) {
+	t.Parallel()
 	dbPath := seedTwoCaptures(t)
 	list := mustRunCLI(t, dbPath, "-o", "json", "capture", "list")
 	if got := mustRunCLI(t, dbPath, "-o", "json", "get", "captures"); got != list {
@@ -47,6 +48,7 @@ func TestCaptureListIsGetCaptures(t *testing.T) {
 }
 
 func TestDescribeCapture(t *testing.T) {
+	t.Parallel()
 	dbPath := seedTwoCaptures(t)
 	out := mustRunCLI(t, dbPath, "describe", "capture", "nightly")
 	if !strings.Contains(out, "Capture 2") || !strings.Contains(out, "Label: nightly") {
@@ -62,6 +64,7 @@ func TestDescribeCapture(t *testing.T) {
 
 // capture diff selects captures the way --run does, dates included.
 func TestCaptureDiffTakesADate(t *testing.T) {
+	t.Parallel()
 	dbPath := seedTwoCaptures(t)
 	var d struct {
 		Base   assessment.Run `json:"base"`
@@ -87,6 +90,7 @@ func seedPerContextCaptures(t *testing.T, contexts ...string) string {
 
 // Issue #540: -n scopes latest, previous and a date in "describe capture".
 func TestDescribeCaptureScopesSelectorsToContexts(t *testing.T) {
+	t.Parallel()
 	dbPath := seedPerContextCaptures(t, "a", "b", "a", "b")
 	for _, tc := range []struct {
 		name string
@@ -109,6 +113,7 @@ func TestDescribeCaptureScopesSelectorsToContexts(t *testing.T) {
 // Issue #540: "capture diff" compares captures of one context, so a pair with
 // nothing in common cannot read as no changes.
 func TestCaptureDiffPairsCapturesThatShareAContext(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		contexts  []string
@@ -140,6 +145,7 @@ func TestCaptureDiffPairsCapturesThatShareAContext(t *testing.T) {
 }
 
 func TestCaptureDiffRefusesAPairThatSharesNoContext(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		contexts []string
@@ -163,6 +169,7 @@ func TestCaptureDiffRefusesAPairThatSharesNoContext(t *testing.T) {
 // The diff compares by vCenter, so renaming the context between two captures
 // leaves them comparable.
 func TestCaptureDiffPairsARenamedContext(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	dbPath := seedHistory(t, when, "", assessment.ContextResult{Name: "old", VCenterID: "vc-1", Status: "success"})
 	seedRun(t, dbPath, when.Add(time.Hour), "", assessment.ContextResult{Name: "new", VCenterID: "vc-1", Status: "success"})
@@ -174,6 +181,7 @@ func TestCaptureDiffPairsARenamedContext(t *testing.T) {
 }
 
 func TestGetPerfCollections(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	seedPerformance(t, dbPath)
 	var windows []perf.Window
@@ -194,6 +202,7 @@ func TestGetPerfCollections(t *testing.T) {
 // Issue #523: "capture diff" pairs an import with a live capture only when
 // told to, or when nothing else can be compared, and warns when it does.
 func TestCaptureDiffKeepsImportsApartFromLiveCaptures(t *testing.T) {
+	t.Parallel()
 	const live, imported = "cli", assessment.SourceRVToolsImport
 	for _, tc := range []struct {
 		name        string

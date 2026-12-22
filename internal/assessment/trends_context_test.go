@@ -96,6 +96,7 @@ func newTrendTestStore(t *testing.T) *Store {
 func day(n int) time.Time { return time.Date(2026, 1, n, 0, 0, 0, 0, time.UTC) }
 
 func TestChurnTrendRejectsUnknownAndBlankContexts(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	saveTrendRun(t, s, day(1), trendCtx{name: "prod", vcenter: "vc-1", vms: []vsphere.VM{testVM("app", "vm-1", "iu-1", "bu-1", "esx-1")}})
 
@@ -112,6 +113,7 @@ func TestChurnTrendRejectsUnknownAndBlankContexts(t *testing.T) {
 }
 
 func TestTrendContextAbsentFromEligibleWindowIsError(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	saveTrendRun(t, s, day(1), trendCtx{name: "edge", vcenter: "vc-e", vms: []vsphere.VM{testVM("e", "vm-e", "iu-e", "bu-e", "esx-e")}})
 	r2 := saveTrendRun(t, s, day(2), trendCtx{name: "prod", vcenter: "vc-1", vms: []vsphere.VM{testVM("a", "vm-a", "iu-a", "bu-a", "esx-1")}})
@@ -129,6 +131,7 @@ func TestTrendContextAbsentFromEligibleWindowIsError(t *testing.T) {
 }
 
 func TestChurnTrendExcludesUnrelatedRunsAndComparesConsecutiveContributors(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	r1 := saveTrendRun(t, s, day(1), trendCtx{name: "prod", vcenter: "vc-1", vms: []vsphere.VM{
 		testVM("a", "vm-a", "iu-a", "bu-a", "esx-1"),
@@ -157,6 +160,7 @@ func TestChurnTrendExcludesUnrelatedRunsAndComparesConsecutiveContributors(t *te
 }
 
 func TestChurnTrendContextFilterAppliedBeforeLimit(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	var prodRuns []int64
 	for i := 1; i <= 5; i++ {
@@ -181,6 +185,7 @@ func TestChurnTrendContextFilterAppliedBeforeLimit(t *testing.T) {
 }
 
 func TestSnapshotTrendPointsCarryRunMetadataAndSkipUnrelatedRuns(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	vmWithSnap := func() vsphere.VM {
 		vm := testVM("a", "vm-a", "iu-a", "bu-a", "esx-1")
@@ -207,6 +212,7 @@ func TestSnapshotTrendPointsCarryRunMetadataAndSkipUnrelatedRuns(t *testing.T) {
 }
 
 func TestCapacityTrendOmitsRunsWhereOwningContextWasNotRecorded(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	prodDS := capacityDatastore("prod", "ds-p", "vc-1", 1000, 500)
 	edgeDS := capacityDatastore("edge", "ds-e", "vc-e", 1000, 400)
@@ -256,6 +262,7 @@ func TestCapacityTrendOmitsRunsWhereOwningContextWasNotRecorded(t *testing.T) {
 }
 
 func TestCapacityTrendScopedCoverageOnlyReportsSelectedContexts(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"failed", "not recorded"} {
 		t.Run(status, func(t *testing.T) {
 			s := newTrendTestStore(t)
@@ -291,6 +298,7 @@ func TestCapacityTrendScopedCoverageOnlyReportsSelectedContexts(t *testing.T) {
 }
 
 func TestCapacityReportScopedValidationAndFiltering(t *testing.T) {
+	t.Parallel()
 	store := newCapacityTestStore(t)
 	contexts := []capacityTestContext{
 		{name: "prod", vcenter: "vc-1", endpoint: "https://prod"},
@@ -324,6 +332,7 @@ func TestCapacityReportScopedValidationAndFiltering(t *testing.T) {
 }
 
 func TestTrendMultipleContextsWithDifferentRunCoverage(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	r1 := saveTrendRun(t, s, day(1),
 		trendCtx{name: "prod", vcenter: "vc-1", vms: []vsphere.VM{testVM("a", "vm-a", "iu-a", "bu-a", "esx-1")}},
@@ -348,6 +357,7 @@ func TestTrendMultipleContextsWithDifferentRunCoverage(t *testing.T) {
 }
 
 func TestTrendSuccessfulEmptyCollectionKeepsZeroObservation(t *testing.T) {
+	t.Parallel()
 	s := newTrendTestStore(t)
 	r1 := saveTrendRun(t, s, day(1), trendCtx{name: "prod", vcenter: "vc-1", vmStatus: "empty"})
 	trend, err := s.ChurnTrend(context.Background(), TrendOptions{Contexts: []string{"prod"}})
@@ -360,6 +370,7 @@ func TestTrendSuccessfulEmptyCollectionKeepsZeroObservation(t *testing.T) {
 }
 
 func TestScopedTrendWindowFiltersBeforeLimit(t *testing.T) {
+	t.Parallel()
 	store := newTrendTestStore(t)
 	service := &Service{Store: store}
 	ctx := context.Background()

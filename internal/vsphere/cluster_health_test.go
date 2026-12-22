@@ -7,6 +7,7 @@ import (
 )
 
 func TestApplyComputeSummaryReadsClusterHealthAndFailover(t *testing.T) {
+	t.Parallel()
 	summary := &types.ClusterComputeResourceSummary{
 		ComputeResourceSummary: types.ComputeResourceSummary{
 			NumCpuCores: 64, TotalCpu: 112000, TotalMemory: 1536 << 30,
@@ -43,6 +44,7 @@ func TestApplyComputeSummaryReadsClusterHealthAndFailover(t *testing.T) {
 }
 
 func TestApplyComputeSummaryLeavesStandaloneWithoutHA(t *testing.T) {
+	t.Parallel()
 	cl := Cluster{Standalone: true}
 	applyComputeSummary(&cl, &types.ComputeResourceSummary{EffectiveCpu: 1000, EffectiveMemory: 2048})
 	if cl.HA != nil || cl.EVCMode != "" || cl.EffectiveCPUMHz != 1000 || cl.EffectiveMemoryMB != 2048 {
@@ -51,6 +53,7 @@ func TestApplyComputeSummaryLeavesStandaloneWithoutHA(t *testing.T) {
 }
 
 func TestHAConfigReadsEachAdmissionPolicy(t *testing.T) {
+	t.Parallel()
 	off := false
 	idx := &index{byRef: map[types.ManagedObjectReference]entity{
 		{Type: "HostSystem", Value: "host-9"}: {name: "esx-spare"},
@@ -93,6 +96,7 @@ func TestHAConfigReadsEachAdmissionPolicy(t *testing.T) {
 }
 
 func TestIssueMessagesKeepsReadableMessages(t *testing.T) {
+	t.Parallel()
 	events := []types.BaseEvent{
 		&types.Event{FullFormattedMessage: "Insufficient vSphere HA failover resources"},
 		nil,
@@ -106,6 +110,7 @@ func TestIssueMessagesKeepsReadableMessages(t *testing.T) {
 }
 
 func TestHidesHostsCatchesMembersTheAccountCannotSee(t *testing.T) {
+	t.Parallel()
 	seen := types.ManagedObjectReference{Type: "HostSystem", Value: "host-1"}
 	hidden := types.ManagedObjectReference{Type: "HostSystem", Value: "host-2"}
 	idx := &index{byRef: map[types.ManagedObjectReference]entity{seen: {name: "esx-a"}}}

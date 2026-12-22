@@ -63,17 +63,73 @@ func OpenMemory() (*Store, error) {
 	return open(":memory:", true)
 }
 
-func open(path string, memory bool) (*Store, error) {
-	if path == "" {
-		var err error
-		path, err = DefaultPath()
-		if err != nil {
-			return nil, err
-		}
+// OpenMemorySnapshot opens an isolated in-memory history database restored
+// from bytes returned by Serialize.
+func OpenMemorySnapshot(data []byte) (*Store, error) {
+	db, err := openDB(":memory:")
+	if err != nil {
+		return nil, err
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, fmt.Errorf("create history directory: %w", err)
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open snapshot connection: %w", err)
+	}
+	err = conn.Raw(func(driverConn any) error {
+		d, ok := driverConn.(interface{ Deserialize([]byte) error })
+		if !ok {
+			return fmt.Errorf("sqlite driver does not support Deserialize")
+		}
+		return d.Deserialize(data)
+	})
+	_ = conn.Close()
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("restore history snapshot: %w", err)
+	}
+	return &Store{db: db, path: ":memory:"}, nil
+}
+
+// Serialize returns a snapshot of the SQLite database that can be restored
+// into a fresh in-memory Store with OpenMemorySnapshot.
+func (s *Store) Serialize(ctx context.Context) ([]byte, error) {
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("acquire connection for serialize: %w", err)
+	}
+	defer conn.Close()
+	var data []byte
+	err = conn.Raw(func(driverConn any) error {
+		ser, ok := driverConn.(interface{ Serialize() ([]byte, error) })
+		if !ok {
+			return fmt.Errorf("sqlite driver does not support Serialize")
+		}
+		var serErr error
+		data, serErr = ser.Serialize()
+		return serErr
+	})
+	if err != nil {
+		return nil, fmt.Errorf("serialize history database: %w", err)
+	}
+	return data, nil
+}
+
+func open(path string, memory bool) (*Store, error) {
+	if !memory {
+		if path == "" {
+			var err error
+			path, err = DefaultPath()
+			if err != nil {
+				return nil, err
+			}
+		}
+		dir := filepath.Dir(path)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return nil, fmt.Errorf("create history directory: %w", err)
+		}
 	}
 	db, err := openDB(path)
 	if err != nil {
@@ -85,12 +141,13 @@ func open(path string, memory bool) (*Store, error) {
 		// database while preserving the Store API used by file-backed history.
 		db.SetMaxOpenConns(1)
 		db.SetMaxIdleConns(1)
-	}
-	// journal_mode is recorded in the database header, so unlike the
-	// connection-scoped pragmas it is set once rather than per connection.
-	if _, err := db.Exec("PRAGMA journal_mode = WAL"); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("configure history database: %w", err)
+	} else {
+		// journal_mode is recorded in the database header, so unlike the
+		// connection-scoped pragmas it is set once rather than per connection.
+		if _, err := db.Exec("PRAGMA journal_mode = WAL"); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("configure history database: %w", err)
+		}
 	}
 	s := &Store{db: db, path: path}
 	if err := s.migrate(context.Background()); err != nil {
@@ -964,30 +1021,60 @@ func (s *Store) saveContext(ctx context.Context, runID int64, result ContextResu
 			return err
 		}
 	}
-	for _, vm := range result.VMs {
-		payload, err := json.Marshal(vm.VM)
+	if len(result.VMs) > 0 {
+		vmStmt, err := tx.PrepareContext(ctx, `INSERT INTO vm_observations(context_run_id,moref,instance_uuid,bios_uuid,name,payload) VALUES(?,?,?,?,?,?)`)
 		if err != nil {
 			_ = tx.Rollback()
 			return err
 		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO vm_observations(context_run_id,moref,instance_uuid,bios_uuid,name,payload) VALUES(?,?,?,?,?,?)`, contextRunID, vm.VM.ID, vm.VM.InstanceUUID, vm.VM.BIOSUUID, vm.VM.Name, payload)
-		if err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-		vmID, err := res.LastInsertId()
-		if err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-		for _, snap := range vm.VM.Snapshots {
-			_, err = tx.ExecContext(ctx, `INSERT INTO snapshot_observations(vm_observation_id,moref,numeric_id,parent_moref,name,description,create_time,power_state,quiesced,current_snapshot,filename,data_bytes,total_bytes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, vmID, snap.ID, snap.NumericID, snap.ParentID, snap.Name, snap.Description, snap.CreateTime.UnixMilli(), snap.PowerState, boolInt(snap.Quiesced), boolInt(snap.Current), snap.Filename, snap.DataBytes, snap.TotalBytes)
+		defer vmStmt.Close()
+		var snapStmt *sql.Stmt
+		defer func() {
+			if snapStmt != nil {
+				_ = snapStmt.Close()
+			}
+		}()
+		for _, vm := range result.VMs {
+			payload, err := json.Marshal(vm.VM)
 			if err != nil {
 				_ = tx.Rollback()
 				return err
 			}
+			res, err := vmStmt.ExecContext(ctx, contextRunID, vm.VM.ID, vm.VM.InstanceUUID, vm.VM.BIOSUUID, vm.VM.Name, payload)
+			if err != nil {
+				_ = tx.Rollback()
+				return err
+			}
+			if len(vm.VM.Snapshots) == 0 {
+				continue
+			}
+			vmID, err := res.LastInsertId()
+			if err != nil {
+				_ = tx.Rollback()
+				return err
+			}
+			if snapStmt == nil {
+				snapStmt, err = tx.PrepareContext(ctx, `INSERT INTO snapshot_observations(vm_observation_id,moref,numeric_id,parent_moref,name,description,create_time,power_state,quiesced,current_snapshot,filename,data_bytes,total_bytes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+				if err != nil {
+					_ = tx.Rollback()
+					return err
+				}
+			}
+			for _, snap := range vm.VM.Snapshots {
+				_, err = snapStmt.ExecContext(ctx, vmID, snap.ID, snap.NumericID, snap.ParentID, snap.Name, snap.Description, snap.CreateTime.UnixMilli(), snap.PowerState, boolInt(snap.Quiesced), boolInt(snap.Current), snap.Filename, snap.DataBytes, snap.TotalBytes)
+				if err != nil {
+					_ = tx.Rollback()
+					return err
+				}
+			}
 		}
 	}
+	var resStmt *sql.Stmt
+	defer func() {
+		if resStmt != nil {
+			_ = resStmt.Close()
+		}
+	}()
 	for _, collection := range result.Collections {
 		kind := strings.ToLower(strings.TrimSpace(collection.Kind))
 		if kind == "" {
@@ -1013,10 +1100,20 @@ func (s *Store) saveContext(ctx context.Context, runID int64, result ContextResu
 			_ = tx.Rollback()
 			return err
 		}
+		if len(collection.Resources) == 0 {
+			continue
+		}
 		var collectionID int64
 		if err := tx.QueryRowContext(ctx, `SELECT id FROM context_collections WHERE context_run_id=? AND kind=?`, contextRunID, kind).Scan(&collectionID); err != nil {
 			_ = tx.Rollback()
 			return err
+		}
+		if resStmt == nil {
+			resStmt, err = tx.PrepareContext(ctx, `INSERT INTO resource_observations(collection_id,kind,moref,name,payload,cpu_capacity,cpu_used,memory_capacity,memory_used,storage_capacity,storage_free) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(collection_id,moref) DO UPDATE SET kind=excluded.kind,name=excluded.name,payload=excluded.payload,cpu_capacity=excluded.cpu_capacity,cpu_used=excluded.cpu_used,memory_capacity=excluded.memory_capacity,memory_used=excluded.memory_used,storage_capacity=excluded.storage_capacity,storage_free=excluded.storage_free`)
+			if err != nil {
+				_ = tx.Rollback()
+				return err
+			}
 		}
 		for _, resource := range collection.Resources {
 			moref := resource.ID
@@ -1051,7 +1148,7 @@ func (s *Store) saveContext(ctx context.Context, runID int64, result ContextResu
 				}
 			}
 			metrics := resourceMetrics(kind, payload)
-			_, err = tx.ExecContext(ctx, `INSERT INTO resource_observations(collection_id,kind,moref,name,payload,cpu_capacity,cpu_used,memory_capacity,memory_used,storage_capacity,storage_free) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(collection_id,moref) DO UPDATE SET kind=excluded.kind,name=excluded.name,payload=excluded.payload,cpu_capacity=excluded.cpu_capacity,cpu_used=excluded.cpu_used,memory_capacity=excluded.memory_capacity,memory_used=excluded.memory_used,storage_capacity=excluded.storage_capacity,storage_free=excluded.storage_free`, collectionID, kind, moref, resource.Name, payload, metrics[0], metrics[1], metrics[2], metrics[3], metrics[4], metrics[5])
+			_, err = resStmt.ExecContext(ctx, collectionID, kind, moref, resource.Name, payload, metrics[0], metrics[1], metrics[2], metrics[3], metrics[4], metrics[5])
 			if err != nil {
 				_ = tx.Rollback()
 				return err

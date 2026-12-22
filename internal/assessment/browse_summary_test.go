@@ -17,6 +17,7 @@ func browseResource(t *testing.T, name, status, browseError string) ResourceObse
 }
 
 func TestSummarizeBrowse(t *testing.T) {
+	t.Parallel()
 	const denied = "ServerFaultCode: Permission to perform this operation was denied."
 	cases := []struct {
 		name      string

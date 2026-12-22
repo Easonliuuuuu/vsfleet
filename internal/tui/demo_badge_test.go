@@ -12,6 +12,7 @@ import (
 // just browse and detail, carries the demo badge, and it still fits on one
 // line at the widths the testbed renders.
 func TestDemoBadgeOnEveryScreenHeader(t *testing.T) {
+	t.Parallel()
 	type variant struct {
 		name  string
 		setup func(m *Model)
@@ -35,11 +36,13 @@ func TestDemoBadgeOnEveryScreenHeader(t *testing.T) {
 		}},
 	)
 
-	for _, width := range []int{60, 80, 100} {
-		for i, v := range variants {
-			for _, demo := range []bool{true, false} {
-				m := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: demo})
+	for _, demo := range []bool{true, false} {
+		m := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: demo})
+		for _, width := range []int{60, 80, 100} {
+			for i, v := range variants {
 				m.width, m.height = width, 30
+				m.mode, m.historyPane, m.timelineQuery = modeBrowse, historyPaneChanges, ""
+				m.filter.SetValue("")
 				v.setup(m)
 				got := m.viewHeader()
 				if strings.Contains(got, "\n") {
@@ -59,6 +62,7 @@ func TestDemoBadgeOnEveryScreenHeader(t *testing.T) {
 // TestDemoBadgeKeepsHistoryAndSearchLabels checks the badge does not cost the
 // header its own name: the screen label must survive beside it.
 func TestDemoBadgeKeepsHistoryAndSearchLabels(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{60, 80, 100} {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: true})
 		m.width, m.height = width, 30

@@ -17,7 +17,7 @@ import (
 // offsets are bounded by a round trip; the unreachable context has none, and
 // that leaves the run partial rather than failing it any further.
 func TestAssessmentRunStoresEachContextsClockOffset(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	tune := func(m *simulator.Model) { m.Datacenter, m.Cluster, m.ClusterHost, m.Machine = 1, 1, 1, 1 }
 	r := newRunner(t)
 	r.addNonInteractiveContext("alpha", startVCenter(t, tune), "env:VSFLEET_E2E_PASSWORD")

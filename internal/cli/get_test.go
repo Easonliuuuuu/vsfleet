@@ -13,6 +13,7 @@ import (
 // Every one of these is a mistake in the command line itself, so it fails
 // before configuration is read or a vCenter is asked, and says what to do.
 func TestGetFlagMistakesFailFast(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		args []string
 		want string
@@ -61,6 +62,7 @@ func TestGetFlagMistakesFailFast(t *testing.T) {
 // An empty answer says "No resources found."; a name that matched nothing is
 // an error, and says only that.
 func TestGetEmptyAndMissingAreReportedOnce(t *testing.T) {
+	t.Parallel()
 	dbPath := newExportTestHistoryDB(t)
 	for _, tc := range []struct {
 		args      []string
@@ -85,6 +87,7 @@ func TestGetEmptyAndMissingAreReportedOnce(t *testing.T) {
 // vSphere reports a distributed switch without a port limit as the largest
 // int32; the table says so in words.
 func TestGetDVSwitchesReadsNoPortLimitAsUnlimited(t *testing.T) {
+	t.Parallel()
 	dvs := vsphere.DVSwitch{Location: vsphere.Location{Context: "prod"}, ID: "dvs-1", Name: "dvs-a", NumPorts: 388, MaxPorts: math.MaxInt32}
 	dbPath := seedHistory(t, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), "", assessment.ContextResult{Name: "prod", VCenterID: "vc-1", Status: "success", Collections: collections(
 		assessment.CollectionResult{Kind: "dvswitch", Status: "success", ItemCount: 1, Resources: []assessment.ResourceObservation{resourcePayload(t, "prod", "vc-1", "dvswitch", dvs.ID, dvs.Name, dvs)}},
@@ -98,6 +101,7 @@ func TestGetDVSwitchesReadsNoPortLimitAsUnlimited(t *testing.T) {
 // --run latest and previous pick among the captures of the contexts -n
 // names, so a newer capture of another vCenter does not hide them.
 func TestGetRunLatestFollowsTheSelectedContext(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	observe := func(contextName, vcenter, name string) assessment.ContextResult {
 		vm := vsphere.VM{Location: vsphere.Location{Context: contextName}, ID: "vm-1", Name: name, InstanceUUID: name}
@@ -119,6 +123,7 @@ func TestGetRunLatestFollowsTheSelectedContext(t *testing.T) {
 // presenting what it did return as the whole answer. Each gap is reported,
 // however many kinds a context has one for.
 func TestGetRunReportsAPartialCollection(t *testing.T) {
+	t.Parallel()
 	const reason = `possible permission-hidden inventory: VM "app" uses network`
 	dbPath := seedHistory(t, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), "", assessment.ContextResult{Name: "prod", VCenterID: "vc-1", Status: "success", Collections: collections(
 		assessment.CollectionResult{Kind: "network", Status: assessment.CollectionPartial, Error: reason},

@@ -8,6 +8,7 @@ import (
 )
 
 func TestWelcomeFor(t *testing.T) {
+	t.Parallel()
 	none := func(string) string { return "" }
 	cases := []struct {
 		name       string
@@ -39,6 +40,7 @@ func TestWelcomeFor(t *testing.T) {
 }
 
 func TestWhatsNewFollowsAnUpgradeOnly(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		w    tui.Welcome

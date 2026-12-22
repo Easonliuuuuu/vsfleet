@@ -13,6 +13,7 @@ import (
 // collected and why the rest failed must still be recorded, and the run
 // finished, instead of being left for the next Open to mark interrupted.
 func TestCancelledCaptureFinishesTheRun(t *testing.T) {
+	t.Parallel()
 	store, err := OpenMemory()
 	if err != nil {
 		t.Fatal(err)

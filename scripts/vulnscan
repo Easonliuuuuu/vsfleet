@@ -39,10 +39,17 @@ if [[ $status -ne 0 ]]; then
   } | tee "$summary"
   gate=2
 else
-  (cd "$repo_root" && go run ./cmd/vsfleet-vulngate -format "$scanner" \
-    -exceptions "$repo_root/.github/vulnerability-exceptions.toml" \
-    -title "$name" "$report") | tee "$summary"
-  gate=${PIPESTATUS[0]}
+  if [[ -n "${VSFLEET_VULNGATE_BIN:-}" ]]; then
+    "$VSFLEET_VULNGATE_BIN" -format "$scanner" \
+      -exceptions "$repo_root/.github/vulnerability-exceptions.toml" \
+      -title "$name" "$report" | tee "$summary"
+    gate=${PIPESTATUS[0]}
+  else
+    (cd "$repo_root" && go run ./cmd/vsfleet-vulngate -format "$scanner" \
+      -exceptions "$repo_root/.github/vulnerability-exceptions.toml" \
+      -title "$name" "$report") | tee "$summary"
+    gate=${PIPESTATUS[0]}
+  fi
 fi
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

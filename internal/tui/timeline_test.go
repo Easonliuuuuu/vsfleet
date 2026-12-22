@@ -64,6 +64,7 @@ func viewText(m *Model) string { return ansi.Strip(m.View()) }
 // a vCenter. The first visit to an events tab reads once; coming back reuses
 // that read; r reads again.
 func TestTimelineReadsEventsOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
@@ -102,6 +103,7 @@ func TestTimelineReadsEventsOnlyWhenAsked(t *testing.T) {
 // end: the stored "vanished" is shown with the removal that caused it, and
 // the event's detail says which run recorded its effect.
 func TestTimelineCombinedExplainsTheStoredChange(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
@@ -150,6 +152,7 @@ func TestTimelineCombinedExplainsTheStoredChange(t *testing.T) {
 // keeps less room for it beside the stored change, and more below 110
 // columns, where the event gets a row of its own.
 func TestTimelineByColumnGrowsWithTheTerminal(t *testing.T) {
+	t.Parallel()
 	const user = `VSPHERE.LOCAL\Administrator`
 	e := billingRemoved()
 	e.User, e.Summary = user, "Alarm 'CPU usage' changed from Gray to Green"
@@ -183,6 +186,7 @@ func TestTimelineByColumnGrowsWithTheTerminal(t *testing.T) {
 // is configured but not connected is named, not silently skipped, and is only
 // read when r asks — which is what connects it.
 func TestTimelineEventsWaitForAnUnconnectedVCenter(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, &vmEventsTarget{context: "customer-a", vmID: "vm-9"}))
@@ -206,6 +210,7 @@ func TestTimelineEventsWaitForAnUnconnectedVCenter(t *testing.T) {
 // TestTimelineNamesAnUnreadableTaskHistory: the events still list, but the
 // tabs say once that task results are unknown, and why.
 func TestTimelineNamesAnUnreadableTaskHistory(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}},
 		taskErrs: map[string]string{"prod/vm-1": "NoPermission: System.View"}}
 	m := timelineModel(t, b)
@@ -220,6 +225,7 @@ func TestTimelineNamesAnUnreadableTaskHistory(t *testing.T) {
 }
 
 func TestTimelineIgnoresEventsForAnEarlierTimeline(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
@@ -232,6 +238,7 @@ func TestTimelineIgnoresEventsForAnEarlierTimeline(t *testing.T) {
 }
 
 func TestTimelineWithoutAnEventsBackendSaysSo(t *testing.T) {
+	t.Parallel()
 	m := timelineModel(t, twoHealthy())
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
 	press(t, m, "2")
@@ -247,6 +254,7 @@ func TestTimelineWithoutAnEventsBackendSaysSo(t *testing.T) {
 // TestTimelineChangesTabTogglesUnchangedRunsWithoutReloading: the store is
 // asked for every observation once, and "a" only changes what is listed.
 func TestTimelineChangesTabTogglesUnchangedRunsWithoutReloading(t *testing.T) {
+	t.Parallel()
 	m := timelineModel(t, twoHealthy())
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
 	before := len(m.timeline)
@@ -267,6 +275,7 @@ func TestTimelineChangesTabTogglesUnchangedRunsWithoutReloading(t *testing.T) {
 // has said where else the VM was. When history arrives naming another
 // managed object, that one is read too rather than waiting for r.
 func TestTimelineReadsVCentersHistoryNamesWhileTheSeedReadRuns(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}}}
 	m := timelineModel(t, b)
 	m.timelineSource = timelineSourceCombined
@@ -283,6 +292,7 @@ func TestTimelineReadsVCentersHistoryNamesWhileTheSeedReadRuns(t *testing.T) {
 // TestTimelineIgnoresHistoryForAnEarlierTimeline: stored history that
 // arrives after its timeline was replaced must not replace the open one.
 func TestTimelineIgnoresHistoryForAnEarlierTimeline(t *testing.T) {
+	t.Parallel()
 	m := timelineModel(t, twoHealthy())
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
 	want := len(m.timelineFull)
@@ -295,6 +305,7 @@ func TestTimelineIgnoresHistoryForAnEarlierTimeline(t *testing.T) {
 // TestTimelineReloadDoesNothingOnTheChangesTab: r on the stored tab must not
 // connect to or read any vCenter.
 func TestTimelineReloadDoesNothingOnTheChangesTab(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, &vmEventsTarget{context: "customer-a", vmID: "vm-9"}))
@@ -308,6 +319,7 @@ func TestTimelineReloadDoesNothingOnTheChangesTab(t *testing.T) {
 // screens where "h" opens one: a VM with a history store. Every other kind's
 // detail used to advertise it while the key did nothing.
 func TestTimelineHintIsVMOnly(t *testing.T) {
+	t.Parallel()
 	offers := func(m *Model) bool {
 		for _, b := range m.keys.footerHints(m) {
 			if b.Help().Desc == "timeline" {
@@ -391,6 +403,7 @@ func billingTimeline(t *testing.T, b Backend, store *assessment.Store, seed *vmE
 // stored the same managed object on the same vCenter. The connected one
 // reads its log, once; the other is neither read nor listed as missing.
 func TestTimelineReadsOneVCenterOnceHoweverManyContextsReachIt(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}}}
 	// customer-a sorts first and is not connected; prod is.
 	store := billingStore(t, storedVM{"customer-a", "vc-1", "vm-1"}, storedVM{"prod", "vc-1", "vm-1"})
@@ -418,6 +431,7 @@ func TestTimelineReadsOneVCenterOnceHoweverManyContextsReachIt(t *testing.T) {
 // TestTimelineReadsAVMOnEachVCenterItMovedBetween: the same managed object ID
 // on two different vCenters is two logs, however alike the contexts look.
 func TestTimelineReadsAVMOnEachVCenterItMovedBetween(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{}}
 	store := billingStore(t, storedVM{"customer-a", "vc-2", "vm-1"}, storedVM{"prod", "vc-1", "vm-1"})
 	m := billingTimeline(t, b, store, nil)
@@ -436,6 +450,7 @@ func TestTimelineReadsAVMOnEachVCenterItMovedBetween(t *testing.T) {
 // same managed object, whether the history names the seed's context or only
 // another one that reaches the same vCenter.
 func TestTimelineSeedJoinsTheVCenterItsContextReaches(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		store       []storedVM
 		instanceIDs map[string]string
@@ -462,6 +477,7 @@ func TestTimelineSeedJoinsTheVCenterItsContextReaches(t *testing.T) {
 // TestTimelinePrefersAConfiguredContext: a vCenter several contexts reach is
 // one target, read through a context configured here when none is connected.
 func TestTimelinePrefersAConfiguredContext(t *testing.T) {
+	t.Parallel()
 	m := timelineModel(t, twoHealthy())
 	seen := func(context string) assessment.VMHistoryEvent {
 		return assessment.VMHistoryEvent{Context: context, Observation: &assessment.Observation{VCenterID: "vc-9", Context: context, VM: vsphere.VM{ID: "vm-1"}}}
@@ -479,6 +495,7 @@ func TestTimelinePrefersAConfiguredContext(t *testing.T) {
 // event that left no stored change. The create still shows as the cause of
 // first_seen, and a failed event, which did nothing, keeps the plain dot.
 func TestTimelineCombinedMarksEventsBeforeTheFirstRun(t *testing.T) {
+	t.Parallel()
 	before := time.Date(2025, 12, 31, 23, 50, 0, 0, time.UTC)
 	events := []vsphere.VMEvent{
 		{Context: "prod", Key: 1, Time: before, Type: "VmCreatedEvent", Label: "create", Explains: vsphere.EventCreated, Result: vsphere.ResultOK},
@@ -535,6 +552,7 @@ func TestTimelineCombinedMarksEventsBeforeTheFirstRun(t *testing.T) {
 // TestTimelineCombinedLegendOmitsTheFirstRunMarkWhenUnused: the extra legend
 // entry appears only when an event carries the mark.
 func TestTimelineCombinedLegendOmitsTheFirstRunMarkWhenUnused(t *testing.T) {
+	t.Parallel()
 	b := &eventsBackend{fakeBackend: twoHealthy(), events: map[string][]vsphere.VMEvent{"prod/vm-1": {billingRemoved()}}}
 	m := timelineModel(t, b)
 	drive(t, m, m.openTimeline("billing", modeBrowse, nil))
@@ -548,6 +566,7 @@ func TestTimelineCombinedLegendOmitsTheFirstRunMarkWhenUnused(t *testing.T) {
 // whose name another vCenter also uses opens its own timeline. Asking stored
 // history by name found both and stopped at "ambiguous".
 func TestVMTimelineFromDetailFollowsTheOpenVM(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)

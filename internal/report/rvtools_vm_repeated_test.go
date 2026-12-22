@@ -12,6 +12,7 @@ import (
 // Tools-reported OS on most VM sheets, and spells the OS column with a
 // lower-case t on vUSB.
 func TestWriteRVToolsRepeatsSRMPlaceholderAndToolsOS(t *testing.T) {
+	t.Parallel()
 	no := false
 	sheets := []struct {
 		name, osHeader string
@@ -38,10 +39,12 @@ func TestWriteRVToolsRepeatsSRMPlaceholderAndToolsOS(t *testing.T) {
 		{"captured before schema 31", func(*vsphere.VM) {}, "", "", "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 			tc.mutate(&data.VMs[0].Observation.VM)
+			wb := exportRVToolsWorkbook(t, data)
 			for _, sh := range sheets {
-				got := firstRowByHeader(t, data, sh.name)
+				got := workbookFirstRow(t, wb, sh.name)
 				if cell, found := got[sh.osHeader]; !found || cell != tc.os {
 					t.Errorf("%s/%s = %q (column present: %v), want %q", sh.name, sh.osHeader, cell, found, tc.os)
 				}
@@ -49,13 +52,14 @@ func TestWriteRVToolsRepeatsSRMPlaceholderAndToolsOS(t *testing.T) {
 					t.Errorf("%s/SRM Placeholder = %q (column present: %v)", sh.name, cell, found)
 				}
 			}
-			if got := firstRowByHeader(t, data, "vCD"); got["Device Node"] != "CD/DVD drive 1" || got["Device Type"] != tc.cdType {
+			if got := workbookFirstRow(t, wb, "vCD"); got["Device Node"] != "CD/DVD drive 1" || got["Device Type"] != tc.cdType {
 				t.Errorf("vCD Device Node, Device Type = %q, %q, want CD/DVD drive 1, %q", got["Device Node"], got["Device Type"], tc.cdType)
 			}
-			if got := firstRowByHeader(t, data, "vUSB"); got["Device Node"] != "USB device 1" || got["Device Type"] != tc.usbType {
-				t.Errorf("vUSB Device Node, Device Type = %q, %q, want USB device 1, %q", got["Device Node"], got["Device Type"], tc.usbType)
+			vusb := workbookFirstRow(t, wb, "vUSB")
+			if vusb["Device Node"] != "USB device 1" || vusb["Device Type"] != tc.usbType {
+				t.Errorf("vUSB Device Node, Device Type = %q, %q, want USB device 1, %q", vusb["Device Node"], vusb["Device Type"], tc.usbType)
 			}
-			if _, found := firstRowByHeader(t, data, "vUSB")[osToolsHeader]; found {
+			if _, found := vusb[osToolsHeader]; found {
 				t.Errorf("vUSB has %q, want RVTools' %q", osToolsHeader, usbOSToolsHeader)
 			}
 		})

@@ -13,6 +13,7 @@ import (
 // writes for vm-reservations; the summary-only VM is one vSphere returned no
 // configuration for.
 func TestWriteRVToolsVMCapturedColumns(t *testing.T) {
+	t.Parallel()
 	no := false
 	cpuReservation, cpuLimit, memReservation, memLimit := int64(500), int64(1000), int64(128), int64(256)
 	lab := func(vm *vsphere.VM) {
@@ -55,10 +56,12 @@ func TestWriteRVToolsVMCapturedColumns(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			data := sampleExportData(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 			tc.mutate(&data.VMs[0].Observation.VM)
+			wb := exportRVToolsWorkbook(t, data)
 			for sheet, cells := range tc.want {
-				got := firstRowByHeader(t, data, sheet)
+				got := workbookFirstRow(t, wb, sheet)
 				for header, want := range cells {
 					if cell, found := got[header]; !found || cell != want {
 						t.Errorf("%s/%s = %q (column present: %v), want %q", sheet, header, cell, found, want)
@@ -73,6 +76,7 @@ func TestWriteRVToolsVMCapturedColumns(t *testing.T) {
 // RVTools 4.8.1.4 export of the nested lab. RVTools also writes
 // fullyAutomated for Cluster-Lab, a documented difference.
 func TestWriteRVToolsVClusterEffectiveCapacity(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		cluster vsphere.Cluster
@@ -106,6 +110,7 @@ func TestWriteRVToolsVClusterEffectiveCapacity(t *testing.T) {
 
 // The URL is local-esxi01's in the real RVTools 4.8.1.4 export of the lab.
 func TestWriteRVToolsVDatastoreURL(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, url string }{
 		{"lab", "ds:///vmfs/volumes/6ab8f549-3dc1bcad-5f72-525400865436/"},
 		{"not recorded", ""},
@@ -131,6 +136,7 @@ func TestWriteRVToolsVDatastoreURL(t *testing.T) {
 // Provisioned MiB is in use plus uncommitted space, so a 2 TiB datastore
 // with 1 TiB free and 2 TiB uncommitted has provisioned 3 TiB.
 func TestWriteRVToolsVDatastoreProvisioned(t *testing.T) {
+	t.Parallel()
 	uncommitted := int64(2 << 40)
 	for _, tc := range []struct {
 		name        string
@@ -163,6 +169,7 @@ func TestWriteRVToolsVDatastoreProvisioned(t *testing.T) {
 // and the other VM sheets are the full headers of the RVTools 4.8.2.1 export
 // of the nested lab.
 func TestCapturedColumnsFollowRVToolsOrder(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		sheet   string
 		headers []string

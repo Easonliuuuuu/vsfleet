@@ -13,6 +13,7 @@ import (
 // keys: the terms each pane draws without a caption are explained in "?",
 // and the panel still fits the smallest terminal it is designed for.
 func TestHelpExplainsWhatEachHistoryPaneShows(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		pane int
@@ -57,6 +58,7 @@ func TestHelpExplainsWhatEachHistoryPaneShows(t *testing.T) {
 // nothing but "·" is left out, and that the handle row keeps its own hint
 // rather than inheriting the dropped row's note.
 func TestScrubberDropsTheVMRowWhenNoRunHasACount(t *testing.T) {
+	t.Parallel()
 	runs := []assessment.Run{
 		{ID: 2, Status: assessment.RunComplete},
 		{ID: 1, Status: assessment.RunComplete},
@@ -101,6 +103,7 @@ func TestScrubberDropsTheVMRowWhenNoRunHasACount(t *testing.T) {
 // TestRunsPaneHeadsItsColumns pins the column heading over the run list, and
 // that an empty store shows its message without a heading over nothing.
 func TestRunsPaneHeadsItsColumns(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width, m.height = 80, 24
 	m.mode, m.historyPane = modeChanges, historyPaneRuns

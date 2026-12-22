@@ -18,6 +18,7 @@ import (
 // destroying the switch stands in for hiding it: VM NICs still name its UUID
 // and the listing no longer returns it.
 func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
+	t.Parallel()
 	model := func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -28,7 +29,6 @@ func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
 	const hidden = "possible permission-hidden inventory"
 
 	t.Run("nothing is hidden", func(t *testing.T) {
-		t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
 		vc := startVCenter(t, model)
 		r := newRunner(t)
 		r.addNonInteractiveContext("lab", vc, "env:VSFLEET_E2E_PASSWORD")
@@ -41,7 +41,6 @@ func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
 	})
 
 	t.Run("a deleted port group is not hidden", func(t *testing.T) {
-		t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
 		vc := startVCenter(t, model)
 		deletePortGroup(t, vc, "DC0_DVPG0")
 		r := newRunner(t)
@@ -52,7 +51,6 @@ func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
 	})
 
 	t.Run("VMs use a switch that was not returned", func(t *testing.T) {
-		t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
 		vc := startVCenter(t, model)
 		destroyNetwork(t, vc, "DVS0")
 		r := newRunner(t)
@@ -72,6 +70,7 @@ func TestGetReportsInventoryVMsUseThatWasNotReturned(t *testing.T) {
 // Issue #533: a live host listing is checked as a capture's is. vcsim enforces
 // no permissions, so each case edits what the hidden host would leave behind.
 func TestGetReportsHostsTheInventoryCountsThatWereNotReturned(t *testing.T) {
+	t.Parallel()
 	const hidden = "possible permission-hidden inventory: "
 	for _, tc := range []struct {
 		name   string
@@ -96,7 +95,6 @@ func TestGetReportsHostsTheInventoryCountsThatWereNotReturned(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
 			vc := startVCenter(t, func(m *simulator.Model) {
 				m.Datacenter = 1
 				m.Host = 0

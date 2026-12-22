@@ -11,6 +11,7 @@ import (
 // The datastores are the nested lab's local-esxi01 (VMFS 6) and nfs-shared
 // (NFS 3) as vCenter 8.0.3 reports them.
 func TestDatastoreDetailsReadsTheLabsDatastores(t *testing.T) {
+	t.Parallel()
 	esxi01 := types.ManagedObjectReference{Type: "HostSystem", Value: "host-12"}
 	esxi02 := types.ManagedObjectReference{Type: "HostSystem", Value: "host-17"}
 	pod := types.ManagedObjectReference{Type: "StoragePod", Value: "group-p1"}
@@ -74,6 +75,7 @@ func TestDatastoreDetailsReadsTheLabsDatastores(t *testing.T) {
 func ptr[T any](v T) *T { return &v }
 
 func TestStorageDRSAboveThreshold(t *testing.T) {
+	t.Parallel()
 	const gib = int64(1) << 30
 	for _, tc := range []struct {
 		name           string

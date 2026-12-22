@@ -24,6 +24,7 @@ import (
 // This workbook is built independently of vsfleet's exporter, using the
 // RVTools 4.8 dvPort spellings reported in #267. All inventory is synthetic.
 func TestSyntheticRVTools48DVPortIdentity(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		objectID   bool
@@ -120,6 +121,7 @@ func TestSyntheticRVTools48DVPortIdentity(t *testing.T) {
 // datacenters in one vCenter cannot be resolved, so neither switch gets the
 // port group (#359).
 func TestSyntheticRVTools48DVPortSharedSwitchNameIsAmbiguous(t *testing.T) {
+	t.Parallel()
 	const endpoint = "vc-synthetic.example"
 	f := excelize.NewFile()
 	t.Cleanup(func() { _ = f.Close() })
@@ -177,6 +179,7 @@ func TestSyntheticRVTools48DVPortSharedSwitchNameIsAmbiguous(t *testing.T) {
 // report. It is not a real RVTools workbook and does not claim real-workbook
 // validation.
 func TestSyntheticRVTools48HeadersAndMetadata(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, func(data *assessment.ExportData) {
 		data.VMs[0].Observation.VM.Disks[0].SharedBus = "physicalSharing"
 		data.VMs[0].Observation.VM.CDROMs = []vsphere.VMCDROM{{
@@ -366,6 +369,7 @@ func TestSyntheticRVTools48HeadersAndMetadata(t *testing.T) {
 // These are synthetic XLSX cells matching the metadata encodings reported
 // in #269, plus Excel's alternate date system and ISO date storage.
 func TestMetadataCaptureTimePreservesRawDates(t *testing.T) {
+	t.Parallel()
 	zone, err := time.LoadLocation("America/Los_Angeles")
 	if err != nil {
 		t.Fatal(err)
@@ -519,6 +523,7 @@ func withMetadataDateCell(t *testing.T, f *excelize.File, cell string, style int
 }
 
 func TestParseVMKernelPortGroupHeaderSpellings(t *testing.T) {
+	t.Parallel()
 	for _, sheet := range []string{"vSC_VMK", sheetVSCVMK} {
 		for _, header := range []string{"Port Group", "Port group"} {
 			t.Run(sheet+"/"+header, func(t *testing.T) {
@@ -650,6 +655,7 @@ func containsSubstring(values []string, substring string) bool {
 // or port-group Uplink column, so those are read from what it does carry
 // (#491). The headers follow a 4.8.2.1 export; all inventory is synthetic.
 func TestSyntheticRVTools48HostThreadsMTUAndUplink(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name        string
 		htActive    string

@@ -155,10 +155,12 @@ func hintText(b key.Binding) string {
 // "?" really opens it, and leaves nothing behind that "?" cannot explain: a
 // hint the line had to drop is in the help panel of that screen.
 func TestEveryFooterFitsAndKeepsBackAndHelp(t *testing.T) {
+	t.Parallel()
 	keys := defaultKeys()
 	for _, width := range []int{60, 80, 100} {
 		for _, v := range footerVariants() {
 			t.Run(fmt.Sprintf("%s at %d", v.name, width), func(t *testing.T) {
+				t.Parallel()
 				m := v.build(t)
 				m.width, m.height = width, 24
 				full := m.keys.footerHints(m)
@@ -219,6 +221,7 @@ func TestEveryFooterFitsAndKeepsBackAndHelp(t *testing.T) {
 // pane keeps its label and note keys and loses pin, and the Changes pane keeps
 // the pane switch and capture and loses the filter and clip.
 func TestFooterDropsLeastEssentialHintsFirst(t *testing.T) {
+	t.Parallel()
 	m := captureCapableModel(t)
 	m.width, m.height = 60, 24
 

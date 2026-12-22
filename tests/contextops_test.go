@@ -58,6 +58,7 @@ func newCfg(t *testing.T) *config.Config {
 }
 
 func TestContextopsSaveTestsAndStoresTheCredential(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {})
 	cfg := newCfg(t)
 	resolver := staticResolver()
@@ -101,6 +102,7 @@ func TestContextopsSaveTestsAndStoresTheCredential(t *testing.T) {
 // prompt from the start: nothing in it should suggest a password lives
 // somewhere it does not.
 func TestContextopsSaveFallsBackToPromptWhenTheKeyringIsUnavailable(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {})
 	cfg := newCfg(t)
 	resolver := resolverWithNoKeyring(testPassword)
@@ -150,6 +152,7 @@ func TestContextopsSaveFallsBackToPromptWhenTheKeyringIsUnavailable(t *testing.T
 // literal: the test compares each independently, not against each other, so
 // nothing is lost by them being equal here.
 func TestContextopsSaveProxyCredentialFallsBackToPromptToo(t *testing.T) {
+	t.Parallel()
 	cfg := newCfg(t)
 	resolver := resolverWithNoKeyring(testPassword)
 
@@ -185,6 +188,7 @@ func TestContextopsSaveProxyCredentialFallsBackToPromptToo(t *testing.T) {
 }
 
 func TestContextopsSaveBlocksOnFailedTestUnlessOverridden(t *testing.T) {
+	t.Parallel()
 	cfg := newCfg(t)
 	resolver := staticResolver()
 
@@ -220,6 +224,7 @@ func TestContextopsSaveBlocksOnFailedTestUnlessOverridden(t *testing.T) {
 }
 
 func TestContextopsRemove(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {})
 	cfg := newCfg(t)
 	resolver := staticResolver()

@@ -25,6 +25,7 @@ func changedFieldNames(t *testing.T, kind string, before, after any, runtime boo
 }
 
 func TestHostNetworkChanges(t *testing.T) {
+	t.Parallel()
 	yes, no, zero := true, false, int64(0)
 	policy := vsphere.HostNICPolicy{TeamingPolicy: "loadbalance_srcid", Failback: &yes, ShapingAverageKbps: &zero, TCPSegmentation: &yes}
 	lab := vsphere.Host{ID: "host-12", Name: "192.168.150.12",
@@ -65,6 +66,7 @@ func TestHostNetworkChanges(t *testing.T) {
 }
 
 func TestDVSwitchChanges(t *testing.T) {
+	t.Parallel()
 	yes, no, avg := true, false, int64(100000)
 	vms := 12
 	shaping := vsphere.DVSTrafficShaping{IngressShaping: &no, IngressAverageKbps: &avg}

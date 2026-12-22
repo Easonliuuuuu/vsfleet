@@ -12,6 +12,7 @@ import (
 const unitKey = "SYNTH-UNITT-ESTKE-YMUST-NOTLEAK"
 
 func TestLicenseListDeniedIsUnavailable(t *testing.T) {
+	t.Parallel()
 	err := soap.WrapVimFault(&types.NoPermission{PrivilegeId: "Global.Licenses"})
 	inv := buildLicenseInventory(licenseWire{ListErr: err})
 	if inv.Status != LicenseStatusUnavailable || len(inv.Licenses) != 0 {
@@ -23,6 +24,7 @@ func TestLicenseListDeniedIsUnavailable(t *testing.T) {
 }
 
 func TestLicenseListUnsupportedIsDistinctFromDenied(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{ListErr: soap.WrapVimFault(&types.MethodNotFound{Method: "x"})})
 	if inv.Status != LicenseStatusUnavailable || !strings.HasPrefix(inv.Message, "unsupported:") {
 		t.Fatalf("status=%q message=%q", inv.Status, inv.Message)
@@ -34,6 +36,7 @@ func TestLicenseListUnsupportedIsDistinctFromDenied(t *testing.T) {
 }
 
 func TestLicenseZeroRecordsIsNeverEmpty(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{})
 	if inv.Status != LicenseStatusUnavailable || inv.Status == "empty" || inv.Message == "" {
 		t.Fatalf("status=%q message=%q", inv.Status, inv.Message)
@@ -41,6 +44,7 @@ func TestLicenseZeroRecordsIsNeverEmpty(t *testing.T) {
 }
 
 func TestLicenseAssignmentsNotSupportedIsPartial(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{
 		Infos:     []types.LicenseManagerLicenseInfo{{LicenseKey: unitKey, Name: "Synthetic", Total: 8, Used: 1}},
 		AssignErr: errLicenseAssignmentsUnsupported,
@@ -51,6 +55,7 @@ func TestLicenseAssignmentsNotSupportedIsPartial(t *testing.T) {
 }
 
 func TestLicenseErrorTextNeverCarriesAKey(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{
 		Infos:     []types.LicenseManagerLicenseInfo{{LicenseKey: unitKey, Name: "Synthetic"}},
 		AssignErr: errors.New("query failed for " + unitKey),
@@ -64,6 +69,7 @@ func TestLicenseErrorTextNeverCarriesAKey(t *testing.T) {
 }
 
 func TestLicenseAssignmentToUnlistedLicenseIsKept(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{
 		Infos: []types.LicenseManagerLicenseInfo{{LicenseKey: unitKey, Name: "Listed"}},
 		Assigned: []types.LicenseAssignmentManagerLicenseAssignment{
@@ -76,6 +82,7 @@ func TestLicenseAssignmentToUnlistedLicenseIsKept(t *testing.T) {
 }
 
 func TestLicenseListEmptyButAssignmentsPresentIsPartial(t *testing.T) {
+	t.Parallel()
 	inv := buildLicenseInventory(licenseWire{
 		Assigned: []types.LicenseAssignmentManagerLicenseAssignment{
 			{EntityId: "host-1", EntityDisplayName: "esx-1", AssignedLicense: types.LicenseManagerLicenseInfo{LicenseKey: unitKey, Name: "Only via assignment"}},
@@ -87,6 +94,7 @@ func TestLicenseListEmptyButAssignmentsPresentIsPartial(t *testing.T) {
 }
 
 func TestLicenseOrdinalsAreDeterministicRegardlessOfWireOrder(t *testing.T) {
+	t.Parallel()
 	a := types.LicenseManagerLicenseInfo{LicenseKey: "KEY-A", Name: "Same", Total: 4}
 	b := types.LicenseManagerLicenseInfo{LicenseKey: "KEY-B", Name: "Same", Total: 4}
 	x := buildLicenseInventory(licenseWire{Infos: []types.LicenseManagerLicenseInfo{a, b}})
@@ -102,6 +110,7 @@ func TestLicenseOrdinalsAreDeterministicRegardlessOfWireOrder(t *testing.T) {
 }
 
 func TestLicenseEntityTypes(t *testing.T) {
+	t.Parallel()
 	for id, want := range map[string]string{
 		"host-12":                              "host",
 		"domain-c8":                            "cluster",
@@ -115,6 +124,7 @@ func TestLicenseEntityTypes(t *testing.T) {
 }
 
 func TestFetchLicensesWithoutManagerIsUnsupported(t *testing.T) {
+	t.Parallel()
 	inv := (&Client{}).FetchLicenses(t.Context())
 	if inv.Status != LicenseStatusUnavailable || !strings.HasPrefix(inv.Message, "unsupported:") {
 		t.Fatalf("%+v", inv)

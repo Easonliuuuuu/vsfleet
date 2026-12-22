@@ -25,6 +25,7 @@ func captureCapableModel(t *testing.T) *Model {
 // ellipsis swallowed "esc back" and "? help" first. Both variants are
 // checked, because "n capture" is only offered when a capture can run.
 func TestChangesFooterFitsEightyColumnsAndKeepsHelpAndBack(t *testing.T) {
+	t.Parallel()
 	withCapture := captureCapableModel(t)
 	storeOnly := newTestModel(t, twoHealthy(), Options{})
 	for name, m := range map[string]*Model{"capture-capable": withCapture, "store-only": storeOnly} {
@@ -52,6 +53,7 @@ func TestChangesFooterFitsEightyColumnsAndKeepsHelpAndBack(t *testing.T) {
 // the footer no longer has room to name (b, t, s, R, e, N, p...) have to be
 // readable somewhere, and "?" is where an operator looks.
 func TestHelpFromTheHistoryHubDocumentsTheChangesKeys(t *testing.T) {
+	t.Parallel()
 	m := captureCapableModel(t)
 	m.width, m.height = 80, 24
 	press(t, m, "H")
@@ -104,6 +106,7 @@ func TestHelpFromTheHistoryHubDocumentsTheChangesKeys(t *testing.T) {
 }
 
 func TestHelpFromEachHistoryPaneListsThatPanesKeys(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		pane int
 		want []string
@@ -133,6 +136,7 @@ func TestHelpFromEachHistoryPaneListsThatPanesKeys(t *testing.T) {
 // TestHelpHidesCaptureWhenItCannotRun mirrors the footer: advertising a key
 // that always fails is worse than leaving it out.
 func TestHelpHidesCaptureWhenItCannotRun(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width, m.height = 80, 24
 	m.mode = modeChanges
@@ -146,6 +150,7 @@ func TestHelpHidesCaptureWhenItCannotRun(t *testing.T) {
 // help for every other screen, and checks esc no longer dumps a detail pane
 // back onto the table.
 func TestHelpFromBrowseIsUnchangedAndEscReturnsToTheScreen(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "?")
 	view := ansi.Strip(m.View())

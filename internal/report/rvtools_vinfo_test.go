@@ -15,6 +15,7 @@ import (
 // vsfleet writes in UTC and RVTools in the collector's local time. The VI SDK
 // columns come from the run's synthetic source record.
 func TestWriteRVToolsVInfoSettingsAndState(t *testing.T) {
+	t.Parallel()
 	columns := []string{"Config status", "PowerOn", "Suspend Interval", "Creation date", "Change Version", "Fixed Passthru HotPlug",
 		"min Required EVC Mode Key", "Latency Sensitivity", "Op Notification Timeout", "EnableUUID", "CBT", "Num Monitors", "Video Ram KiB",
 		"Folder ID", "Boot Required", "Boot delay", "Boot retry delay", "Boot retry enabled", "Boot BIOS setup", "Reboot PowerOff",

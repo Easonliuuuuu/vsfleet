@@ -44,6 +44,7 @@ func runMetadataCLI(t *testing.T, dir, dbPath string, args ...string) (string, s
 }
 
 func TestAssessmentMetadataCSVHasFixedHeaderAndWarnsAboutGaps(t *testing.T) {
+	t.Parallel()
 	dir, db := newMetadataTestHistory(t)
 	out, stderr, err := runMetadataCLI(t, dir, db, "export", "metadata", "--run", metareporttest.BaseLabel, "--format", "csv")
 	if err != nil {
@@ -66,6 +67,7 @@ func TestAssessmentMetadataCSVHasFixedHeaderAndWarnsAboutGaps(t *testing.T) {
 }
 
 func TestAssessmentMetadataReportRunsSavedDefinitionByName(t *testing.T) {
+	t.Parallel()
 	dir, db := newMetadataTestHistory(t)
 	if err := os.MkdirAll(filepath.Join(dir, "reports"), 0o700); err != nil {
 		t.Fatal(err)
@@ -101,6 +103,7 @@ func TestAssessmentMetadataReportRunsSavedDefinitionByName(t *testing.T) {
 }
 
 func TestAssessmentExportMetadataSheetIsOptInAndShareAware(t *testing.T) {
+	t.Parallel()
 	dir, db := newMetadataTestHistory(t)
 	sheets := func(path string) []string {
 		f, err := excelize.OpenFile(path)
@@ -161,6 +164,7 @@ func TestAssessmentExportMetadataSheetIsOptInAndShareAware(t *testing.T) {
 // --definition selects its own objects and --base compares two runs of a
 // saved report, so each refuses the other mode's flags.
 func TestExportMetadataDefinitionFlagsAreExclusive(t *testing.T) {
+	t.Parallel()
 	dir, db := newMetadataTestHistory(t)
 	for _, tc := range []struct {
 		args []string

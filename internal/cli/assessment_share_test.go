@@ -9,6 +9,7 @@ import (
 )
 
 func TestShareFlagsFailClosed(t *testing.T) {
+	t.Parallel()
 	cases := map[string]shareFlags{
 		"pseudonymize without profile": {pseudonymize: true},
 		"preview without profile":      {preview: true},
@@ -33,6 +34,7 @@ func TestShareFlagsFailClosed(t *testing.T) {
 }
 
 func TestReadShareKey(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	good := filepath.Join(dir, "good.key")
 	if err := os.WriteFile(good, []byte("0123456789abcdef0123\n"), 0o600); err != nil {

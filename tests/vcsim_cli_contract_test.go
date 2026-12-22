@@ -14,6 +14,7 @@ import (
 // TestVCSIMCLIJSONAndExitContract exercises the machine-readable envelope and
 // the real command-tree 0/2/3 exits used by CI callers.
 func TestVCSIMCLIJSONAndExitContract(t *testing.T) {
+	t.Parallel()
 	fixture := fixturePartialFailure(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

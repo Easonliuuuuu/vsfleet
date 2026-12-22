@@ -7,6 +7,7 @@ import (
 )
 
 func TestDatastoreDetailShowsProvisionedSpace(t *testing.T) {
+	t.Parallel()
 	bytes := func(gib int64) *int64 { v := gib << 30; return &v }
 	for _, tc := range []struct {
 		name        string

@@ -22,6 +22,7 @@ func newWelcomeFixture(t *testing.T, w Welcome) *welcomeModel {
 var updatedWelcome = Welcome{Kind: WelcomeUpdated, Version: "0.10.0", Previous: "0.9.0"}
 
 func TestWelcomePlaysEveryFrameThenHandsOverToTheInterface(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	inner := w.inner
 	if next, _ := w.Update(tea.WindowSizeMsg{Width: 100, Height: 30}); next != w {
@@ -43,6 +44,7 @@ func TestWelcomePlaysEveryFrameThenHandsOverToTheInterface(t *testing.T) {
 }
 
 func TestWelcomeAnyKeySkipsWithoutActingOnTheKey(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	inner := w.inner
 	next, cmd := w.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
@@ -55,6 +57,7 @@ func TestWelcomeAnyKeySkipsWithoutActingOnTheKey(t *testing.T) {
 }
 
 func TestWelcomeCtrlCStillQuits(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	_, cmd := w.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
 	if cmd == nil {
@@ -66,6 +69,7 @@ func TestWelcomeCtrlCStillQuits(t *testing.T) {
 }
 
 func TestWelcomePassesOtherMessagesToTheInterface(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	w.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	if w.inner.width != 120 || w.inner.height != 40 {
@@ -74,6 +78,7 @@ func TestWelcomePassesOtherMessagesToTheInterface(t *testing.T) {
 }
 
 func TestWelcomeInASmallTerminalOpensTheInterfaceWithANote(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	inner := w.inner
 	next, _ := w.Update(tea.WindowSizeMsg{Width: welcomeCols - 1, Height: 30})
@@ -87,6 +92,7 @@ func TestWelcomeInASmallTerminalOpensTheInterfaceWithANote(t *testing.T) {
 }
 
 func TestWelcomeLastFrameShowsTheFleet(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		w    Welcome
@@ -115,6 +121,7 @@ func TestWelcomeLastFrameShowsTheFleet(t *testing.T) {
 }
 
 func TestWelcomeSceneIsDeterministicAndFitsItsGrid(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, updatedWelcome)
 	for f := 0; f < welcomeFrames; f++ {
 		a, b := w.scene(f), w.scene(f)
@@ -134,6 +141,7 @@ func TestWelcomeSceneIsDeterministicAndFitsItsGrid(t *testing.T) {
 }
 
 func TestDemoWelcomeLabelsEveryAnimationFrame(t *testing.T) {
+	t.Parallel()
 	w := newWelcomeFixture(t, Welcome{Kind: WelcomeDemo})
 	for frame := 0; frame < welcomeFrames; frame++ {
 		if !strings.Contains(ansi.Strip(w.scene(frame)), demoBadge) {
@@ -143,6 +151,7 @@ func TestDemoWelcomeLabelsEveryAnimationFrame(t *testing.T) {
 }
 
 func TestWelcomeShipsAlwaysIncludeTheContextInView(t *testing.T) {
+	t.Parallel()
 	var contexts []*config.Context
 	for _, n := range []string{"a", "b", "c", "d", "e", "f"} {
 		contexts = append(contexts, ctx(n, "https://vcsa."+n+".internal"))

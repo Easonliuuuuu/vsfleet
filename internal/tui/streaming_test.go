@@ -16,6 +16,7 @@ import (
 // flag rather than the loading one busy() was reading, so the very first
 // tick ended the chain and no later tick was ever scheduled.
 func TestCaptureKeepsTheSpinnerTurning(t *testing.T) {
+	t.Parallel()
 	m := &Model{spin: spinner.New(spinner.WithSpinner(spinner.Dot))}
 	m.capturing = true
 
@@ -44,6 +45,7 @@ func TestCaptureKeepsTheSpinnerTurning(t *testing.T) {
 // with busy() fixed, a capture begun while nothing else was loading has no
 // tick in flight to inherit, so it has to start one itself.
 func TestCaptureStartsItsOwnSpinnerTick(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -70,6 +72,7 @@ func TestCaptureStartsItsOwnSpinnerTick(t *testing.T) {
 // TestPagesRenderBeforeTheGroupCompletes is the payoff of the paged read:
 // rows are on screen while the rest of the estate is still arriving.
 func TestPagesRenderBeforeTheGroupCompletes(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -100,6 +103,7 @@ func TestPagesRenderBeforeTheGroupCompletes(t *testing.T) {
 // fill a table that has nothing in it, but a refresh already has a complete
 // list up and must not replace it with a partial one on the way past.
 func TestRefreshPagesDoNotEmptyTheTable(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -129,6 +133,7 @@ func TestRefreshPagesDoNotEmptyTheTable(t *testing.T) {
 // TestCursorStaysOnTheSameObjectAsRowsArrive checks that a list growing
 // underneath the reader does not move the selection onto a different object.
 func TestCursorStaysOnTheSameObjectAsRowsArrive(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},
@@ -167,6 +172,7 @@ func TestCursorStaysOnTheSameObjectAsRowsArrive(t *testing.T) {
 // estate of thousands of machines was being flattened into rows on every
 // frame, several times a second.
 func TestRowsAreCachedUntilTheInventoryChanges(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{
 		contexts:    []*config.Context{ctx("prod", "https://vcsa.prod.internal")},
 		inventories: map[string]*vsphere.Inventory{"prod": inventoryFor("prod")},

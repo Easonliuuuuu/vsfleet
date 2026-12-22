@@ -8,6 +8,7 @@ import (
 )
 
 func TestVsphereClientURLNeedsInstanceID(t *testing.T) {
+	t.Parallel()
 	cc := ctx("prod", "https://vcsa.prod.internal")
 	if _, ok := vsphereClientURL(cc, "VirtualMachine", "vm-1234", ""); ok {
 		t.Fatal("a URL must not be built without the vCenter's server GUID")
@@ -24,6 +25,7 @@ func TestVsphereClientURLNeedsInstanceID(t *testing.T) {
 }
 
 func TestVsphereClientURLUnknownMorefKind(t *testing.T) {
+	t.Parallel()
 	cc := ctx("prod", "https://vcsa.prod.internal")
 	if _, ok := vsphereClientURL(cc, "", "vm-1234", "52-aaaa-bbbb"); ok {
 		t.Fatal("expected no URL for an unrecognised managed object type")
@@ -31,6 +33,7 @@ func TestVsphereClientURLUnknownMorefKind(t *testing.T) {
 }
 
 func TestHostClientURL(t *testing.T) {
+	t.Parallel()
 	if _, ok := hostClientURL(""); ok {
 		t.Fatal("expected no URL for an empty address")
 	}
@@ -43,6 +46,7 @@ func TestHostClientURL(t *testing.T) {
 // A guest-reported name with shell metacharacters is quoted in the command
 // offered for copying.
 func TestSSHCommandQuotesTheAddress(t *testing.T) {
+	t.Parallel()
 	if got, want := sshCommand("10.20.0.11"), "ssh 10.20.0.11"; got != want {
 		t.Errorf("sshCommand() = %q, want %q", got, want)
 	}
@@ -52,6 +56,7 @@ func TestSSHCommandQuotesTheAddress(t *testing.T) {
 }
 
 func TestTailBufferKeepsOnlyRecentOutput(t *testing.T) {
+	t.Parallel()
 	w := &tailBuffer{max: 8}
 	if _, err := w.Write([]byte("123456")); err != nil {
 		t.Fatal(err)
@@ -65,6 +70,7 @@ func TestTailBufferKeepsOnlyRecentOutput(t *testing.T) {
 }
 
 func TestIsDirect(t *testing.T) {
+	t.Parallel()
 	if !isDirect(config.TransportConfig{}) {
 		t.Error("an empty transport type must count as direct")
 	}

@@ -55,6 +55,7 @@ func healthPaneModel(t *testing.T, width, height int) *Model {
 // puts informational findings first, and the pane scrolls, so before this the
 // one critical finding was a screen and a half below the fold.
 func TestHealthPaneListsCriticalFindingsFirst(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 100, 30)
 	var severities []string
 	for _, line := range m.viewHistoryHealth() {
@@ -77,6 +78,7 @@ func TestHealthPaneListsCriticalFindingsFirst(t *testing.T) {
 // TestHealthFindingsKeepReportOrderWithinASeverity is the stable half of the
 // sort: ties keep the order the report was stored in.
 func TestHealthFindingsKeepReportOrderWithinASeverity(t *testing.T) {
+	t.Parallel()
 	r := healthFixture()
 	got := sortFindingsBySeverity(r.Findings)
 	if r.Findings[0].Severity != health.SeverityInfo {
@@ -100,6 +102,7 @@ func TestHealthFindingsKeepReportOrderWithinASeverity(t *testing.T) {
 // empty CONFIDENCE column must not be drawn, and the summary must not be cut
 // before the critical count.
 func TestHealthPaneKeepsObjectAndCriticalCountAt80Columns(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 80, 24)
 	view := ansi.Strip(m.View())
 	for _, line := range strings.Split(view, "\n") {
@@ -119,6 +122,7 @@ func TestHealthPaneKeepsObjectAndCriticalCountAt80Columns(t *testing.T) {
 
 // TestHealthColumnsShrinkBeforeObjectGoes walks the column ladder directly.
 func TestHealthColumnsShrinkBeforeObjectGoes(t *testing.T) {
+	t.Parallel()
 	findings := healthFixture().Findings
 	findings[0].Confidence = health.ConfidenceVerified
 	titles := func(width int) string {
@@ -160,6 +164,7 @@ func scrollHealth(t *testing.T, m *Model, key string, n int) string {
 // nothing for as many presses; "G" did not jump; and the column header
 // scrolled away with the rows.
 func TestHealthPaneScrollStopsAtTheEnd(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 100, 20)
 	m.View()
 
@@ -182,6 +187,7 @@ func TestHealthPaneScrollStopsAtTheEnd(t *testing.T) {
 // Trends panes scrolled the browse table's own offset, so after Esc the table
 // was scrolled past its rows and the cursor was off screen.
 func TestHistoryScrollLeavesTheBrowseTableAlone(t *testing.T) {
+	t.Parallel()
 	monochrome(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 100, 20
@@ -202,6 +208,7 @@ func TestHistoryScrollLeavesTheBrowseTableAlone(t *testing.T) {
 // same-named objects on two vCenters say which vCenter each is on
 // (issue #476).
 func TestHealthNamesTheVCenterOfEachFinding(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 140, 30)
 	for i, ctx := range []string{"prod-vc", "edge-vc"} {
 		m.historyHealth.Findings[30+i].Object.Name = "DVS-Production"
@@ -219,6 +226,7 @@ func TestHealthNamesTheVCenterOfEachFinding(t *testing.T) {
 // finding's full message, evidence and fix, and Esc returns to the list on
 // the same finding (issue #476).
 func TestHealthEnterOpensTheWholeFinding(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 80, 24)
 	long := "datastore is not accessible from any host in the cluster, so its VMs cannot be migrated until it is remounted"
 	m.historyHealth.Findings[33].Message = long
@@ -246,6 +254,7 @@ func TestHealthEnterOpensTheWholeFinding(t *testing.T) {
 // counts what it kept, stays in History on Tab, and that Esc clears it
 // before it leaves History (issue #476).
 func TestHealthFilterNarrowsTheFindings(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 100, 30)
 	press(t, m, "/", "c", "d", "r", "o", "m", "tab")
 	if m.mode != modeChanges || m.historyPane != historyPaneHealth {
@@ -265,6 +274,7 @@ func TestHealthFilterNarrowsTheFindings(t *testing.T) {
 // could not read and its unevaluated rules are named next to the verdict,
 // above the findings (issue #476).
 func TestHealthCoverageSitsBesideTheSummary(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 100, 30)
 	m.healthMissed = []string{"dr-site"}
 	m.historyHealth.Rules = []health.RuleStatus{{Rule: "datastore-zombie-vmdk", Status: "not-evaluated", Result: "unknown", Reason: "orphan coverage is incomplete"}}
@@ -284,6 +294,7 @@ func TestHealthCoverageSitsBesideTheSummary(t *testing.T) {
 }
 
 func TestHistorySeparatesOperationalAndMigrationEvidence(t *testing.T) {
+	t.Parallel()
 	m := healthPaneModel(t, 80, 24)
 	full := *m.historyHealth
 	full.Rules = []health.RuleStatus{{Rule: "cdrom-connected", Result: "unknown", Reason: "missing devices"}, {Rule: "datastore-inaccessible", Result: "fail"}}

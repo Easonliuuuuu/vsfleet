@@ -48,6 +48,7 @@ func newOrphanCoverageHistoryDB(t *testing.T, schema string, datastore vsphere.D
 }
 
 func TestAssessmentOrphansReportsMissingBrowseEvidence(t *testing.T) {
+	t.Parallel()
 	strong := vsphere.DatastoreBacking{VMFSUUID: "uuid-1"}
 
 	// Captured without --browse-datastores: an empty candidate list must not
@@ -112,6 +113,7 @@ func TestAssessmentOrphansReportsMissingBrowseEvidence(t *testing.T) {
 }
 
 func TestAssessmentOrphansCommandAndConfidenceFiltering(t *testing.T) {
+	t.Parallel()
 	db := newOrphanTestHistoryDB(t)
 	stdout, _, err := runCLI(t, db, "analyze", "orphans", "--run", "latest")
 	if err != nil || !strings.Contains(stdout, "SUSPECTED") || !strings.Contains(stdout, "orphan.vmdk") {
@@ -133,6 +135,7 @@ func TestAssessmentOrphansCommandAndConfidenceFiltering(t *testing.T) {
 }
 
 func TestHealthCommandExitCodes(t *testing.T) {
+	t.Parallel()
 	findingsDB := newHealthTestHistoryDB(t, true)
 	stdout, _, err := runCLI(t, findingsDB, "analyze", "health", "--run", "latest", "--fail-on-findings")
 	var coded interface{ ExitCode() int }
@@ -158,6 +161,7 @@ func TestHealthCommandExitCodes(t *testing.T) {
 // Issue #524: a rule's reason reads as an instruction, wherever the rule was
 // skipped from, and the summary says capture.
 func TestHealthCommandSaysWhatASkippedRuleNeeds(t *testing.T) {
+	t.Parallel()
 	unbrowsed := vsphere.Datastore{Location: vsphere.Location{Context: "prod"}, ID: "ds-1", Name: "datastore1", Accessible: true, Backing: vsphere.DatastoreBacking{VMFSUUID: "uuid-1"}}
 	for _, tc := range []struct {
 		name, schema, reason string
@@ -181,6 +185,7 @@ func TestHealthCommandSaysWhatASkippedRuleNeeds(t *testing.T) {
 }
 
 func TestHealthCommandJSONAndRuleListing(t *testing.T) {
+	t.Parallel()
 	db := newHealthTestHistoryDB(t, false)
 	stdout, stderr, err := runCLI(t, db, "analyze", "health", "--run", "latest", "-o", "json")
 	if err != nil {
@@ -204,6 +209,7 @@ func TestHealthCommandJSONAndRuleListing(t *testing.T) {
 }
 
 func TestAssessmentReadinessBlocksAndHasExitCode(t *testing.T) {
+	t.Parallel()
 	connected := true
 	vm := vsphere.VM{ID: "vm-1", Name: "app", PowerState: "poweredOn", CDROMs: []vsphere.VMCDROM{{Label: "installer", Connected: &connected}}}
 	dbPath := seedVMHistory(t, vm, []assessment.CollectionResult{{Kind: "vm", Status: "success", ItemCount: 1}})
@@ -218,6 +224,7 @@ func TestAssessmentReadinessBlocksAndHasExitCode(t *testing.T) {
 }
 
 func TestHealthCommandReportsConnectedDevicesFromStoredEvidence(t *testing.T) {
+	t.Parallel()
 	connected := true
 	vm := vsphere.VM{ID: "vm-1", Name: "app", CDROMs: []vsphere.VMCDROM{{Key: 301, Label: "CD/DVD drive 1", Connected: &connected, BackingType: "iso", BackingPath: "[ds] app/install.iso"}}, USBs: []vsphere.VMUSB{{Key: 401, Label: "USB device 1", Connected: &connected, BackingType: "remoteHost", BackingHost: "esx-1"}}}
 	dbPath := seedVMHistory(t, vm, []assessment.CollectionResult{{Kind: "vm", Status: "success", ItemCount: 1}})
@@ -233,6 +240,7 @@ func TestHealthCommandReportsConnectedDevicesFromStoredEvidence(t *testing.T) {
 // -o wide adds the recommendation and evidence columns, and both selectors
 // keep only the findings whose object, as captured, matches.
 func TestAnalyzeHealthWideAndSelectors(t *testing.T) {
+	t.Parallel()
 	db := seedVMHistory(t, vsphere.VM{
 		ID: "vm-1", Name: "app", PowerState: "poweredOn", ConnectionState: "orphaned",
 		Metadata: vsphere.Metadata{TagsStatus: vsphere.MetadataAvailable, Tags: []vsphere.Tag{{Category: "env", Name: "prod"}}},

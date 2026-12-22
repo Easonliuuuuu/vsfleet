@@ -8,6 +8,7 @@ import (
 )
 
 func TestRunRequiresTerminal(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{}
 	var in, out bytes.Buffer
 

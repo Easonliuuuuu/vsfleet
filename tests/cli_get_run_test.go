@@ -10,6 +10,7 @@ import (
 // at a port nothing listens on: whatever --run still answers came from the
 // capture, and a live read fails without falling back to it.
 func TestGetAndDescribeReadACapture(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	r := newRunner(t)
 	r.addContext("lab", vc)

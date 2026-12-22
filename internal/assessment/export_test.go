@@ -13,6 +13,7 @@ import (
 )
 
 func TestLoadExportDataUsesPersistedEvidence(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +55,7 @@ func TestLoadExportDataUsesPersistedEvidence(t *testing.T) {
 }
 
 func TestLoadExportDataRejectsRunningAndMalformed(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)

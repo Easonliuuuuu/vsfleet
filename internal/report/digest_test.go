@@ -9,6 +9,7 @@ import (
 )
 
 func TestDigestGroupsEvidence(t *testing.T) {
+	t.Parallel()
 	data := assessment.ExportData{Run: assessment.Run{ID: 2}, Contexts: []assessment.ContextRun{{Name: "west", VMStatus: "success"}, {Name: "east", VMStatus: "success"}}}
 	diff := assessment.Diff{Base: assessment.Run{ID: 1}, Target: data.Run,
 		Resources: []assessment.ResourceChange{{Context: "west", Kind: "host", Name: "esx-2", Changes: []string{"modified"}}},

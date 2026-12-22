@@ -12,6 +12,7 @@ import (
 // The "lab" cells are those of vm-reservations in the real RVTools 4.8.1.4
 // export of the nested lab.
 func TestVMAllocationIsReadBack(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	no := false
 	cpuReservation, cpuLimit, memReservation, memLimit := int64(500), int64(1000), int64(128), int64(256)
@@ -61,6 +62,7 @@ func TestVMAllocationIsReadBack(t *testing.T) {
 // The cells are those of Cluster-DR (DRS on), Cluster-Lab (DRS off) and
 // local-esxi01 in the real RVTools 4.8.1.4 export of the nested lab.
 func TestClusterCapacityAndDatastoreURLAreReadBack(t *testing.T) {
+	t.Parallel()
 	path := writeFixtureWorkbook(t, nil)
 	const url = "ds:///vmfs/volumes/6ab8f549-3dc1bcad-5f72-525400865436/"
 	for _, tc := range []struct {

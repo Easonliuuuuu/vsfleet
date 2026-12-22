@@ -32,6 +32,7 @@ func newSizingHistoryDB(t *testing.T, datastoreStatus string) string {
 }
 
 func TestSizingCommandFitAndInsufficient(t *testing.T) {
+	t.Parallel()
 	dbPath := newSizingHistoryDB(t, "success")
 	base := []string{"analyze", "sizing", "--run", "latest", "--host-cores", "16", "--host-ram-gib", "64", "--datastore-capacity", "1TiB"}
 	stdout, _, err := runCLI(t, dbPath, append(base, "--hosts", "3", "-o", "json")...)
@@ -57,6 +58,7 @@ func TestSizingCommandFitAndInsufficient(t *testing.T) {
 }
 
 func TestSizingCommandMissingInputsAndCoverageAreUnknown(t *testing.T) {
+	t.Parallel()
 	stdout, _, err := runCLI(t, newSizingHistoryDB(t, "success"), "analyze", "sizing")
 	if err != nil || !strings.Contains(stdout, "UNKNOWN") {
 		t.Fatalf("err=%v output=%s", err, stdout)

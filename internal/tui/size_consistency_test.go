@@ -11,6 +11,7 @@ import (
 // TestClusterMemoryUsesOnePrecision checks that a cluster's used and total
 // memory are written to the same precision (issue #475).
 func TestClusterMemoryUsesOnePrecision(t *testing.T) {
+	t.Parallel()
 	c := vsphere.Cluster{Name: "compute", TotalCPUMHz: 20000, TotalMemoryMB: 6464 * 1024}
 	members := clusterMembers{hosts: []vsphere.Host{{CPUUsageMHz: 16000, MemoryUsageMB: 3811635}}}
 	fields, _ := clusterFields(c, members)
@@ -22,6 +23,7 @@ func TestClusterMemoryUsesOnePrecision(t *testing.T) {
 // TestVMDetailSizesMatch checks that a VM's committed storage reads like its
 // memory, 40G rather than 40.0G, in the browse detail (issue #475).
 func TestVMDetailSizesMatch(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := b.inventories["prod"]
 	inv.VMs[0].MemoryMB, inv.VMs[0].StorageGB = 8192, 40
@@ -36,6 +38,7 @@ func TestVMDetailSizesMatch(t *testing.T) {
 // TestMemoryChartsUseSizeUnits checks that the balloon chart writes memory
 // the way every other size is written (issue #475).
 func TestMemoryChartsUseSizeUnits(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		mib  float64
 		want string
@@ -49,6 +52,7 @@ func TestMemoryChartsUseSizeUnits(t *testing.T) {
 // TestContextsFooterOffersQuit checks that the Contexts screen names q quit
 // like every other screen (issue #475).
 func TestContextsFooterOffersQuit(t *testing.T) {
+	t.Parallel()
 	for _, demo := range []bool{false, true} {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: demo})
 		m.width, m.height = 140, 30

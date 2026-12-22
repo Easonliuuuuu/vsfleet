@@ -9,6 +9,7 @@ import (
 )
 
 func TestDatastoreVSANReserveChanges(t *testing.T) {
+	t.Parallel()
 	read := func(ops, rebuild string, bytes int64) vsphere.Datastore {
 		return vsphere.Datastore{ID: "datastore-1", Name: "vsan-a", Type: "vsan", VSANReserve: &vsphere.VSANCapacityReserve{OperationsState: ops, OperationsBytes: bytes, HostRebuildState: rebuild, HostRebuildBytes: bytes}}
 	}

@@ -34,6 +34,7 @@ func (f timedHostPerf) query(ctx context.Context, specs []types.PerfQuerySpec) (
 }
 
 func TestHostHistoryAlignedWeights(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = func(id string, key int32, n int) []int64 {
 		if id == "large" {
@@ -63,6 +64,7 @@ func TestHostHistoryAlignedWeights(t *testing.T) {
 }
 
 func TestHostHistoryBounds(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	f.data = constant(1000)
 	f.fault = func(specs []types.PerfQuerySpec) error {
@@ -94,6 +96,7 @@ func TestHostHistoryBounds(t *testing.T) {
 }
 
 func TestHostHistoryLatestSampleAndMissingCounter(t *testing.T) {
+	t.Parallel()
 	f := newFakePerf()
 	delete(f.keys, "mem.usage.average")
 	f.data = func(id string, key int32, n int) []int64 {

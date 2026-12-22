@@ -13,6 +13,7 @@ func stored(name, vc, moref, instance string) storedVM {
 }
 
 func TestCompareVMsDetectsIdentityAwareMove(t *testing.T) {
+	t.Parallel()
 	base := []storedVM{stored("billing", "vc-a", "vm-1", "instance-1")}
 	target := []storedVM{stored("billing", "vc-b", "vm-9", "instance-1")}
 	changes, _ := compareVMs(base, target, false)
@@ -22,6 +23,7 @@ func TestCompareVMsDetectsIdentityAwareMove(t *testing.T) {
 }
 
 func TestCompareVMsRejectsAmbiguousIdentity(t *testing.T) {
+	t.Parallel()
 	base := []storedVM{
 		stored("one", "vc-a", "vm-1", "duplicate"),
 		stored("two", "vc-a", "vm-2", "duplicate"),
@@ -37,6 +39,7 @@ func TestCompareVMsRejectsAmbiguousIdentity(t *testing.T) {
 }
 
 func TestCompareVMsDetectsMigrationConfigurationChange(t *testing.T) {
+	t.Parallel()
 	base := stored("app", "vc-a", "vm-1", "instance-1")
 	base.observation.VM.ConfigurationAvailable = true
 	base.observation.VM.Firmware = "efi"
@@ -49,6 +52,7 @@ func TestCompareVMsDetectsMigrationConfigurationChange(t *testing.T) {
 }
 
 func TestCompareVMsReportsHardwareVersionOnlyWhenBothRunsRecordedIt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, before, after string
 		want                []FieldChange
@@ -76,6 +80,7 @@ func TestCompareVMsReportsHardwareVersionOnlyWhenBothRunsRecordedIt(t *testing.T
 }
 
 func TestChangedFieldsReportsMetadataByStableIdentity(t *testing.T) {
+	t.Parallel()
 	base := vsphere.VM{Metadata: vsphere.Metadata{
 		TagsStatus: "available", CustomAttributesStatus: "available",
 		Tags:             []vsphere.Tag{{ID: "tag-a", CategoryID: "cat-a", Category: "Environment", Name: "Production"}},
@@ -97,6 +102,7 @@ func TestChangedFieldsReportsMetadataByStableIdentity(t *testing.T) {
 }
 
 func TestChangedFieldsDoesNotInferUnavailableMetadataChanges(t *testing.T) {
+	t.Parallel()
 	base := vsphere.VM{Metadata: vsphere.Metadata{TagsStatus: "unavailable"}}
 	target := vsphere.VM{Metadata: vsphere.Metadata{TagsStatus: "available", Tags: []vsphere.Tag{{ID: "tag", Name: "Production"}}}}
 	if fields := changedFields(base, target, false); len(fields) != 0 {
@@ -105,6 +111,7 @@ func TestChangedFieldsDoesNotInferUnavailableMetadataChanges(t *testing.T) {
 }
 
 func TestMigrationFieldChangesNameTheDiffSubField(t *testing.T) {
+	t.Parallel()
 	old := vsphere.VM{Disks: []vsphere.VMDisk{{Key: 2000, CapacityBytes: 10, SharedBus: "noSharing"}}}
 	now := vsphere.VM{Disks: []vsphere.VMDisk{{Key: 2000, CapacityBytes: 10, SharedBus: "physicalSharing"}}}
 	got := migrationFieldChanges(old, now)
@@ -127,6 +134,7 @@ func TestMigrationFieldChangesNameTheDiffSubField(t *testing.T) {
 }
 
 func TestCompareSnapshotsMatchesAnImportByNameAndSecond(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 9, 27, 16, 29, 35, 619_000_000, time.UTC)
 	live := vsphere.VMSnapshot{ID: "snapshot-1017", Name: "snap-1", Description: "before patch", CreateTime: created, Current: true}
 	imported := vsphere.VMSnapshot{ID: "import:snap-1@1790526575000000000", Name: "snap-1", Description: "before patch", CreateTime: created.Truncate(time.Second)}

@@ -382,6 +382,7 @@ func twoHealthy() *fakeBackend {
 // untouched until the reader actually asks for it — by switching to it,
 // widening scope, or opening the estate-wide search.
 func TestBrowseShowsOnlyTheSelectedContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -420,6 +421,7 @@ func TestBrowseShowsOnlyTheSelectedContext(t *testing.T) {
 // the first connection is only invoked when the command returned by Init is
 // actually run by Bubble Tea.
 func TestInitialViewDoesNotNeedCredentialWork(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := New(context.Background(), b, Options{Current: "prod", RefreshInterval: -1})
 	m.width, m.height = 140, 30
@@ -444,6 +446,7 @@ func TestInitialViewDoesNotNeedCredentialWork(t *testing.T) {
 }
 
 func TestTabsSwitchTheResourceKind(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	if !strings.Contains(m.View(), "IP ADDRESS") {
@@ -471,6 +474,7 @@ func TestTabsSwitchTheResourceKind(t *testing.T) {
 }
 
 func TestFilterNarrowsTheTable(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "/", "b", "u", "i", "l", "d")
@@ -492,6 +496,7 @@ func TestFilterNarrowsTheTable(t *testing.T) {
 }
 
 func TestFocusedFilterControls(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "/")
@@ -516,6 +521,7 @@ func TestFocusedFilterControls(t *testing.T) {
 }
 
 func TestArrowKeysMoveSelectionWhileFilterIsFocused(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "/")
@@ -540,6 +546,7 @@ func TestArrowKeysMoveSelectionWhileFilterIsFocused(t *testing.T) {
 }
 
 func TestArrowKeysMoveSelectionWhileSearchIsFocused(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "tab")
@@ -557,6 +564,7 @@ func TestArrowKeysMoveSelectionWhileSearchIsFocused(t *testing.T) {
 }
 
 func TestOpenedSearchResultDoesNotShowTheQueryLine(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "tab")
@@ -577,6 +585,7 @@ func TestOpenedSearchResultDoesNotShowTheQueryLine(t *testing.T) {
 }
 
 func TestFocusedFilterEscapeClearsLocalFilter(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "/")
@@ -598,6 +607,7 @@ func TestFocusedFilterEscapeClearsLocalFilter(t *testing.T) {
 }
 
 func TestFocusedSearchControls(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "tab")
@@ -622,6 +632,7 @@ func TestFocusedSearchControls(t *testing.T) {
 }
 
 func TestSearchOpenSwitchesToVAppContextAndTab(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	press(t, m, "R")
@@ -647,6 +658,7 @@ func TestSearchOpenSwitchesToVAppContextAndTab(t *testing.T) {
 }
 
 func TestFocusedSearchEscapeReturnsToBrowse(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "tab")
@@ -665,6 +677,7 @@ func TestFocusedSearchEscapeReturnsToBrowse(t *testing.T) {
 }
 
 func TestAllContextsMergesAndLabelsRows(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -697,6 +710,7 @@ func TestAllContextsMergesAndLabelsRows(t *testing.T) {
 // restated in the interface: a customer environment behind a dead proxy costs
 // one line, not the screen.
 func TestOneBrokenVCenterKeepsTheRest(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"customer-a": errors.New("socks5 proxy 127.0.0.1:1080 unreachable: connection refused")}
 	m := newTestModel(t, b, Options{Current: "prod", AllContexts: true})
@@ -721,6 +735,7 @@ func TestOneBrokenVCenterKeepsTheRest(t *testing.T) {
 }
 
 func TestDetailViewShowsEveryProperty(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "enter")
@@ -740,6 +755,7 @@ func TestDetailViewShowsEveryProperty(t *testing.T) {
 }
 
 func TestVAppWorkspaceShowsNestedVMsAndSupportsDrillDown(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := *b.inventories["prod"]
 	inv.VMs = append(inv.VMs, vsphere.VM{
@@ -793,6 +809,7 @@ func TestVAppWorkspaceShowsNestedVMsAndSupportsDrillDown(t *testing.T) {
 }
 
 func TestVAppMemberDetailOffersTheMemberActionsNotTheVAppActions(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "7", "enter", "enter")
 	m.openFieldActions()
@@ -809,6 +826,7 @@ func TestVAppMemberDetailOffersTheMemberActionsNotTheVAppActions(t *testing.T) {
 }
 
 func TestVAppMemberDetailResetsTheFieldCursorOnEntry(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.detailCursor = 8
 	press(t, m, "7", "enter", "enter")
@@ -819,6 +837,7 @@ func TestVAppMemberDetailResetsTheFieldCursorOnEntry(t *testing.T) {
 }
 
 func TestVAppDetailResetsTheFieldCursorOnEntry(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.detailCursor = 8
 	press(t, m, "7", "enter")
@@ -829,6 +848,7 @@ func TestVAppDetailResetsTheFieldCursorOnEntry(t *testing.T) {
 }
 
 func TestVAppMemberDetailCursorWalksTheMember(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "7", "enter", "enter")
 	for range 20 {
@@ -842,6 +862,7 @@ func TestVAppMemberDetailCursorWalksTheMember(t *testing.T) {
 }
 
 func TestJumpFromAVAppMemberLeavesTheWorkspace(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "7", "enter", "enter")
 	idx := -1
@@ -863,6 +884,7 @@ func TestJumpFromAVAppMemberLeavesTheWorkspace(t *testing.T) {
 }
 
 func TestVAppWorkspaceFitsMinimumWidth(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	nested := ctx("nested-vcenter-context-with-a-long-name", "https://10.20.0.11")
 	nested.Via, nested.ViaMoRef = "prod", "prod-vm-1"
@@ -885,6 +907,7 @@ func TestVAppWorkspaceFitsMinimumWidth(t *testing.T) {
 }
 
 func TestVAppMemberIsMarkedWithItsSavedContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	nested := ctx("nested-app", "https://10.20.0.11")
 	nested.Via, nested.ViaMoRef = "prod", "prod-vm-1"
@@ -904,6 +927,7 @@ func TestVAppMemberIsMarkedWithItsSavedContext(t *testing.T) {
 }
 
 func TestHandMadeContextStillAnnotatesAMember(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.contexts = append(b.contexts, ctx("handmade", "https://10.20.0.11"))
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -930,6 +954,7 @@ func mustActiveVApp(t *testing.T, m *Model) *vsphere.VApp {
 }
 
 func TestVAppWorkspaceReportsMissingAndCyclicMembers(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := *b.inventories["prod"]
 	inv.VApps[0].ChildVApps = []string{"lost-vapp"}
@@ -947,6 +972,7 @@ func TestVAppWorkspaceReportsMissingAndCyclicMembers(t *testing.T) {
 }
 
 func TestContextsScreenSwitchesContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -975,6 +1001,7 @@ func TestContextsScreenSwitchesContext(t *testing.T) {
 // carries what the sidebar used to, with room to say why a vCenter is not
 // answering rather than truncating the reason to nothing.
 func TestContextsScreenShowsRouteAndFailure(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"customer-a": errors.New("socks5 proxy 127.0.0.1:1080 unreachable")}
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -1009,6 +1036,7 @@ func TestContextsScreenShowsRouteAndFailure(t *testing.T) {
 // TestContextsScreenWidensScope checks the other way out of the screen: "a"
 // asks for every vCenter at once rather than choosing one.
 func TestContextsScreenWidensScope(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1031,6 +1059,7 @@ func TestContextsScreenWidensScope(t *testing.T) {
 // the VM tab of one vCenter has no "ubuntu" in it, and the template on both
 // vCenters is exactly what the reader was looking for.
 func TestSearchWidensAFilterThatFoundNothing(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1082,6 +1111,7 @@ func TestSearchWidensAFilterThatFoundNothing(t *testing.T) {
 // from every vCenter and every kind regardless of which tab is open or which
 // context is in scope.
 func TestSearchIgnoresScopeAndKind(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1106,6 +1136,7 @@ func TestSearchIgnoresScopeAndKind(t *testing.T) {
 // matches because a proxy is down, without saying so, is the one way these
 // results could mislead.
 func TestSearchNamesTheVCentersItCouldNotRead(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"customer-a": errors.New("socks5 proxy 127.0.0.1:1080 unreachable")}
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -1137,6 +1168,7 @@ func TestSearchNamesTheVCentersItCouldNotRead(t *testing.T) {
 // search result describes what the row actually is, not whichever tab happened
 // to be open behind it, and that esc goes back to the selected kind's table.
 func TestSearchResultOpensItsOwnKind(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "tab") // the VM tab is open behind the search
@@ -1164,6 +1196,7 @@ func TestSearchResultOpensItsOwnKind(t *testing.T) {
 // TestNumberKeysJumpToAKind is what replaced cycling: Networks is the sixth
 // kind, and reaching it should cost one keystroke rather than five.
 func TestNumberKeysJumpToAKind(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 
 	press(t, m, "6")
@@ -1184,6 +1217,7 @@ func TestNumberKeysJumpToAKind(t *testing.T) {
 }
 
 func TestMinimumWidthKeepsVAppAndHistoryVisible(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = minTermWidth, minTermHeight
 
@@ -1205,6 +1239,7 @@ func TestMinimumWidthKeepsVAppAndHistoryVisible(t *testing.T) {
 // operator most often opened the table to read. Nothing may overflow either:
 // a key line that truncates is the other half of the same problem.
 func TestBrowseTableGetsTheWholeWidth(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 80, 24
 
@@ -1228,6 +1263,7 @@ func TestBrowseTableGetsTheWholeWidth(t *testing.T) {
 }
 
 func TestDoctorPanelShowsTheFailingStage(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"prod": errors.New("login failed")}
 	b.diagnoses = map[string]*vsphere.Diagnosis{
@@ -1259,6 +1295,7 @@ func TestDoctorPanelShowsTheFailingStage(t *testing.T) {
 }
 
 func TestHelpListsEveryBinding(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "?")
 	out := m.View()
@@ -1275,6 +1312,7 @@ func TestHelpListsEveryBinding(t *testing.T) {
 // only 'R' (every configured context) is what reaches it, for the first
 // time.
 func TestReloadRefetches(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	if b.calls["customer-a"] != 0 {
@@ -1302,6 +1340,7 @@ func TestReloadRefetches(t *testing.T) {
 // must keep showing what it already had, with the failure noted rather than
 // the table going blank.
 func TestReloadFailureKeepsShowingTheStaleData(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	if n := len(m.rows()); n == 0 {
@@ -1343,6 +1382,7 @@ func TestReloadFailureKeepsShowingTheStaleData(t *testing.T) {
 // to do — and the row would show a stale-but-plausible table for a vCenter it
 // has never actually reached.
 func TestEditingAContextDropsWhatTheOldOneLoaded(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	if n := len(m.rows()); n == 0 {
@@ -1392,6 +1432,7 @@ func TestEditingAContextDropsWhatTheOldOneLoaded(t *testing.T) {
 // contextState itself rather than in a separate cache keyed by name, so
 // removing the context removes its data along with it.
 func TestRemovingAContextDropsItsState(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	if st := m.byName["prod"]; st == nil || st.inv == nil {
@@ -1412,6 +1453,7 @@ func TestRemovingAContextDropsItsState(t *testing.T) {
 // ListInventory could not enumerate (Inventory.Errors) is visible from the
 // tab bar, not just discoverable by opening that tab and finding it empty.
 func TestTabBarFlagsAKindWithAListingError(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	inv := *b.inventories["prod"]
 	inv.Datastores = nil
@@ -1434,6 +1476,7 @@ func TestTabBarFlagsAKindWithAListingError(t *testing.T) {
 // TestNarrowTerminalKeepsTheNameColumn checks the column layout degrades by
 // dropping detail from the right rather than by squeezing names into nothing.
 func TestNarrowTerminalKeepsTheNameColumn(t *testing.T) {
+	t.Parallel()
 	cols := columnsFor(vsphere.KindVM, false)
 	widths := layoutColumns(cols, 40-glyphGutter)
 
@@ -1464,6 +1507,7 @@ func TestNarrowTerminalKeepsTheNameColumn(t *testing.T) {
 // Counting their bytes used to truncate sidebar names to one character as
 // soon as color output was enabled.
 func TestPaddingMeasuresStyledTextByTerminalCells(t *testing.T) {
+	t.Parallel()
 	styled := "\x1b[38;2;126;231;135m●\x1b[0m prod-vc"
 	got := pad(styled, 18, false)
 
@@ -1484,6 +1528,7 @@ func TestPaddingMeasuresStyledTextByTerminalCells(t *testing.T) {
 }
 
 func TestRowsAreFlattenedForEveryKind(t *testing.T) {
+	t.Parallel()
 	inv := inventoryFor("prod")
 	for _, kind := range vsphere.AllKinds {
 		rows := rowsFor(inv, kind, true)
@@ -1507,6 +1552,7 @@ func TestRowsAreFlattenedForEveryKind(t *testing.T) {
 // the v0.1.0 plan: a fresh install has nowhere to browse, so the interface
 // opens straight into adding the first context instead of an empty table.
 func TestSetupFormOpensWithNoContexts(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, &fakeBackend{}, Options{})
 	if m.mode != modeForm {
 		t.Fatalf("mode is %v, want modeForm", m.mode)
@@ -1531,6 +1577,7 @@ func fillNewContextBasics(t *testing.T, m *Model, name, endpoint, username strin
 }
 
 func TestNewContextFormSavesAndSelectsIt(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1565,6 +1612,7 @@ func TestNewContextFormSavesAndSelectsIt(t *testing.T) {
 }
 
 func TestFormBlocksSaveOnFailedTestUntilSaveAnyway(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.testDiag = map[string]*vsphere.Diagnosis{
 		"broken": {
@@ -1610,6 +1658,7 @@ func TestFormBlocksSaveOnFailedTestUntilSaveAnyway(t *testing.T) {
 }
 
 func TestEditContextPrefillsAndUpdatesInPlace(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1651,6 +1700,7 @@ func TestEditContextPrefillsAndUpdatesInPlace(t *testing.T) {
 }
 
 func TestEditingANestedContextKeepsItsProvenance(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	nested := ctx("nested-app", "https://10.20.0.11")
 	nested.Via, nested.ViaMoRef = "prod", "prod-vm-1"
@@ -1686,6 +1736,7 @@ func TestEditingANestedContextKeepsItsProvenance(t *testing.T) {
 }
 
 func TestSavingANestedContextReturnsToTheMemberPane(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	asVCenters(b, "app-01")
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -1734,6 +1785,7 @@ func findContext(contexts []*config.Context, name string) (*config.Context, erro
 }
 
 func TestDeleteContextConfirmationRemovesIt(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1755,6 +1807,7 @@ func TestDeleteContextConfirmationRemovesIt(t *testing.T) {
 }
 
 func TestDeleteConfirmationCancels(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1771,6 +1824,7 @@ func TestDeleteConfirmationCancels(t *testing.T) {
 // start-up: a screen with nothing to show and no way back in is never the
 // resting state.
 func TestDeleteLastContextReopensSetup(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{ctx("only", "https://vcsa.only.internal")}}
 	m := newTestModel(t, b, Options{Current: "only"})
 
@@ -1784,6 +1838,7 @@ func TestDeleteLastContextReopensSetup(t *testing.T) {
 }
 
 func TestDiscoverThumbprintFillsTheField(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.discoverThumb = "11:22:33:44"
 	b.discoverSubj = "vcsa.staging.internal"
@@ -1806,6 +1861,7 @@ func TestDiscoverThumbprintFillsTheField(t *testing.T) {
 }
 
 func TestFormEscapeCancelsWithoutQuitting(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1826,6 +1882,7 @@ func TestFormEscapeCancelsWithoutQuitting(t *testing.T) {
 }
 
 func TestSortBringsTroubleToTheTop(t *testing.T) {
+	t.Parallel()
 	inv := inventoryFor("prod")
 	// app-01 sorts first alphabetically. Giving build-runner-3 the worse
 	// status is what makes name order and power order actually disagree,
@@ -1858,6 +1915,7 @@ func TestSortBringsTroubleToTheTop(t *testing.T) {
 }
 
 func TestSnapshotReportsCurrentPosition(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1880,6 +1938,7 @@ func TestSnapshotReportsCurrentPosition(t *testing.T) {
 }
 
 func TestOptionsSeedTheStartingPosition(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := New(context.Background(), b, Options{Current: "customer-a", Kind: "host", Sorts: map[string]string{"host": "version:desc"}})
 
@@ -1925,6 +1984,7 @@ func hasLabel(rows []formRow, label string) bool {
 // nothing to choose), and the password field only appears once a proxy
 // username has actually been typed.
 func TestFormRouteRowsMatchEachProxyType(t *testing.T) {
+	t.Parallel()
 	f := newContextForm(nil)
 
 	if hasLabel(f.rows(), "Proxy address") {
@@ -1959,6 +2019,7 @@ func TestFormRouteRowsMatchEachProxyType(t *testing.T) {
 }
 
 func TestNewContextFormSavesAnHTTPSProxyRoute(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 
@@ -1999,6 +2060,7 @@ func TestNewContextFormSavesAnHTTPSProxyRoute(t *testing.T) {
 }
 
 func TestEditContextPrefillsAnHTTPProxyRoute(t *testing.T) {
+	t.Parallel()
 	b := &fakeBackend{contexts: []*config.Context{func() *config.Context {
 		cc := ctx("via-proxy", "https://vcsa.via-proxy.internal")
 		cc.Transport = config.TransportConfig{Type: config.TransportHTTPProxy, Address: "10.0.0.1:8080", Username: "svc"}
@@ -2026,6 +2088,7 @@ func TestEditContextPrefillsAnHTTPProxyRoute(t *testing.T) {
 // waiting on a timer: a positive interval produces a command, anything else
 // produces none at all.
 func TestScheduleRefreshOnlyArmsWhenEnabled(t *testing.T) {
+	t.Parallel()
 	if scheduleRefresh(time.Minute) == nil {
 		t.Error("a positive interval should arm a refresh")
 	}
@@ -2037,6 +2100,7 @@ func TestScheduleRefreshOnlyArmsWhenEnabled(t *testing.T) {
 }
 
 func TestRefreshIntervalResolution(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in   time.Duration
 		want time.Duration
@@ -2056,6 +2120,7 @@ func TestRefreshIntervalResolution(t *testing.T) {
 // refresh affordable: the vCenter being looked at is held to the configured
 // interval, everything else to backgroundRefreshFactor times it.
 func TestBackgroundRefreshTiersByWhatIsOnScreen(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	// Enabled after construction: Init would otherwise arm a real timer that
@@ -2105,6 +2170,7 @@ func TestBackgroundRefreshTiersByWhatIsOnScreen(t *testing.T) {
 // the whole estate at once really does keep all of it current: in that view
 // every context is on screen, so every context gets the fast interval.
 func TestAllScopeHoldsEveryContextToTheOnScreenRate(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod", AllContexts: true})
 	m.refreshInterval = time.Minute
@@ -2125,6 +2191,7 @@ func TestAllScopeHoldsEveryContextToTheOnScreenRate(t *testing.T) {
 // vCenter shows its current state rather than whatever the slower off-screen
 // rate last left behind.
 func TestSwitchingScopeRereadsANewlyVisibleContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	m.refreshInterval = time.Minute
@@ -2161,6 +2228,7 @@ func TestSwitchingScopeRereadsANewlyVisibleContext(t *testing.T) {
 // something the operator has to watch happen: no pending glyph, no spinner,
 // and the message line left alone.
 func TestBackgroundRefreshIsQuiet(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	// Enabled after construction: Init would otherwise arm a real one-minute
@@ -2204,6 +2272,7 @@ func TestBackgroundRefreshIsQuiet(t *testing.T) {
 // data that is no longer being updated without saying so is the failure mode
 // this whole feature exists to avoid.
 func TestBackgroundRefreshFailureIsReported(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	// Enabled after construction: Init would otherwise arm a real one-minute
@@ -2239,6 +2308,7 @@ func TestBackgroundRefreshFailureIsReported(t *testing.T) {
 // path: a vCenter every attempt has failed against comes back on its own
 // rather than waiting for someone to press a key.
 func TestBackgroundRefreshRetriesAContextThatNeverLoaded(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"customer-a": errors.New("no route to host")}
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -2273,6 +2343,7 @@ func TestBackgroundRefreshRetriesAContextThatNeverLoaded(t *testing.T) {
 // TestBackgroundRefreshDisabledDoesNothing checks that --refresh with a
 // negative value really is off, not merely slower.
 func TestBackgroundRefreshDisabledDoesNothing(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod", RefreshInterval: -1})
 	for _, st := range m.states {
@@ -2287,6 +2358,7 @@ func TestBackgroundRefreshDisabledDoesNothing(t *testing.T) {
 // TestDemoBadgeMarksSampleData covers the one thing standing between a demo
 // screenshot and a reader who thinks they are looking at a real estate.
 func TestDemoBadgeMarksSampleData(t *testing.T) {
+	t.Parallel()
 	withBadge := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: true})
 	if header := ansi.Strip(withBadge.viewHeader()); !strings.Contains(header, demoBadge) {
 		t.Errorf("demo header should carry %q, got %q", demoBadge, header)
@@ -2310,6 +2382,7 @@ func TestDemoBadgeMarksSampleData(t *testing.T) {
 // keyring:<name>, which would drop the reference and leave the context looking
 // for a password nothing ever stored.
 func TestFormPreservesANonInteractiveCredential(t *testing.T) {
+	t.Parallel()
 	cc := &config.Context{
 		Name:       "prod",
 		Endpoint:   "https://vcsa.example.internal",
@@ -2339,6 +2412,7 @@ func TestFormPreservesANonInteractiveCredential(t *testing.T) {
 
 // The keyring and prompt paths are unchanged by that.
 func TestFormStillChoosesBetweenKeyringAndPrompt(t *testing.T) {
+	t.Parallel()
 	f := newContextForm(nil)
 	f.name.SetValue("prod")
 
@@ -2359,6 +2433,7 @@ func TestFormStillChoosesBetweenKeyringAndPrompt(t *testing.T) {
 }
 
 func TestDemoModeContextsScreenDisablesMutations(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod", Demo: true})
 
@@ -2431,6 +2506,7 @@ func TestDemoModeContextsScreenDisablesMutations(t *testing.T) {
 }
 
 func TestDemoModeEmptyContextsViewDoesNotAdvertiseNewContext(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, &fakeBackend{}, Options{Demo: true})
 	press(t, m, "c")
 	if m.mode != modeContexts {

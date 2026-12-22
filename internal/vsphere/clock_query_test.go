@@ -9,6 +9,7 @@ import (
 // TestClockOffsetOfASameHostSimulatorIsNearZero: the simulator shares the
 // test process's clock, so the measured offset is bounded by the round trip.
 func TestClockOffsetOfASameHostSimulatorIsNearZero(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, nil)
 	offset, err := c.ClockOffset(context.Background())
 	if err != nil {

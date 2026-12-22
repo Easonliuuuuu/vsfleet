@@ -30,6 +30,7 @@ func runExport(t *testing.T, dbPath string, args ...string) (stdout, stderr stri
 }
 
 func TestAssessmentExportIsOfflineAndNoClobbering(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	dbPath := newExportTestHistoryDB(t)
 
@@ -59,6 +60,7 @@ func TestAssessmentExportIsOfflineAndNoClobbering(t *testing.T) {
 }
 
 func TestAssessmentExportCSVIsOfflineDeterministicAndNoClobbering(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	dbPath := newExportTestHistoryDB(t)
 
@@ -105,6 +107,7 @@ func TestAssessmentExportCSVIsOfflineDeterministicAndNoClobbering(t *testing.T) 
 }
 
 func TestAssessmentExportRejectsMismatchedExtensions(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	dbPath := newExportTestHistoryDB(t)
 
@@ -151,6 +154,7 @@ func equalStrings(a, b []string) bool {
 // stdout is the same bytes --file writes, and its receipt goes to stderr so
 // it never corrupts the workbook.
 func TestExportRVToolsWritesStdoutWithoutFile(t *testing.T) {
+	t.Parallel()
 	dbPath := newExportTestHistoryDB(t)
 	file := filepath.Join(t.TempDir(), "estate.xlsx")
 	runExport(t, dbPath, "--file", file)
@@ -168,6 +172,7 @@ func TestExportRVToolsWritesStdoutWithoutFile(t *testing.T) {
 }
 
 func TestExportRVToolsRejectsOutputsStdoutCannotCarry(t *testing.T) {
+	t.Parallel()
 	dbPath := newExportTestHistoryDB(t)
 	for _, tc := range []struct {
 		name string
@@ -192,6 +197,7 @@ func TestExportRVToolsRejectsOutputsStdoutCannotCarry(t *testing.T) {
 
 // "export report" writes what "describe capture" shows, as text or JSON.
 func TestExportReportMatchesDescribeCapture(t *testing.T) {
+	t.Parallel()
 	dbPath := newExportTestHistoryDB(t)
 	for _, format := range []string{"table", "json"} {
 		t.Run(format, func(t *testing.T) {

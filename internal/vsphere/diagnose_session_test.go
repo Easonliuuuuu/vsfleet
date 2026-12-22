@@ -29,6 +29,7 @@ func (p *countingPrompt) Store(context.Context, credentials.Ref, credentials.Cre
 func (p *countingPrompt) Delete(context.Context, credentials.Ref) error { return errDeclined }
 
 func TestDiagnoseSessionReusesLiveLoginForPromptPassword(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name      string
 		live      bool
@@ -43,9 +44,7 @@ func TestDiagnoseSessionReusesLiveLoginForPromptPassword(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			model := simulator.VPX()
-			if err := model.Create(); err != nil {
-				t.Fatalf("create simulator model: %v", err)
-			}
+			createSimModel(t, model)
 			t.Cleanup(model.Remove)
 			_, endpoint := dialSimulator(t, model)
 

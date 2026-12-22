@@ -11,6 +11,7 @@ import (
 )
 
 func TestResourceChartPairs(t *testing.T) {
+	t.Parallel()
 	monochrome(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	values := make([]float64, 180)
@@ -48,6 +49,7 @@ func TestResourceChartPairs(t *testing.T) {
 }
 
 func TestResourceChartCoverage(t *testing.T) {
+	t.Parallel()
 	monochrome(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	d := dash{m: m, w: 50, rng: perfRanges[0]}

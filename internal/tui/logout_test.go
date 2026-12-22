@@ -37,6 +37,7 @@ func loggedOutProd(t *testing.T) (*Model, *logoutFakeBackend) {
 }
 
 func TestLogoutKeepsTheRowsAndSaysSo(t *testing.T) {
+	t.Parallel()
 	m, _ := loggedOutProd(t)
 	st := m.byName["prod"]
 	if !st.loggedOut || st.inv == nil {
@@ -51,6 +52,7 @@ func TestLogoutKeepsTheRowsAndSaysSo(t *testing.T) {
 }
 
 func TestBackgroundRefreshDoesNotUndoALogout(t *testing.T) {
+	t.Parallel()
 	m, b := loggedOutProd(t)
 	m.refreshInterval = time.Minute
 	for _, s := range m.states {
@@ -64,6 +66,7 @@ func TestBackgroundRefreshDoesNotUndoALogout(t *testing.T) {
 }
 
 func TestSelectingALoggedOutContextLogsIn(t *testing.T) {
+	t.Parallel()
 	m, b := loggedOutProd(t)
 	before := b.calls["prod"]
 	press(t, m, "enter")
@@ -76,6 +79,7 @@ func TestSelectingALoggedOutContextLogsIn(t *testing.T) {
 }
 
 func TestLogoutIsNotOfferedWithoutASession(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod"})
 	press(t, m, "c", "o")

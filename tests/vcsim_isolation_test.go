@@ -16,6 +16,7 @@ import (
 // missing selector must produce an explicit unknown rather than borrowing a
 // same-named object from another vCenter.
 func TestVCSIMContextIsolation(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureDuplicateNames(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

@@ -11,6 +11,7 @@ import (
 )
 
 func TestLoadExportDataAttributesSourceToEachContext(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +75,7 @@ func TestLoadExportDataAttributesSourceToEachContext(t *testing.T) {
 // table) must open, gain the table, and export its old runs with no invented
 // source.
 func TestOpenMigratesSchemaSixWithoutInventingSources(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "history.db")
 	s, err := Open(path)
 	if err != nil {

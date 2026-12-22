@@ -12,6 +12,7 @@ import (
 // The offset is stored per context of a run and read back on the run. A
 // context that did not measure one has none, which is not an offset of zero.
 func TestRunCarriesTheClockOffsetItsContextsMeasured(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -59,6 +60,7 @@ func TestRunCarriesTheClockOffsetItsContextsMeasured(t *testing.T) {
 // A database written by the previous build (schema 7, no clock_offset_ms
 // column) must open, gain the column, and report its old runs as unmeasured.
 func TestOpenMigratesSchemaSevenWithoutInventingClockOffsets(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "history.db")
 	s, err := Open(path)
 	if err != nil {

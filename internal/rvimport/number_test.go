@@ -9,6 +9,7 @@ import (
 )
 
 func TestParseNumberReadsFormattedCells(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in   string
 		want float64
@@ -40,6 +41,7 @@ func TestParseNumberReadsFormattedCells(t *testing.T) {
 // returns as "9,984". The values are those of the real RVTools 4.8.1.4
 // export of the nested lab.
 func TestImportReadsThousandsFormattedNumbers(t *testing.T) {
+	t.Parallel()
 	f := openFixture(t, writeFixtureWorkbook(t, nil))
 	style, err := f.NewStyle(&excelize.Style{NumFmt: 3}) // #,##0
 	if err != nil {

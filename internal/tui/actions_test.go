@@ -121,6 +121,7 @@ func findAction(items []action, label string) (action, bool) {
 // state, and no guest state, and none of those should ever be reachable by
 // the field cursor, only by paging past them.
 func TestDetailCursorSkipsDashFields(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "down", "enter") // app-01, then build-runner-3
 	r, ok := m.currentRow()
@@ -147,6 +148,7 @@ func TestDetailCursorSkipsDashFields(t *testing.T) {
 // runs, two or more open a list" rule: the Managed object field offers only
 // Copy MoRef, so Enter there must copy without opening a popup.
 func TestManagedObjectFieldRunsSingleActionImmediately(t *testing.T) {
+	t.Parallel()
 	fake := &fakeHandoff{}
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Handoff: fake})
 	r := findRow(t, m, vsphere.KindVM, "app-01")
@@ -175,6 +177,7 @@ func TestManagedObjectFieldRunsSingleActionImmediately(t *testing.T) {
 // and Copy value, so Enter there must open a popup rather than guessing which
 // one is meant.
 func TestIPFieldOpensPopupWithSSHActions(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	r := findRow(t, m, vsphere.KindVM, "app-01")
 	idx := -1
@@ -207,6 +210,7 @@ func TestIPFieldOpensPopupWithSSHActions(t *testing.T) {
 // host's own name as a substring, so the plain text filter could never do
 // this on its own.
 func TestJumpFromHostShowsOnlyItsVMs(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "3", "enter") // Hosts tab, the fixture's one host: esxi-01
 	r, ok := m.currentRow()
@@ -258,6 +262,7 @@ func TestJumpFromHostShowsOnlyItsVMs(t *testing.T) {
 // still holds for the detail pane: SSH and the browser links must be listed
 // and disabled, never silently omitted or, worse, actually launched.
 func TestDemoDisablesExternalActions(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Demo: true})
 	r := findRow(t, m, vsphere.KindVM, "app-01")
 	items := m.actionsFor(r, 0)
@@ -282,6 +287,7 @@ func TestDemoDisablesExternalActions(t *testing.T) {
 // offered and runs plain "ssh <address>": whether the guest needs a proxy is
 // for ~/.ssh/config to say, not the vCenter's transport.
 func TestProxiedContextDisablesBrowserActionsButNotSSH(t *testing.T) {
+	t.Parallel()
 	name := "osaka"
 	fake := &fakeHandoff{}
 	b := &fakeBackend{
@@ -313,6 +319,7 @@ func TestProxiedContextDisablesBrowserActionsButNotSSH(t *testing.T) {
 // labelled with its network. Duplicates and IPv6 link-local addresses, which
 // need an interface to be usable, are left out.
 func TestVMSSHOffersEveryAddress(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	r := findRow(t, m, vsphere.KindVM, "app-01")
 	vm := *r.vm
@@ -336,6 +343,7 @@ func TestVMSSHOffersEveryAddress(t *testing.T) {
 
 // A host is reached at its registered name, with the same plain command.
 func TestHostSSHRunsPlainSSH(t *testing.T) {
+	t.Parallel()
 	fake := &fakeHandoff{}
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Handoff: fake})
 	host := findRow(t, m, vsphere.KindHost, "esxi-01")
@@ -349,6 +357,7 @@ func TestHostSSHRunsPlainSSH(t *testing.T) {
 }
 
 func TestSSHFailureRetainsLastDiagnostic(t *testing.T) {
+	t.Parallel()
 	err := sshFailure(errors.New("exit status 255"), "ssh: connect to host 10.20.0.11 port 22: Connection refused\n")
 	if err == nil || !strings.Contains(err.Error(), "Connection refused") || !strings.Contains(err.Error(), "255") {
 		t.Fatalf("SSH diagnostic was not retained: %v", err)
@@ -356,6 +365,7 @@ func TestSSHFailureRetainsLastDiagnostic(t *testing.T) {
 }
 
 func TestVMHeaderOffersAddingItAsAContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	asVCenters(b, "app-01")
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -367,6 +377,7 @@ func TestVMHeaderOffersAddingItAsAContext(t *testing.T) {
 }
 
 func TestAddAsContextIsDisabledWithoutAnAddress(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	asVCenters(b, "build-runner-3")
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -381,6 +392,7 @@ func TestAddAsContextIsDisabledWithoutAnAddress(t *testing.T) {
 }
 
 func TestAddAsContextSlugDeduplicatesAgainstExistingNames(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.contexts = append(b.contexts, ctx("app-01", "https://vcsa.app-01.internal"))
 	asVCenters(b, "app-01")
@@ -393,6 +405,7 @@ func TestAddAsContextSlugDeduplicatesAgainstExistingNames(t *testing.T) {
 }
 
 func TestAddAsContextSeedsTheFormFromTheVM(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.contexts[1].Transport = config.TransportConfig{Type: config.TransportSOCKS5, Address: "127.0.0.1:1080", RemoteDNS: true}
 	asVCenters(b, "app-01")
@@ -426,6 +439,7 @@ func TestAddAsContextSeedsTheFormFromTheVM(t *testing.T) {
 }
 
 func TestAddAsContextSwitchesToItsExistingContext(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	nested := ctx("nested-app", "https://10.20.0.11")
 	nested.Via, nested.ViaMoRef = "prod", "prod-vm-1"
@@ -443,6 +457,7 @@ func TestAddAsContextSwitchesToItsExistingContext(t *testing.T) {
 }
 
 func TestAddAsContextDisabledInDemo(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	asVCenters(b, "app-01")
 	m := newTestModel(t, b, Options{Current: "prod", Demo: true})
@@ -460,6 +475,7 @@ func TestAddAsContextDisabledInDemo(t *testing.T) {
 }
 
 func TestSwitchToExistingContextEnabledInDemo(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	nested := ctx("nested-app", "https://10.20.0.11")
 	nested.Via, nested.ViaMoRef = "prod", "prod-vm-1"
@@ -486,6 +502,7 @@ func TestSwitchToExistingContextEnabledInDemo(t *testing.T) {
 // TestDetailViewNeverExceedsWidth already guards the rest of the interface:
 // a long label plus a long URL must truncate rather than wrap the frame.
 func TestActionPopupFitsTerminalWidth(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	m.width, m.height = 80, 24
 	r := findRow(t, m, vsphere.KindVM, "app-01")
@@ -504,6 +521,7 @@ func TestActionPopupFitsTerminalWidth(t *testing.T) {
 }
 
 func TestOrdinaryVMDoesNotOfferToBeAddedAsAContext(t *testing.T) {
+	t.Parallel()
 	// app-01 has an address but nothing marks it as a vCenter, the way a
 	// domain controller does not.
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
@@ -520,6 +538,7 @@ func TestOrdinaryVMDoesNotOfferToBeAddedAsAContext(t *testing.T) {
 }
 
 func TestVCenterNameEvidence(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]bool{
 		"vcsa":                 true,
 		"prod-vcsa-01":         true,
@@ -544,6 +563,7 @@ func TestVCenterNameEvidence(t *testing.T) {
 }
 
 func TestUnavailableActionsSortAfterRunnableOnes(t *testing.T) {
+	t.Parallel()
 	// build-runner-3 looks like a vCenter but has no address: the add action
 	// applies and cannot run yet, so it stays listed, last, with its reason.
 	b := twoHealthy()
@@ -569,6 +589,7 @@ func TestUnavailableActionsSortAfterRunnableOnes(t *testing.T) {
 }
 
 func TestActionPopupCursorSkipsUnavailableActions(t *testing.T) {
+	t.Parallel()
 	// In demo mode every launching action is disabled and used to be listed
 	// first: the cursor must start on, and never leave, the runnable entries.
 	b := twoHealthy()
@@ -606,6 +627,7 @@ func TestActionPopupCursorSkipsUnavailableActions(t *testing.T) {
 }
 
 func TestOpenActionListWithNothingRunnableExplainsWhy(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "enter")
 	cmd := m.openActionList([]action{

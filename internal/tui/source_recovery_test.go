@@ -63,6 +63,7 @@ func missingSourceBackend(t *testing.T, ref string) (*fakeBackend, *config.Conte
 }
 
 func TestFailureLineNamesAMissingPasswordSource(t *testing.T) {
+	t.Parallel()
 	gone := filepath.Join(t.TempDir(), "lab.pw")
 	for _, tc := range []struct {
 		ref, want string
@@ -89,6 +90,7 @@ func TestFailureLineNamesAMissingPasswordSource(t *testing.T) {
 // Every other failure still says "connection failed": its cause is somewhere
 // on the network path, and only the diagnosis can say where.
 func TestFailureLineKeepsConnectionFailedForOtherCauses(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.failures = map[string]error{"prod": fmt.Errorf("prod: dial tcp: no route to host")}
 	m := newTestModel(t, b, Options{Current: "prod"})
@@ -98,6 +100,7 @@ func TestFailureLineKeepsConnectionFailedForOtherCauses(t *testing.T) {
 }
 
 func TestDiagnosisSaysHowToFixEachSource(t *testing.T) {
+	t.Parallel()
 	gone := filepath.Join(t.TempDir(), "lab.pw")
 	helper := filepath.Join(t.TempDir(), "vsfleet-credential")
 	for _, tc := range []struct {
@@ -134,6 +137,7 @@ func TestDiagnosisSaysHowToFixEachSource(t *testing.T) {
 }
 
 func TestDiagnosisOffersNoFixForANetworkFailure(t *testing.T) {
+	t.Parallel()
 	b := twoHealthy()
 	b.diagnoses = map[string]*vsphere.Diagnosis{"prod": {
 		Context: "prod",
@@ -148,6 +152,7 @@ func TestDiagnosisOffersNoFixForANetworkFailure(t *testing.T) {
 }
 
 func TestEditFromDiagnosisChangesTheSource(t *testing.T) {
+	t.Parallel()
 	b, cc := missingSourceBackend(t, "env:VSFLEET_TUI_TEST_ABSENT")
 	m := newTestModel(t, b, Options{Current: "prod"})
 	press(t, m, "d", "e")
@@ -192,6 +197,7 @@ func TestEditFromDiagnosisChangesTheSource(t *testing.T) {
 }
 
 func TestEditWithoutChangesKeepsTheExactReference(t *testing.T) {
+	t.Parallel()
 	for _, saved := range []credentials.Ref{
 		{Scheme: credentials.SchemeKeyring, Value: "shared-lab-secret"}, // not the context's name
 		{Scheme: credentials.SchemePrompt, Value: "lab"},
@@ -213,6 +219,7 @@ func TestEditWithoutChangesKeepsTheExactReference(t *testing.T) {
 }
 
 func TestCredentialSourceInputShowsAnExample(t *testing.T) {
+	t.Parallel()
 	f := newContextForm(nil)
 	f.keyringUnavailable(errNoSecretService.Error())
 	for scheme, want := range map[string]string{

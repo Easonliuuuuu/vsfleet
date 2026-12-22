@@ -12,7 +12,7 @@ connects to a real vCenter.
 | [Unit and package](#unit-and-package-tests) | `go test -race ./...` | `build` (Linux, macOS, Windows) | every push and PR | pure logic, persistence, CLI wiring, one in-process simulator per test |
 | [In-process simulator](#in-process-simulator-tests) | same command, `tests/` package | `build` | every push and PR | the real CLI against `govmomi/simulator`, direct and through SOCKS5/HTTP proxies |
 | [Multi-vCenter integration](#multi-vcenter-vcsim-integration) | `go test -tags integration -run '^TestVCSIM' ./tests/...` | `integration-vcsim` | every push and PR | several independent vCenter processes, one of which can be killed |
-| [TUI scenarios](#tui-scenarios) | `scripts/testbed test` | `tui-scenarios` (Linux, macOS, Windows) | every push and PR | the TUI model driven key by key, with render goldens |
+| [TUI scenarios](#tui-scenarios) | `scripts/testbed test` | `build` (Linux, macOS, Windows) | every push and PR | the TUI model driven key by key, with render goldens |
 | [PTY journeys](#pty-journeys) | `scripts/testbed pty` | `tui-pty` (Linux) | every push and PR | the real testbed binary in a real terminal |
 | [Fuzzing](#fuzz-targets) | seeds: `go test ./...`; campaigns: `go test -fuzz` | seeds in `build`; campaigns in `fuzz.yml` | seeds always; campaigns nightly and on PRs that touch fuzzing | arbitrary keys, messages, files, and expressions |
 | [Kubernetes end-to-end](#kubernetes-end-to-end) | `scripts/test-kubernetes.sh` | `kubernetes-e2e` | weekly; PRs that change backend or deploy files | the shipped CronJob in a kind cluster against two vcsim Services |

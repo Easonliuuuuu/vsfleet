@@ -12,6 +12,7 @@ import (
 // first, and every snapshot inside that window has the task that took it, so
 // the timeline's Combined tab has real matches to show.
 func TestDemoVMEventsAgreeWithStoredHistory(t *testing.T) {
+	t.Parallel()
 	b := NewBackend()
 	cc := b.contexts[0]
 	matched := 0

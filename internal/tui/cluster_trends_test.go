@@ -15,6 +15,7 @@ func clusterHistoryFixture() *dashboardBackend {
 }
 
 func TestClusterTrendsFromDashboard(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	inv := b.inventories["prod"]
 	other := inv.Clusters[0]
@@ -45,6 +46,7 @@ func TestClusterTrendsFromDashboard(t *testing.T) {
 }
 
 func TestClusterTrendsFollowsFleetRow(t *testing.T) {
+	t.Parallel()
 	b := clusterHistoryFixture()
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod"})
 	m.backend = b
@@ -74,6 +76,7 @@ func TestClusterTrendsFollowsFleetRow(t *testing.T) {
 }
 
 func TestClusterTrendsAvailability(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "4", "enter", "3")
 	if m.cl.page != 0 || strings.Contains(m.View(), "3 Trends") {

@@ -24,6 +24,7 @@ import (
 // disks still join to their VMs per context, and that two invocations produce
 // byte-identical files.
 func TestVCSIMSharedExportPseudonymizesDuplicateNames(t *testing.T) {
+	t.Parallel()
 	fixture := fixtureDuplicateNames(t)
 	r := newRunner(t)
 	addFixtureContexts(t, r, fixture)

@@ -13,6 +13,7 @@ import (
 // The "recorded" row is vapp-web in the real RVTools 4.8.2.1 export of the
 // nested lab: an unshared size of zero is written, not left empty.
 func TestWriteRVToolsVInfoStorageAndFiles(t *testing.T) {
+	t.Parallel()
 	columns := []string{"Consolidation Needed", "Provisioned MiB", "Unshared MiB", "Path", "Log directory", "Snapshot directory", "Suspend directory"}
 	provisioned, unshared, consolidate := int64(1361<<20), int64(0), false
 	for _, tc := range []struct {

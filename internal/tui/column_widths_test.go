@@ -49,6 +49,7 @@ func lineContaining(t *testing.T, view, needle string) string {
 }
 
 func TestSearchSizesColumnsToContentAndKeepsThePathLeaf(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		m := deepPathModel(t, width, 24)
 		press(t, m, "/")
@@ -91,6 +92,7 @@ func TestSearchSizesColumnsToContentAndKeepsThePathLeaf(t *testing.T) {
 }
 
 func TestSearchShowsTheWholePathWhenItFits(t *testing.T) {
+	t.Parallel()
 	m := deepPathModel(t, 140, 24)
 	press(t, m, "/")
 	typeText(t, m, "esxi-01")
@@ -101,6 +103,7 @@ func TestSearchShowsTheWholePathWhenItFits(t *testing.T) {
 }
 
 func TestLayoutSearchStaysInsideTheWidth(t *testing.T) {
+	t.Parallel()
 	rows := []row{
 		{context: "prod", kind: vsphere.KindHost, name: "esxi-01", where: vsphere.Location{Datacenter: "Taipei", Path: deepHostPath}},
 		{context: "a-very-long-vcenter-label-indeed", kind: vsphere.KindDatastore, name: strings.Repeat("n", 90), where: vsphere.Location{Datacenter: "Datacenter-With-A-Long-Name", Path: deepVMPath}},
@@ -124,6 +127,7 @@ func TestLayoutSearchStaysInsideTheWidth(t *testing.T) {
 }
 
 func TestShortenPathKeepsTheLeaf(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in   string
 		w    int
@@ -149,6 +153,7 @@ func TestShortenPathKeepsTheLeaf(t *testing.T) {
 }
 
 func TestWrapPathBreaksOnSlashes(t *testing.T) {
+	t.Parallel()
 	const path = "/Taipei/vm/Infrastructure/Core/ad-dc-01"
 	for _, tc := range []struct {
 		w    int
@@ -175,6 +180,7 @@ func TestWrapPathBreaksOnSlashes(t *testing.T) {
 }
 
 func TestVMDetailWrapsInventoryPathOnSlashes(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		m := deepPathModel(t, width, 40)
 		var vm row
@@ -220,6 +226,7 @@ func TestVMDetailWrapsInventoryPathOnSlashes(t *testing.T) {
 }
 
 func TestHealthFindingsUseTheSharedColumnGap(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		m := healthPaneModel(t, width, 24)
 		view := ansi.Strip(m.View())
@@ -247,6 +254,7 @@ func TestHealthFindingsUseTheSharedColumnGap(t *testing.T) {
 
 // Issue #303: a long Health subtitle must stay inside the terminal.
 func TestHealthSubtitleFitsTheWidth(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		m := healthPaneModel(t, width, 24)
 		m.states[m.selected].cc.Name = "prod-" + strings.Repeat("west", 30)
@@ -260,6 +268,7 @@ func TestHealthSubtitleFitsTheWidth(t *testing.T) {
 // Issue #304: datastore search results show the datastore path, and a path
 // wider than the NAME column lost its file name to a right-hand cut.
 func TestDatastoreFindKeepsTheFileNameOfALongPath(t *testing.T) {
+	t.Parallel()
 	const deep = "[nvme-01] backups/2026/finance/sql-prod-01/snapshots/sql-prod-01.vmdk"
 	const deepDir = "[nvme-01] backups/2026/finance/sql-prod-01/snapshots/archive"
 	for _, width := range columnWidthSizes {
@@ -297,6 +306,7 @@ func TestDatastoreFindKeepsTheFileNameOfALongPath(t *testing.T) {
 }
 
 func TestPadDSPathKeepsAFolderName(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{20, 30, 40} {
 		got := padDSPath("backups/2026/finance/sql-prod-01/", w)
 		if ansi.StringWidth(got) != w {
@@ -312,6 +322,7 @@ func TestPadDSPathKeepsAFolderName(t *testing.T) {
 // names instead of at the far edge of a wide terminal, and gives a host's
 // FQDN room before STATE.
 func TestTemplateNameFitsAndHostNameWidens(t *testing.T) {
+	t.Parallel()
 	for _, width := range columnWidthSizes {
 		monochrome(t)
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
@@ -336,6 +347,7 @@ func TestTemplateNameFitsAndHostNameWidens(t *testing.T) {
 // close to their values so NAME is never squeezed below its minimum and
 // DATACENTER is drawn at 80 columns.
 func TestDatastoreColumnsLeaveRoomForNames(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{80, 100} {
 		monochrome(t)
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
@@ -354,6 +366,7 @@ func TestDatastoreColumnsLeaveRoomForNames(t *testing.T) {
 // TestVAppColumnsLeaveRoomForDatacenter keeps VMS and CHILDREN next to STATUS
 // so DATACENTER has room for a long datacenter name.
 func TestVAppColumnsLeaveRoomForDatacenter(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{80, 100} {
 		monochrome(t)
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod"})

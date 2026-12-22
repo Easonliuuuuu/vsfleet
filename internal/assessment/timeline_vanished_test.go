@@ -14,6 +14,7 @@ import (
 // the next run is recorded as vanished whenever that run read its vCenter,
 // even if another vCenter failed and left the run partial (issue #473).
 func TestTimelineVanishedFollowsTheVMsOwnVCenter(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		prodStatus   string // the VM's own vCenter in the second run
@@ -73,6 +74,7 @@ func TestTimelineVanishedFollowsTheVMsOwnVCenter(t *testing.T) {
 // those contexts made. Two contexts can read the same vCenter; a capture
 // through the other one is not a gap in this one's view (issue #522).
 func TestTimelineScopedToOneContextIgnoresCapturesThroughOthers(t *testing.T) {
+	t.Parallel()
 	when := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	vm := testVM("billing", "vm-1", "instance-1", "bios-1", "esx-1")
 	type capture struct {

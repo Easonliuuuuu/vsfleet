@@ -57,6 +57,7 @@ func twoRunStore(t *testing.T, base, target []assessment.Observation) *assessmen
 // produced. The old pane ordered by object name, so a blocker could sit
 // eighty rows below the fold.
 func TestScopeStreamRanksBlockersAboveChurn(t *testing.T) {
+	t.Parallel()
 	base := []assessment.Observation{vmObservation("aaa-renamed", 2, 4096), vmObservation("zzz-doomed", 2, 4096)}
 	target := []assessment.Observation{vmObservation("aaa-renamed", 2, 4096)}
 	target[0].VM.Name = "aaa-renamed-now"
@@ -81,6 +82,7 @@ func TestScopeStreamRanksBlockersAboveChurn(t *testing.T) {
 // nine identical lines are noise; nine vanished VMs stay nine lines, because
 // a blocker you have to expand to name is a blocker nobody acts on.
 func TestScopeStreamRollsUpIdenticalChangesButNeverBlockers(t *testing.T) {
+	t.Parallel()
 	var base, target []assessment.Observation
 	for i := 0; i < 4; i++ {
 		name := "k8s-worker-0" + strconv.Itoa(i)
@@ -127,6 +129,7 @@ func TestScopeStreamRollsUpIdenticalChangesButNeverBlockers(t *testing.T) {
 // TestScopeInspectorNamesGroupMembers pins what makes a rolled-up row usable:
 // "4 VMs" is only actionable once the inspector says which four.
 func TestScopeInspectorNamesGroupMembers(t *testing.T) {
+	t.Parallel()
 	var base, target []assessment.Observation
 	for i := 0; i < 4; i++ {
 		name := "k8s-worker-0" + strconv.Itoa(i)
@@ -155,6 +158,7 @@ func TestScopeInspectorNamesGroupMembers(t *testing.T) {
 // TestImpactFilterNarrowsAndClears pins the number keys: each one narrows the
 // stream to a class, and the same key — or 0 — lets you back out of it.
 func TestImpactFilterNarrowsAndClears(t *testing.T) {
+	t.Parallel()
 	base := []assessment.Observation{vmObservation("keeper", 2, 4096), vmObservation("doomed", 2, 4096)}
 	target := []assessment.Observation{vmObservation("keeper", 4, 4096), vmObservation("newcomer", 2, 4096)}
 	store := twoRunStore(t, base, target)
@@ -192,6 +196,7 @@ func TestImpactFilterNarrowsAndClears(t *testing.T) {
 // "c" moves the baseline to the newest run that shares the target's coverage,
 // so the span becomes a like-for-like comparison again.
 func TestCoverageMatrixNamesTheDarkVCenterAndClipFixesIt(t *testing.T) {
+	t.Parallel()
 	store, err := assessment.Open(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -271,6 +276,7 @@ func contextExcluded(d *assessment.Diff, name string) bool {
 // matrix's job: rows are expensive on a terminal, so full coverage is one
 // line and the space goes to the changes instead.
 func TestCoverageCollapsesWhenEveryRunSawEverything(t *testing.T) {
+	t.Parallel()
 	store := twoRunStore(t, []assessment.Observation{vmObservation("billing", 2, 4096)}, []assessment.Observation{vmObservation("billing", 4, 4096)})
 	m := newTestModel(t, twoHealthy(), Options{Assessment: &assessment.Service{Store: store}})
 	press(t, m, "H")
@@ -284,6 +290,7 @@ func TestCoverageCollapsesWhenEveryRunSawEverything(t *testing.T) {
 // axis shows fewer runs at a readable pitch instead of the same runs crushed
 // to a column each, and both ends of the comparison stay on it.
 func TestScrubberWindowsRatherThanCompresses(t *testing.T) {
+	t.Parallel()
 	runs := make([]assessment.Run, 40)
 	for i := range runs {
 		runs[i] = assessment.Run{ID: int64(40 - i), Status: assessment.RunComplete}
@@ -310,6 +317,7 @@ func TestScrubberWindowsRatherThanCompresses(t *testing.T) {
 // TestScrubWindowFollowsTheHandles pins that an end moved beyond the window
 // scrolls the window rather than disappearing off it.
 func TestScrubWindowFollowsTheHandles(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.width = 80
 	for i := 0; i < 30; i++ {
@@ -328,6 +336,7 @@ func TestScrubWindowFollowsTheHandles(t *testing.T) {
 // used to spend ten lines on the same fact: a run predating a collection
 // reports one note per kind, and ten of them pushed the changes off screen.
 func TestCondenseCoverageNotesFoldsPerKindGaps(t *testing.T) {
+	t.Parallel()
 	notes := []string{
 		"cluster collection was not recorded in baseline",
 		"cluster collection was not recorded in target",
@@ -352,6 +361,7 @@ func TestCondenseCoverageNotesFoldsPerKindGaps(t *testing.T) {
 // taken this morning is routine; one that has been growing for six weeks has
 // to be consolidated before the VM can move.
 func TestStaleSnapshotIsABlocker(t *testing.T) {
+	t.Parallel()
 	d := &assessment.Diff{
 		Snapshots: []assessment.SnapshotChange{
 			{Kind: "created", VMName: "db-primary", Context: "prod", Name: "pre-patch"},
@@ -382,6 +392,7 @@ func TestStaleSnapshotIsABlocker(t *testing.T) {
 // configuration change used to class the VM as a blocker, so no resized VM
 // was ever "sizing".
 func TestVMImpactSeparatesSizingFromBlockers(t *testing.T) {
+	t.Parallel()
 	field := func(name string) assessment.FieldChange {
 		return assessment.FieldChange{Field: name, Before: "1", After: "2"}
 	}
@@ -409,6 +420,7 @@ func TestVMImpactSeparatesSizingFromBlockers(t *testing.T) {
 // TestScopeStreamFitsEightyColumns pins the width floor the pane targets: at
 // 80 columns every band still renders, and no line runs past the terminal.
 func TestScopeStreamFitsEightyColumns(t *testing.T) {
+	t.Parallel()
 	base := []assessment.Observation{vmObservation("billing-primary-database", 2, 4096), vmObservation("doomed", 2, 4096)}
 	target := []assessment.Observation{vmObservation("billing-primary-database", 8, 65536)}
 	store := twoRunStore(t, base, target)
@@ -429,6 +441,7 @@ func TestScopeStreamFitsEightyColumns(t *testing.T) {
 }
 
 func TestOperationalOrderAndMigrationFilter(t *testing.T) {
+	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
 	m.mode = modeChanges
 	m.changeDiff = &assessment.Diff{VMs: []assessment.VMChange{

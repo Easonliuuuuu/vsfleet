@@ -11,6 +11,7 @@ import (
 )
 
 func TestFetchResourcePoolsIncludesRootsAndExcludesVApps(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -67,6 +68,7 @@ func TestFetchResourcePoolsIncludesRootsAndExcludesVApps(t *testing.T) {
 }
 
 func TestResourcePoolNilAllocationsAreSafe(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1
@@ -96,6 +98,7 @@ func TestResourcePoolNilAllocationsAreSafe(t *testing.T) {
 // the same config property as a pool's, and the narrowed vAppConfig path must
 // still decode.
 func TestFetchVAppsReadsAllocation(t *testing.T) {
+	t.Parallel()
 	c, _ := newSimulator(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

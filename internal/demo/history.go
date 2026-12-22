@@ -3,11 +3,18 @@ package demo
 import (
 	"context"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
+)
+
+var (
+	demoHistoryOnce     sync.Once
+	demoHistorySnapshot []byte
+	demoHistoryErr      error
 )
 
 // The demo's ledger holds five runs, oldest first. The newest run's date is
@@ -37,16 +44,29 @@ const drSiteFirstRun = 3
 // runs are complete and give Trends something to plot, and the newest two
 // show the coverage gap.
 func (b *Backend) AssessmentService() (*assessment.Service, func(), error) {
-	store, err := assessment.OpenMemory()
+	demoHistoryOnce.Do(func() {
+		demoHistorySnapshot, demoHistoryErr = b.buildHistorySnapshot()
+	})
+	if demoHistoryErr != nil {
+		return nil, nil, demoHistoryErr
+	}
+	store, err := assessment.OpenMemorySnapshot(demoHistorySnapshot)
 	if err != nil {
 		return nil, nil, err
 	}
-	closeStore := func() { _ = store.Close() }
-	ctx := context.Background()
-	fail := func(err error) (*assessment.Service, func(), error) {
-		closeStore()
-		return nil, nil, err
+	// No Collector: the presentation dials nothing, so it cannot run a live
+	// capture. Service.CanCapture reports false and the TUI hides the "n"
+	// action rather than offering a capture that always fails (issue #119).
+	return &assessment.Service{Store: store}, func() { _ = store.Close() }, nil
+}
+
+func (b *Backend) buildHistorySnapshot() ([]byte, error) {
+	store, err := assessment.OpenMemory()
+	if err != nil {
+		return nil, err
 	}
+	defer store.Close()
+	ctx := context.Background()
 	for run, at := range runDates {
 		contexts := b.contexts
 		if run < drSiteFirstRun {
@@ -56,17 +76,17 @@ func (b *Backend) AssessmentService() (*assessment.Service, func(), error) {
 			InventorySchemaVersion: assessment.CurrentInventorySchemaVersion, Label: runLabels[run],
 		})
 		if err != nil {
-			return fail(err)
+			return nil, err
 		}
 		for i, id := range []string{"demo-prod-vc", "demo-edge-vc"} {
 			cc := b.contexts[i]
 			if err := saveSite(ctx, store, r.ID, cc, id, viewAt(b.estates[cc.Name], run), at.Add(time.Minute)); err != nil {
-				return fail(err)
+				return nil, err
 			}
 		}
 		if run < drSiteFirstRun {
 			if _, err := store.FinishRun(ctx, r.ID, at.Add(2*time.Minute)); err != nil {
-				return fail(err)
+				return nil, err
 			}
 			continue
 		}
@@ -80,16 +100,13 @@ func (b *Backend) AssessmentService() (*assessment.Service, func(), error) {
 			failed = append(failed, c)
 		}
 		if err := store.SaveContext(ctx, r.ID, assessment.ContextResult{Name: dr.Name, VCenterID: "demo-dr-site", Status: "failed", Error: "proxy 10.24.0.8:3128: connection refused", Collections: failed}, at.Add(time.Minute)); err != nil {
-			return fail(err)
+			return nil, err
 		}
 		if _, err := store.FinishRun(ctx, r.ID, at.Add(2*time.Minute)); err != nil {
-			return fail(err)
+			return nil, err
 		}
 	}
-	// No Collector: the presentation dials nothing, so it cannot run a live
-	// capture. Service.CanCapture reports false and the TUI hides the "n"
-	// action rather than offering a capture that always fails (issue #119).
-	return &assessment.Service{Store: store}, closeStore, nil
+	return store.Serialize(ctx)
 }
 
 func saveSite(ctx context.Context, store *assessment.Store, runID int64, cc *config.Context, vcenterID string, inv *vsphere.Inventory, at time.Time) error {

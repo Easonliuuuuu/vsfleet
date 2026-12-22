@@ -46,16 +46,24 @@ jobs:
 
       # The same toolchain line as the release job, so the standard library
       # scanned here is the one releases ship.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version: ${{ env.GO_VERSION }}
-          check-latest: true
+          cache-scope: vulnerabilities
+
+      - name: Cache vulnerability scanner
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/scanners
+          key: scanners-govulncheck-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/install-scanners.sh') }}
 
       - name: Install scanner
         run: scripts/install-scanners.sh "${RUNNER_TEMP}/scanners" govulncheck >> "$GITHUB_PATH"
 
       - name: Scan Go source
-        run: scripts/vulnscan govulncheck "Go source" "$RESULTS" ./...
+        run: |
+          go build -o "${RUNNER_TEMP}/vsfleet-vulngate" ./cmd/vsfleet-vulngate
+          VSFLEET_VULNGATE_BIN="${RUNNER_TEMP}/vsfleet-vulngate" scripts/vulnscan govulncheck "Go source" "$RESULTS" ./...
 
       - name: Keep scan results
         if: always()

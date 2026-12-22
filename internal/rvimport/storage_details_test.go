@@ -15,6 +15,7 @@ import (
 // but not the VMs, so VMIDs read as not read, and the VMFS extents become
 // the backing. A datastore exported before schema 35 has no details.
 func TestDatastoreDetailsRoundTrip(t *testing.T) {
+	t.Parallel()
 	no := false
 	threshold := int32(30)
 	const disk = "t10.ATA_____QEMU_HARDDISK___________________________esxi01local_________"

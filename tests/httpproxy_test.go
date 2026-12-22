@@ -172,6 +172,7 @@ func selfSignedCert(t *testing.T) tls.Certificate {
 }
 
 func TestHTTPProxyUnauthenticated(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startHTTPProxy(t, "", nil)
 
@@ -212,6 +213,7 @@ func TestHTTPProxyUnauthenticated(t *testing.T) {
 }
 
 func TestHTTPProxyBasicAuth(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	want := "Basic " + base64.StdEncoding.EncodeToString([]byte("svc-proxy:proxy-secret"))
 	proxy := startHTTPProxy(t, want, nil)
@@ -244,6 +246,7 @@ func TestHTTPProxyBasicAuth(t *testing.T) {
 }
 
 func TestHTTPProxyWrongCredentialFails(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	want := "Basic " + base64.StdEncoding.EncodeToString([]byte("svc-proxy:proxy-secret"))
 	proxy := startHTTPProxy(t, want, nil)
@@ -275,6 +278,7 @@ func TestHTTPProxyWrongCredentialFails(t *testing.T) {
 }
 
 func TestHTTPProxyOffline(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startHTTPProxy(t, "", nil)
 	address := proxy.Address()
@@ -311,6 +315,7 @@ func TestHTTPProxyOffline(t *testing.T) {
 // at all. The address is reused from a listener that has already been
 // closed, so this needs no TLS configuration on the (nonexistent) far end.
 func TestHTTPSProxyOffline(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	proxy := startHTTPProxy(t, "", nil)
 	address := proxy.Address()
@@ -349,6 +354,7 @@ func TestHTTPSProxyOffline(t *testing.T) {
 // this is the same "reject what the system trust store does not vouch for"
 // behaviour a plain https:// endpoint gets, applied to the proxy hop.
 func TestHTTPSProxyRejectsUntrustedCertificate(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, nil)
 	cert := selfSignedCert(t)
 	proxy := startHTTPProxy(t, "", &tls.Config{Certificates: []tls.Certificate{cert}})

@@ -14,6 +14,7 @@ import (
 )
 
 func TestUpdateCommand(t *testing.T) {
+	t.Parallel()
 	brew := update.Method{Name: "Homebrew", Command: []string{"brew", "upgrade", "vsfleet"}, Runs: true}
 	scoop := update.Method{Name: "Scoop", Command: []string{"scoop", "update", "vsfleet"}, Why: "Windows can't replace a vsfleet.exe that is running."}
 	archive := update.Method{Name: "release archive", Why: "There is no package manager to hand this to."}
@@ -86,6 +87,7 @@ func TestUpdateCommand(t *testing.T) {
 }
 
 func TestUpdateCommandRecordsTheCheck(t *testing.T) {
+	t.Parallel()
 	f := newFakeUpdater(t, update.State{})
 	a := &App{In: strings.NewReader(""), Out: &bytes.Buffer{}, Err: &bytes.Buffer{}, upd: f.updater}
 	cmd := &cobra.Command{}

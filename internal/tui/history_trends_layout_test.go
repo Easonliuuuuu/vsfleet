@@ -19,6 +19,7 @@ import (
 // chart under its label when the terminal is too narrow to fit them side by
 // side.
 func TestTrendsLayout(t *testing.T) {
+	t.Parallel()
 	f := func(v float64) *float64 { return &v }
 	runs := []assessment.Run{
 		{ID: 7, StartedAt: time.Date(2026, 9, 4, 10, 30, 0, 0, time.UTC)},

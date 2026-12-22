@@ -43,6 +43,7 @@ func newKeyringTestModel(t *testing.T, b *keyringFake) *Model {
 var errNoSecretService = errors.New("system keyring unavailable: The name org.freedesktop.secrets was not provided by any .service files")
 
 func TestDemoFormPreviewNeverProbesTheKeyring(t *testing.T) {
+	t.Parallel()
 	b := &keyringFake{fakeBackend: twoHealthy()}
 	m := New(context.Background(), b, Options{Current: "prod", Demo: true, RefreshInterval: -1})
 	m.width, m.height = 140, 30
@@ -54,6 +55,7 @@ func TestDemoFormPreviewNeverProbesTheKeyring(t *testing.T) {
 }
 
 func TestFormKeepsTheKeyringWhenItWorks(t *testing.T) {
+	t.Parallel()
 	b := &keyringFake{fakeBackend: &fakeBackend{}}
 	m := newKeyringTestModel(t, b)
 
@@ -69,6 +71,7 @@ func TestFormKeepsTheKeyringWhenItWorks(t *testing.T) {
 }
 
 func TestFormOffersEverySourceWithoutAKeyring(t *testing.T) {
+	t.Parallel()
 	b := &keyringFake{fakeBackend: &fakeBackend{}, keyringErr: errNoSecretService}
 	m := newKeyringTestModel(t, b)
 	f := m.form
@@ -98,6 +101,7 @@ func TestFormOffersEverySourceWithoutAKeyring(t *testing.T) {
 }
 
 func TestFormBuildsEachSourceWithoutAKeyring(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		idx    int
 		value  string
@@ -143,6 +147,7 @@ func TestFormBuildsEachSourceWithoutAKeyring(t *testing.T) {
 }
 
 func TestFormSavesTheChosenSourceWithoutAKeyring(t *testing.T) {
+	t.Parallel()
 	b := &keyringFake{fakeBackend: &fakeBackend{}, keyringErr: errNoSecretService}
 	m := newKeyringTestModel(t, b)
 	f := m.form
@@ -163,6 +168,7 @@ func TestFormSavesTheChosenSourceWithoutAKeyring(t *testing.T) {
 }
 
 func TestFormEditKeepsItsCredentialWithoutAKeyring(t *testing.T) {
+	t.Parallel()
 	for _, saved := range []credentials.Ref{
 		{Scheme: credentials.SchemeKeyring, Value: "prod-secret"},
 		{Scheme: credentials.SchemeExec, Value: "/usr/local/bin/vsfleet-credential"},
@@ -188,6 +194,7 @@ func TestFormEditKeepsItsCredentialWithoutAKeyring(t *testing.T) {
 }
 
 func TestFormIgnoresAKeyringAnswerForAnotherForm(t *testing.T) {
+	t.Parallel()
 	b := &keyringFake{fakeBackend: &fakeBackend{}}
 	m := newKeyringTestModel(t, b)
 	stale := newContextForm(nil)

@@ -37,6 +37,7 @@ func fetchWholeInventory(ctx context.Context, backend tui.Backend, cc *config.Co
 // reach the new vCenter, not keep answering from the connection the old
 // endpoint left behind.
 func TestEditedContextTalksToTheNewVCenter(t *testing.T) {
+	t.Parallel()
 	a := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	b := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 7 })
 
@@ -121,6 +122,7 @@ func TestEditedContextTalksToTheNewVCenter(t *testing.T) {
 // TestRemovedContextClosesItsSession pins the other half: a context that is
 // gone from the configuration must not leave a live, logged-in client behind.
 func TestRemovedContextClosesItsSession(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 
 	cfg := newCfg(t)
@@ -204,6 +206,7 @@ func endSessionOnServer(t *testing.T, mgr *session.Manager, cc *config.Context) 
 // connected, and before the fix every reload read NotAuthenticated from it
 // for as long as the process ran.
 func TestReloadLogsInAgainAfterTheServerEndsTheSession(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	mgr, backend, cc := connectedProd(t, vc)
 	endSessionOnServer(t, mgr, cc)
@@ -220,6 +223,7 @@ func TestReloadLogsInAgainAfterTheServerEndsTheSession(t *testing.T) {
 // TestLiveQueryLogsInAgainAfterTheServerEndsTheSession is the same recovery
 // for reads outside an inventory load, such as an open VM's charts.
 func TestLiveQueryLogsInAgainAfterTheServerEndsTheSession(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	mgr, backend, cc := connectedProd(t, vc)
 	endSessionOnServer(t, mgr, cc)
@@ -238,6 +242,7 @@ func TestLiveQueryLogsInAgainAfterTheServerEndsTheSession(t *testing.T) {
 // TestLogoutHoldsUntilAnExplicitLogin pins the contexts screen's "log out":
 // the session ends, nothing implicit logs back in, and an explicit load does.
 func TestLogoutHoldsUntilAnExplicitLogin(t *testing.T) {
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) { m.Datacenter = 1; m.Machine = 2 })
 	mgr, backend, cc := connectedProd(t, vc)
 	ctx := context.Background()

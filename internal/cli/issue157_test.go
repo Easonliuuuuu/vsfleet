@@ -18,6 +18,7 @@ import (
 // narrow or validate against the unknown name, and the broader selector must
 // actually win rather than merely avoid an error.
 func TestAllContextsOverridesContextForAssessmentReport(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	stdout, _, err := runCLI(t, dbPath, "describe", "capture", "latest", "--context", "missing", "--all-contexts", "-o", "json")
 	if err != nil {
@@ -43,6 +44,7 @@ func TestAllContextsOverridesContextForAssessmentReport(t *testing.T) {
 // --- 2. `analyze snapshots --run` must validate the capture ID ---
 
 func TestAnalyzeSnapshotsValidatesRunID(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 
 	if _, _, err := runCLI(t, dbPath, "analyze", "snapshots", "--run", "1", "-o", "json"); err != nil {
@@ -70,6 +72,7 @@ func TestAnalyzeSnapshotsValidatesRunID(t *testing.T) {
 // --- 3. Percentage threshold flags must reject non-finite values ---
 
 func TestValidatePercent(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		value float64
 		ok    bool
@@ -88,6 +91,7 @@ func TestValidatePercent(t *testing.T) {
 }
 
 func TestPercentFlagsAreValidated(t *testing.T) {
+	t.Parallel()
 	healthDB, capacityDB := newHealthTestHistoryDB(t, false), newTopologyTestHistoryDB(t)
 	for _, args := range [][]string{
 		{healthDB, "analyze", "health", "--min-datastore-free"},
@@ -103,6 +107,7 @@ func TestPercentFlagsAreValidated(t *testing.T) {
 }
 
 func TestDatastoreWarningLevelIsNotBelowTheFloor(t *testing.T) {
+	t.Parallel()
 	healthDB := newHealthTestHistoryDB(t, false)
 	for _, tc := range []struct {
 		name string
@@ -125,6 +130,7 @@ func TestDatastoreWarningLevelIsNotBelowTheFloor(t *testing.T) {
 // --- 4. Topology --depth must be validated, not silently clamped ---
 
 func TestTopologyDepthValidation(t *testing.T) {
+	t.Parallel()
 	dbPath := newTopologyTestHistoryDB(t)
 	for _, direction := range []string{"deps", "blast-radius"} {
 		for _, depth := range []string{"1", "5"} {

@@ -42,7 +42,7 @@ func createSimulatorSnapshot(t *testing.T, vc *vcenter, vmPath, name string) {
 }
 
 func TestSnapshotListing(t *testing.T) {
-	t.Setenv("VSFLEET_E2E_PASSWORD", testPassword)
+	t.Parallel()
 	vc := startVCenter(t, func(m *simulator.Model) {
 		m.Datacenter = 1
 		m.Cluster = 1

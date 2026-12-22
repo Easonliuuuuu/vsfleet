@@ -56,19 +56,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/setup-go-cached
         with:
           go-version-file: go.mod
-          check-latest: true
+          cache-scope: kubernetes
 
       # Build the same container inputs without running release packaging.
       - name: Build Linux amd64 test images
         run: |
           mkdir -p linux/amd64
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o linux/amd64/vsfleet ./cmd/vsfleet
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o linux/amd64/vsfleet-vcsim ./cmd/vsfleet-vcsim
-          docker build --build-arg TARGETPLATFORM=linux/amd64 -t vsfleet:ci-test .
-          docker build -f Dockerfile.vcsim -t vsfleet-vcsim:ci-test .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o linux/amd64/vsfleet ./cmd/vsfleet &
+          pid_vsfleet=$!
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o linux/amd64/vsfleet-vcsim ./cmd/vsfleet-vcsim &
+          pid_vcsim=$!
+          wait "$pid_vsfleet" "$pid_vcsim"
+          docker build --build-arg TARGETPLATFORM=linux/amd64 -t vsfleet:ci-test . &
+          pid_img1=$!
+          docker build -f Dockerfile.vcsim -t vsfleet-vcsim:ci-test . &
+          pid_img2=$!
+          wait "$pid_img1" "$pid_img2"
 
       - name: Create Kubernetes test cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2

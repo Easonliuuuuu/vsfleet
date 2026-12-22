@@ -12,6 +12,7 @@ import (
 )
 
 func TestWalkDevicesExtractsDisksAndGuestNetworks(t *testing.T) {
+	t.Parallel()
 	thin, eager, split, writeThrough := true, false, false, true
 	connected, starts := true, true
 	uptCompatible := true
@@ -74,6 +75,7 @@ func TestWalkDevicesExtractsDisksAndGuestNetworks(t *testing.T) {
 }
 
 func TestWalkDevicesNormalizesCDROMAndUSBAndExcludesControllers(t *testing.T) {
+	t.Parallel()
 	connected, starts, autodetect := true, true, false
 	cdrom := &types.VirtualCdrom{VirtualDevice: types.VirtualDevice{
 		Key: 401, DeviceInfo: &types.Description{Label: "CD/DVD drive 1", Summary: "ISO [datastore-1] images/installer.iso"}, ControllerKey: 100,
@@ -115,6 +117,7 @@ func TestWalkDevicesNormalizesCDROMAndUSBAndExcludesControllers(t *testing.T) {
 }
 
 func TestWalkMigrationDevicesNormalizesSpecialHardware(t *testing.T) {
+	t.Parallel()
 	connected := true
 	tpm := &types.VirtualTPM{VirtualDevice: types.VirtualDevice{Key: 601, DeviceInfo: &types.Description{Label: "TPM"}}}
 	pci := &types.VirtualPCIPassthrough{VirtualDevice: types.VirtualDevice{
@@ -149,6 +152,7 @@ func TestWalkMigrationDevicesNormalizesSpecialHardware(t *testing.T) {
 }
 
 func TestNewVMCopiesMigrationConfiguration(t *testing.T) {
+	t.Parallel()
 	secure, auto, locked := true, false, true
 	cores := int32(2)
 	cpuReservation, cpuLimit := int64(100), int64(500)
@@ -173,6 +177,7 @@ func TestNewVMCopiesMigrationConfiguration(t *testing.T) {
 }
 
 func TestVMPropertiesIncludeDeviceWalk(t *testing.T) {
+	t.Parallel()
 	for _, property := range []string{"config.guestId", "config.hardware.device", "config.hardware.numCoresPerSocket", "config.hardware.autoCoresPerSocket", "config.cpuAllocation", "config.memoryAllocation", "config.bootOptions", "config.firmware", "config.version", "config.scheduledHardwareUpgradeInfo", "config.managedBy", "config.memoryReservationLockedToMax", "guest.net", "guest.disk", "guest.toolsVersion", "guest.toolsVersionStatus2", "guest.toolsStatus", "config.files", "runtime.consolidationNeeded", "summary.storage.uncommitted", "summary.storage.unshared"} {
 		found := false
 		for _, candidate := range vmProps {
@@ -190,6 +195,7 @@ func TestVMPropertiesIncludeDeviceWalk(t *testing.T) {
 // Provisioned is committed plus uncommitted, as RVTools' vInfo reports it;
 // the values are vapp-web's in the nested lab.
 func TestNewVMCopiesStorageAndFiles(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                  string
 		m                     mo.VirtualMachine
@@ -230,6 +236,7 @@ func TestNewVMCopiesStorageAndFiles(t *testing.T) {
 }
 
 func TestNewVMCopiesToolsVersion(t *testing.T) {
+	t.Parallel()
 	m := &mo.VirtualMachine{
 		Guest: &types.GuestInfo{
 			ToolsRunningStatus:  "guestToolsRunning",
@@ -254,6 +261,7 @@ func TestNewVMCopiesToolsVersion(t *testing.T) {
 }
 
 func TestNewVMCopiesGuestPartitions(t *testing.T) {
+	t.Parallel()
 	m := &mo.VirtualMachine{
 		Guest: &types.GuestInfo{
 			ToolsRunningStatus: "guestToolsRunning",
@@ -282,6 +290,7 @@ func TestNewVMCopiesGuestPartitions(t *testing.T) {
 // and later, so a partition without one is an older estate, not a filesystem
 // with no disk behind it — and a spanned volume names every disk it crosses.
 func TestNewVMCopiesGuestPartitionDiskKeys(t *testing.T) {
+	t.Parallel()
 	m := &mo.VirtualMachine{
 		Guest: &types.GuestInfo{
 			ToolsRunningStatus: "guestToolsRunning",
@@ -306,6 +315,7 @@ func TestNewVMCopiesGuestPartitionDiskKeys(t *testing.T) {
 // than becoming a zero-capacity partition, which would read downstream as a
 // full disk rather than as an unanswered one.
 func TestNewVMLeavesPartitionsNilWithoutGuestData(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		guest *types.GuestInfo
@@ -324,6 +334,7 @@ func TestNewVMLeavesPartitionsNilWithoutGuestData(t *testing.T) {
 }
 
 func TestVMPartitionUsedBytes(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		part VMPartition
@@ -346,6 +357,7 @@ func TestVMPartitionUsedBytes(t *testing.T) {
 // guest.hostName is chosen by whoever controls the guest and is later handed
 // to ssh(1), so only plain DNS-style names may survive collection.
 func TestGuestHostName(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ in, want string }{
 		{"ubuntu2204", "ubuntu2204"},
 		{"web-01.corp.example.com", "web-01.corp.example.com"},
@@ -369,6 +381,7 @@ func TestGuestHostName(t *testing.T) {
 }
 
 func TestNewVMCopiesGuestHostName(t *testing.T) {
+	t.Parallel()
 	m := &mo.VirtualMachine{Guest: &types.GuestInfo{HostName: "ubuntu2204", IpAddress: "192.0.2.10"}}
 	vm := newVM(&Client{Context: &config.Context{Name: "prod"}}, &index{}, m)
 	if vm.GuestHostName != "ubuntu2204" || vm.IPAddress != "192.0.2.10" {
@@ -381,6 +394,7 @@ func TestNewVMCopiesGuestHostName(t *testing.T) {
 }
 
 func TestApplyNetworkBackingResolvesDistributedPortgroupName(t *testing.T) {
+	t.Parallel()
 	backing := &types.VirtualEthernetCardDistributedVirtualPortBackingInfo{
 		Port: types.DistributedVirtualSwitchPortConnection{PortgroupKey: "dvportgroup-1005", SwitchUuid: "50 1c aa"},
 	}

@@ -31,6 +31,15 @@ side. Check each title for its unit and scale. CPU uses blue, memory uses
 teal, disk uses violet and network uses orange. Warning marks remain visible
 in monochrome.
 
+From 120×36, VM and vApp charts are bordered panels: a line over a labeled
+scale, with the latest reading in the title and a dashed line at the warning
+level. Smaller terminals use compact block charts. The lines are braille
+characters, so their weight depends on the terminal font.
+
+On these terminals the Overview compares each contention check's peak with its
+warning level and shows when a crossed level peaked. Charts of the same
+counters stay on pages `1`, `2` and `4`.
+
 VM and vApp charts shrink to a single plotted row for sparse readings.
 An empty range shows a message. A measured zero still draws a baseline.
 
@@ -42,9 +51,9 @@ An empty range shows a message. A measured zero still draws a baseline.
 | `3` | Disk | Read/write throughput, worst disk latency, IOPS |
 | `4` | Network | Received/transmitted throughput, dropped packets |
 
-Titles show average, 95th percentile, and peak, subject to the minimum sample
+Charts show average, 95th percentile, and peak, subject to the minimum sample
 count and window coverage used by [performance summaries](performance.md).
-Each chart column keeps its largest sample. A faint baseline means zero, a dot
+Each chart column keeps its largest sample. Zero draws on the baseline, a dot
 means no samples, and `▲` marks a reading at or above these thresholds:
 
 | Reading | Threshold | Basis |

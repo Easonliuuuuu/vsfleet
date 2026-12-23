@@ -757,6 +757,8 @@ type metric struct {
 	scale    float64
 	minScale float64
 	warnAt   float64
+	// exempt marks a check that does not apply to this VM; missing says why.
+	exempt bool
 }
 
 func (d dash) series(m perf.Metric) ([]float64, string) {
@@ -942,14 +944,16 @@ func (d dash) limitless() bool {
 func (d dash) overview() []string {
 	m, w := d.m, d.w
 	t := m.theme
-	var out []string
-	out = append(out, d.charts(d.cpuUsage(), d.memActive())...)
 	disk := d.diskThroughput()
 	lat := d.diskLatency()
 	disk.unit = "read + write · latency " + d.peakText(lat)
 	if st, ok := statsOf(lat.values); ok && st.peak >= lat.warnAt {
 		disk.unit += " " + glyphCheckWarn
 	}
+	if d.panels() {
+		return d.panelOverview(disk)
+	}
+	out := d.charts(d.cpuUsage(), d.memActive())
 	out = append(out, d.chart(disk)...)
 	out = append(out, t.header.Render("CONTENTION"))
 	out = append(out, m.metricRow(d.cpuReady(), w), m.metricRow(d.cpuCostop(), w))

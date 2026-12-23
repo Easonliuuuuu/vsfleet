@@ -15,18 +15,49 @@ func (d dash) charts(metrics ...metric) []string {
 	half := (d.w - ansi.StringWidth(dashRule)) / 2
 	for len(metrics) > 0 {
 		if half < dashChartMinWidth || len(metrics) == 1 {
-			lines = append(lines, d.chart(metrics[0])...)
+			lines = append(lines, d.draw(metrics[0])...)
 			metrics = metrics[1:]
 			continue
 		}
 		pair := d
 		pair.w = half
+		if d.panels() {
+			pair.w = (d.w - 1) / 2
+			lines = append(lines, joinPanels(pair.panel(metrics[0]), pair.panel(metrics[1]), pair.w)...)
+			lines = append(lines, "")
+			metrics = metrics[2:]
+			continue
+		}
 		a, b := pair.chart(metrics[0]), pair.chart(metrics[1])
 		lines = append(lines, joinSideBySide(d.m.theme, a, b, half, half, max(len(a), len(b))-1)...)
 		lines = append(lines, "")
 		metrics = metrics[2:]
 	}
 	return lines
+}
+
+// draw is one full-width metric, as a panel where the terminal has room.
+func (d dash) draw(mt metric) []string {
+	if d.panels() {
+		return append(d.panel(mt), "")
+	}
+	return d.chart(mt)
+}
+
+// joinPanels sets two panels side by side, each w cells wide.
+func joinPanels(a, b []string, w int) []string {
+	out := make([]string, max(len(a), len(b)))
+	for i := range out {
+		var left, right string
+		if i < len(a) {
+			left = a[i]
+		}
+		if i < len(b) {
+			right = b[i]
+		}
+		out[i] = padStyled(left, w) + " " + right
+	}
+	return out
 }
 
 // styledChart renders values, oldest first, as h rows of eighth-block glyphs

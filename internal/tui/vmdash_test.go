@@ -81,7 +81,7 @@ func TestVMDetailPutsChartsBesideTheProperties(t *testing.T) {
 	m.height = 60
 	press(t, m, "enter")
 	out := m.View()
-	for _, want := range []string{"[0 Overview]", "[1h]", "CPU usage", "Memory active", "Disk", "CONTENTION", "CPU ready", "Co-stop", "NETWORK", "Dropped", "Sizing signal", "20 s samples"} {
+	for _, want := range []string{"[0 Overview]", "[1h]", "CPU usage", "Memory active", "Disk", "Contention", "CPU ready", "Co-stop", "NETWORK", "Dropped", "Sizing signal", "20 s samples"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("dashboard is missing %q:\n%s", want, ansi.Strip(out))
 		}
@@ -716,7 +716,7 @@ func TestVMDetailPageKeysSwitchChartsWithoutANewRead(t *testing.T) {
 		{"2", "[2 Memory]", []string{"Memory active", "Memory consumed", "Balloon", "Swap-in"}},
 		{"3", "[3 Disk]", []string{"Read", "Write", "Max latency", "IOPS"}},
 		{"4", "[4 Network]", []string{"Received", "Transmitted", "Dropped"}},
-		{"0", "[0 Overview]", []string{"CONTENTION", "NETWORK"}},
+		{"0", "[0 Overview]", []string{"Contention", "NETWORK"}},
 	}
 	for _, p := range pages {
 		press(t, m, p.key)
@@ -757,11 +757,11 @@ func TestVMDetailSumsDiskReadAndWrite(t *testing.T) {
 	m.height = 60
 	press(t, m, "enter")
 	// The fake reports 2000 KBps for each of read and write.
-	if _, l := lineWith(m.View(), "read + write"); !strings.Contains(l, "peak 3.9 MB/s") {
+	if l := panelText(m.View(), "read + write"); !strings.Contains(l, "peak 3.9 MB/s") {
 		t.Fatalf("overview disk title = %q; want read and write summed", l)
 	}
 	press(t, m, "3")
-	if _, l := lineWith(m.View(), "Read "); !strings.Contains(l, "peak 2.0 MB/s") {
+	if l := panelText(m.View(), "Read "); !strings.Contains(l, "peak 2.0 MB/s") {
 		t.Fatalf("disk page read title = %q; want read on its own", l)
 	}
 }
@@ -930,7 +930,7 @@ func TestVMDetailChartsActiveMemoryFromMemUsage(t *testing.T) {
 	press(t, m, "enter", "2")
 	out := ansi.Strip(m.View())
 	// The fake's 2000 is 20.00% of configured memory.
-	if _, l := lineWith(out, "Memory active"); !strings.Contains(l, "from mem.usage") || !strings.Contains(l, "peak 20.0%") {
+	if l := panelText(out, "Memory active"); !strings.Contains(l, "from mem.usage") || !strings.Contains(l, "peak 20.0%") {
 		t.Errorf("memory active title = %q; want mem.usage's 20%%, named as the source", l)
 	}
 	if strings.Contains(out, "mem.active.average needs statistics level") {

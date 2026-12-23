@@ -435,7 +435,7 @@ func checkGoldens(name string, m *tui.Model, opts RunOptions) error {
 // pane on the overview page and the 1h range, the state the goldens record.
 func walkVMDashboard(m *tui.Model) error {
 	pages := []string{"Overview", "CPU", "Memory", "Disk", "Network"}
-	for _, size := range [][2]int{{60, 20}, {100, 30}, {140, 40}, {160, 45}} {
+	for _, size := range [][2]int{{60, 20}, {100, 30}, {140, 40}, {160, 45}, {200, 50}} {
 		if err := drive(m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]})); err != nil {
 			return fmt.Errorf("vm-dashboard resize %dx%d: %w", size[0], size[1], err)
 		}

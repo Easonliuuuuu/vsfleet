@@ -85,7 +85,7 @@ func TestVAppWorkspaceChartsMembersAgainstTheLimit(t *testing.T) {
 	}
 	// 700 + 300 MHz is the whole 1 GHz limit: the chart says the vApp is at
 	// its ceiling.
-	if _, l := lineWith(out, "CPU usage"); !strings.Contains(l, "peak 1.0GHz") || !strings.Contains(l, glyphCheckWarn) {
+	if l := panelText(out, "CPU usage"); !strings.Contains(l, "peak 1.0GHz") || !strings.Contains(l, glyphCheckWarn) {
 		t.Errorf("summed CPU at the limit should peak at 1.0GHz with a warning, got %q", l)
 	}
 	if _, l := lineWith(out, "app-01  "); !strings.Contains(l, "700 MHz") {
@@ -117,7 +117,7 @@ func TestVAppWorkspaceLeavesOutUnreadableMembers(t *testing.T) {
 	if !strings.Contains(out, "1 of 2 members could not be read") {
 		t.Errorf("an unreadable member should be named in the totals:\n%s", out)
 	}
-	if _, l := lineWith(out, "CPU usage"); !strings.Contains(l, "1 of 2 members") || !strings.Contains(l, "peak 400 MHz") {
+	if l := panelText(out, "CPU usage"); !strings.Contains(l, "1 of 2 members") || !strings.Contains(l, "peak 400 MHz") {
 		t.Errorf("totals should cover the readable member only, got %q", l)
 	}
 	if _, l := lineWith(out, "db-01  "); strings.Contains(l, "MHz") {

@@ -606,10 +606,18 @@ func tail(value string, max int) string {
 	return value[len(value)-max:]
 }
 
+// availablePortBase stays below 32768, where Linux starts handing out ports
+// to outgoing connections. One of those could take a port between this probe
+// and the testbed's own bind.
 func availablePortBase() (int, error) {
-	for attempt := 0; attempt < 100; attempt++ {
+	const (
+		firstPort = 22000
+		stride    = 200
+		blocks    = 53
+	)
+	for attempt := 0; attempt < blocks; attempt++ {
 		sequence := int(portSequence.Add(1))
-		base := 22000 + ((os.Getpid()+sequence*211)%120)*200
+		base := firstPort + ((os.Getpid()+sequence*211)%blocks)*stride
 		listeners := make([]net.Listener, 0, 8)
 		available := true
 		for _, offset := range []int{0, 1, 2, 3, 4, 100, 101, 102} {

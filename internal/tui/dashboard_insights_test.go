@@ -33,7 +33,7 @@ func TestDashboardInsightsNavigation(t *testing.T) {
 		}
 	}
 	press(t, m, "C")
-	if m.historyPane != historyPaneRuns || !strings.Contains(ansi.Strip(m.View()), "All vCenters") {
+	if m.historyPane != historyPaneRuns || !strings.Contains(ansi.Strip(m.View()), "all vCenters, newest first") {
 		t.Fatal(m.View())
 	}
 	press(t, m, "esc", "F")
@@ -124,22 +124,24 @@ func TestDashboardSharedNavigation(t *testing.T) {
 	m.width, m.height = 100, 30
 	m.dashboardPage = performancePage
 	press(t, m, "0")
-	for _, page := range []string{"[Performance]", "[Overview]"} {
+	for i, page := range []string{"[Performance]", "[Overview]"} {
 		view := strings.Split(ansi.Strip(m.View()), "\n")
 		if strings.Index(view[1], "0 Dashboard") != strings.Index(view[2], "└─") || !strings.Contains(view[2], page) || !strings.Contains(view[2], "Tab") {
 			t.Fatal(m.View())
 		}
 		for _, dest := range []struct{ key, title string }{{"F", "Health"}, {"D", "Changes"}} {
 			press(t, m, dest.key)
-			header := ansi.Strip(m.viewHeader())
-			if !strings.Contains(header, "history  ·  "+dest.title) || !strings.Contains(header, "Esc dashboard") {
-				t.Fatal(header)
+			names := strings.Split(ansi.Strip(m.View()), "\n")[2]
+			if !strings.Contains(names, "["+dest.title+"]") {
+				t.Fatal(names)
 			}
 			press(t, m, "esc")
 			if !strings.Contains(m.View(), page) {
 				t.Fatal(m.View())
 			}
 		}
-		press(t, m, "tab")
+		if i == 0 {
+			press(t, m, "shift+tab")
+		}
 	}
 }

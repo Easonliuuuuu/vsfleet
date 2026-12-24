@@ -7,7 +7,7 @@ Press `?` on any screen for its keys.
 
 | Key | Action |
 |---|---|
-| `0` | Open the vCenter dashboard |
+| `0` | Open the [dashboard](#vcenter-dashboard) |
 | `1`–`7` | VMs, templates, hosts, clusters, datastores, networks, vApps |
 | `h` / `l`, `←` / `→` | Previous/next resource tab |
 | `k` / `j`, `↑` / `↓` | Previous/next row |
@@ -23,7 +23,7 @@ Press `?` on any screen for its keys.
 | `space` / `t` on Networks | Fold switch / toggle tree and plain list |
 | `t` on VMs or Templates | Toggle [folders](#browsing-by-folder) and plain list |
 | `v` on Networks | Open [VLAN map](tui-network.md#vlan-map) |
-| `H` | Open History |
+| `H` | Open the dashboard at [Changes](#history-workspace) |
 | `?` / `q` | Help / quit |
 
 The selected row is marked `▸`, so it stays visible under `NO_COLOR`.
@@ -45,8 +45,28 @@ and [networks and clusters](tui-network.md).
 
 ## vCenter dashboard
 
-Press `0` with a vCenter selected. Use `Tab` to move between Overview
-and Performance.
+Press `0`. The dashboard has six pages, named under the tab bar. `Tab` and
+`Shift+Tab` turn them:
+
+| Page | Shows | Direct key |
+|---|---|---|
+| [Overview](#dashboard-overview) | What needs attention now | `0` |
+| [Performance](#dashboard-pages) | CPU and memory charts for one vCenter | |
+| [Trends](#trends) | Growth, fill dates and overcommitment | |
+| [Changes](#history-workspace) | What changed between two captures | `H` or `D` |
+| [Health](#history-workspace) | Findings, and migration readiness | `F` |
+| [Captures](#history-workspace) | Every stored capture | `C` |
+
+Overview and Performance read vCenter. The other four read
+[stored captures](assessments.md).
+
+These keys work on every page:
+
+- `0`–`7` switch tabs.
+- `c` chooses a vCenter, and `a` switches between it and all vCenters.
+- `Esc` goes back to where you opened the page from.
+
+### Overview {#dashboard-overview}
 
 **Overview** starts with what needs attention:
 
@@ -102,15 +122,12 @@ the highest reported CPU or memory percentage. Press `4` to compare
 window. The cursor moves to that resource if it appears in the filtered
 inventory. VMs without a matching runtime host appear in the unplaced count.
 
-From either dashboard page, `F` opens Health, `D` opens Changes, `C` opens
-Captures for all vCenters and `H` opens [Trends](#trends). `Esc` returns to
-the same page and range.
+### All vCenters
 
 Press `a` to compare vCenters and see the alarms of every loaded one.
-Unloaded sites stay visible. Select a row
+Performance needs one vCenter, so this view leaves it out. Unloaded sites stay visible. Select a row
 and press `Enter` to open that vCenter, or use `c` to choose a context.
 On the Overview, use `r` to reload the selected vCenter or `R` to reload all.
-Press `1`–`7` for a resource tab or `Esc` for the previous tab.
 
 ## Filtering and searching
 
@@ -197,15 +214,16 @@ show peak CPU, CPU ready and CPU limited time, and `s` sorts by start order
 or busiest. `<`/`>` changes the range. Members that cannot be read are named
 and left out of the totals.
 
-## History workspace
+## Stored captures {#history-workspace}
 
-Press `H` for four panes, switched with `Tab`: Changes, Trends, Captures, and
-Health. `n` takes a capture of the current scope in the background.
+Trends, Changes, Health and Captures are [dashboard](#vcenter-dashboard)
+pages that read stored captures. On any of them, `n` takes a capture of the
+current scope in the background.
 
 - **Changes** compares two captures. The default list starts with removals,
   sizing changes and additions. Press `Enter` to inspect the evidence.
-  Use `1` through `4` to filter by migration impact and `0` to restore the
-  operational list.
+  Press `i` to step through the migration impact filters and back to the
+  whole list.
 - **[Trends](#trends)** shows growth, fill dates and overcommitment.
 - **Captures** lists all vCenters’ captures, newest first. Select a capture
   to see its status, coverage, duration, source, label, pin and note.
@@ -223,14 +241,14 @@ Health. `n` takes a capture of the current scope in the background.
 | `b` / `t` | Choose which end of the comparison to move: baseline or target |
 | `←` / `→` | Move that end one run |
 | `R` | Pick a run from a list |
-| `c` | Set the baseline to the newest older run covering the same vCenters |
-| `1`–`4`, `0` | Filter blocks / sizing / growth / churn; clear |
+| `v` | Set the baseline to the newest older run covering the same vCenters |
+| `i` | Next filter: blocks, sizing, growth, churn, all |
 | `h` | Open the VM timeline from a change |
 | `e` / `N` / `p` in Captures | Edit label / note / pin |
 | `Enter` in Captures | Compare with the run before |
 
 The coverage line marks each vCenter `●` reached, `✕` not compared, or `·`
-no record; `c` limits the comparison to what both runs covered.
+no record; `v` limits the comparison to what both runs covered.
 `vsfleet demo` stores nothing, so it refuses `n`, `e`, `N` and `p`. See
 [assessments](assessments.md) for captures and comparisons.
 

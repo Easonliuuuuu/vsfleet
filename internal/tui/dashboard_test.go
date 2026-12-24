@@ -38,8 +38,8 @@ func TestDashboardScopeAndNavigation(t *testing.T) {
 	b := twoHealthy()
 	m := newTestModel(t, b, Options{Current: "prod", Assessment: &assessment.Service{Store: twoContextStore(t)}})
 	press(t, m, "0", "H")
-	if m.mode != modeChanges || m.historyPane != historyPaneTrends {
-		t.Fatal("dashboard did not open stored trends")
+	if m.mode != modeChanges || m.historyPane != historyPaneChanges {
+		t.Fatal("H did not open Changes")
 	}
 	press(t, m, "esc", "a")
 	if m.mode != modeDashboard || !m.allScope || !strings.Contains(m.View(), "not loaded") || b.calls["customer-a"] != 0 {

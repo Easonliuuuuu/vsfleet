@@ -12,7 +12,7 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/health"
 )
 
-// switchHistoryPane shows another History pane. The filter belongs to the
+// switchHistoryPane shows another page of stored captures. The filter belongs to the
 // pane it was typed in, Changes or Health, so it does not follow the
 // operator to the other one.
 func (m *Model) switchHistoryPane(pane int) {
@@ -55,7 +55,7 @@ func (m *Model) viewHistoryHealth() []string {
 			title += " · " + strings.ToUpper(m.migrationVerdict)
 		}
 	}
-	head := []string{joinEnds(t.title.Render(title), t.accent.Render(hint), m.width), "", truncate(t.dim.Render(subtitle), m.width)}
+	head := []string{joinEnds(t.title.Render(title), t.accent.Render(hint), m.width), truncate(t.dim.Render(subtitle), m.width)}
 	if m.historyHealthErr != nil {
 		return append(head, "  "+t.warn.Render(m.historyHealthErr.Error()))
 	}

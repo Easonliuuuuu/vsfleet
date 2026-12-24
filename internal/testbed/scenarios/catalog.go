@@ -307,7 +307,7 @@ func runScenario(ctx context.Context, name string, opts RunOptions, sharedLab *t
 				return Result{}, fmt.Errorf("dashboard performance: %w", err)
 			}
 			plain := ansi.Strip(view)
-			if !strings.Contains(plain, "[Performance]") || strings.Contains(plain, "Capacity") {
+			if !strings.Contains(plain, "[Perf") || strings.Contains(plain, "Capacity") {
 				return Result{}, fmt.Errorf("dashboard performance at %v: %s", size, plain)
 			}
 			for _, repeated := range []string{"[F]", "[D]", "┌─ Storage"} {
@@ -315,7 +315,7 @@ func runScenario(ctx context.Context, name string, opts RunOptions, sharedLab *t
 					return Result{}, fmt.Errorf("performance repeats %s from the overview at %v: %s", repeated, size, plain)
 				}
 			}
-			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+			if err := press(m, "0"); err != nil {
 				return Result{}, err
 			}
 		}
@@ -377,10 +377,14 @@ func walkHistory(m *tui.Model) error {
 		return err
 	}
 	for _, step := range []struct{ key, want string }{
-		{"", "removed"}, {"tab", "Trends"}, {"tab", "All vCenters"}, {"tab", "Health · Operations"}, {"M", "Migration ·"}, {"esc", "Health · Operations"}, {"tab", "removed"},
+		{"", "removed"}, {"tab", "Health · Operations"}, {"M", "Migration ·"}, {"esc", "Health · Operations"}, {"tab", "all vCenters, newest first"}, {"D", "removed"}, {"shift+tab", "[Trends]"}, {"tab", "removed"},
 	} {
 		if step.key == "tab" {
 			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
+				return err
+			}
+		} else if step.key == "shift+tab" {
+			if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyShiftTab})); err != nil {
 				return err
 			}
 		} else if step.key != "" {
@@ -685,7 +689,7 @@ func walkPerformance(m *tui.Model) error {
 			if ansi.Strip(m.View()) != view {
 				return fmt.Errorf("changed dashboard")
 			}
-			for _, want := range []string{"[Performance]", "[4] Clusters", label, "CPU", "Memory", "peak", "avg"} {
+			for _, want := range []string{"[Perf", "[4] Clusters", label, "CPU", "Memory", "peak", "avg"} {
 				if !strings.Contains(view, want) {
 					return fmt.Errorf("performance missing %s: %s", want, view)
 				}
@@ -695,11 +699,8 @@ func walkPerformance(m *tui.Model) error {
 	if err := drive(m, send(m, tea.KeyMsg{Type: tea.KeyTab})); err != nil {
 		return err
 	}
-	if !strings.Contains(m.View(), "[Overview]") {
-		return fmt.Errorf("tab did not return to the overview")
-	}
-	if err := press(m, "H"); err != nil {
-		return err
+	if !strings.Contains(m.View(), "[Trends]") {
+		return fmt.Errorf("tab did not go on to trends")
 	}
 	for i, window := range []string{"7d", "30d", "90d", "1y"} {
 		key := ">"

@@ -23,6 +23,7 @@ const (
 	headerFull         changesHeaderBand = iota
 	headerNoMoveHint                     // the footer already names ←/→ and b/t
 	headerCoverageLine                   // the matrix becomes its one-line verdict
+	headerNoGap                          // the blank line above the list
 	headerNoRunLines                     // the axis already names both ends
 )
 
@@ -81,7 +82,10 @@ func (m *Model) changesHeader(band changesHeaderBand) []string {
 	// are, the way Trends labels its own.
 	lines = append(lines, truncate("  "+t.dim.Render(m.historyScopeLabel()+" · ")+counts, m.width))
 	if m.impactFilter != impactAll {
-		lines = append(lines, truncate("  "+t.accent.Render(m.impactFilter.String())+t.dim.Render(" only — "+m.impactFilter.why()+" · 0 clears"), m.width))
+		lines = append(lines, truncate("  "+t.accent.Render(m.impactFilter.String())+t.dim.Render(" only — "+m.impactFilter.why()+" · i next filter"), m.width))
+	}
+	if band >= headerNoGap {
+		return lines
 	}
 	return append(lines, "")
 }

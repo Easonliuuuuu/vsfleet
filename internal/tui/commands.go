@@ -90,8 +90,9 @@ type historyRunsMsg struct {
 }
 
 type historyDiffMsg struct {
-	diff *assessment.Diff
-	err  error
+	generation int
+	diff       *assessment.Diff
+	err        error
 }
 
 type historyCaptureMsg struct {
@@ -173,10 +174,10 @@ func loadHistoryCoverageCmd(ctx context.Context, service *assessment.Service, ru
 // the scope through matters: a comparison presented under a single selected
 // vCenter must not count another vCenter's churn, and the estate-wide scope
 // passes nil, which is every context.
-func loadHistoryDiffCmd(ctx context.Context, service *assessment.Service, base, target int64, contexts []string) tea.Cmd {
+func loadHistoryDiffCmd(ctx context.Context, service *assessment.Service, base, target int64, contexts []string, generation int) tea.Cmd {
 	return func() tea.Msg {
 		d, err := service.DiffForContexts(ctx, base, target, false, contexts)
-		return historyDiffMsg{diff: &d, err: err}
+		return historyDiffMsg{generation: generation, diff: &d, err: err}
 	}
 }
 

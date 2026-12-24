@@ -1,5 +1,6 @@
-vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
-────────────────────────────────────────────────────────────────────────────────────────────────────
+vsfleet  DEMO · SAMPLE DATA  ◆ prod-vc  ·  1 connected
+   0 Dashboard   1 VM 1000   2 Tpl 16   3 Host 56   4 Clus 6   5 DS 36   6 Net 31   7 vApp 24
+   └─  Overview  Performance  Trends [Changes] Health  Captures  ⇥ Tab               stored captures
   RUNS     #1   #2   #3   #4   #5    #4 → #5 · 28d · 2 runs
   VMs       ▁    ▂    ▃    ▆    █    1016 VMs in #5
   pick                     b    t    ←/→ move target · b/t pick end
@@ -24,7 +25,6 @@ vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
 ▎removed old-vdi-ops-024           prod-vc │   size         2 vCPU · 4G                             
 ▎sizing  web-05                    prod-vc │   datastore    vsan-compute-a                          
 ▎added   39 VMs                    prod-vc │   ip address   —                                       
-▎added   esxi-b-10                 prod-vc │   guest os     Ubuntu Linux (64-bit)                   
-▎snap    29 snapshots              prod-vc │   uuid         ee15de90-09a5-0e39-31c3-b2e903dffd93    
+▎added   esxi-b-10                 prod-vc │   … +2 more · pgdn                                     
 
-←/→ move  b/t end  c clip  1-4 impact  tab panes  esc back  ? help
+←/→ move  b/t end  v clip  i impact  tab page  esc back  ? help

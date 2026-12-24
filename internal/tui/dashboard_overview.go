@@ -15,13 +15,6 @@ import (
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
 
-type dashboardPage int
-
-const (
-	overviewPage dashboardPage = iota
-	performancePage
-)
-
 // overviewRange is the window behind the Overview's charts, whatever range
 // the Performance page is on.
 const overviewRange = 1
@@ -46,25 +39,6 @@ type overviewState struct {
 	listed bool // the full alarm list is open
 	cursor int  // within the full list
 	shown  int  // rows of the full list on screen
-}
-
-func (m *Model) dashboardPages() []dashboardPage {
-	if _, ok := m.backend.(hostHistoryBackend); ok {
-		return []dashboardPage{overviewPage, performancePage}
-	}
-	return []dashboardPage{overviewPage}
-}
-
-func (m *Model) cycleDashboardPage(delta int) {
-	pages := m.dashboardPages()
-	at := 0
-	for i, p := range pages {
-		if p == m.dashboardPage {
-			at = i
-		}
-	}
-	m.dashboardPage = pages[(at+delta+len(pages))%len(pages)]
-	m.overview.listed = false
 }
 
 func (m *Model) showsOverview() bool {
@@ -170,19 +144,13 @@ func (m *Model) openOverviewList(l overviewList) tea.Cmd {
 	case alarmsList:
 		m.overview.listed, m.overview.cursor = true, 0
 	case healthList:
-		return m.openHistoryPane(historyPaneHealth)
+		return m.openDashboardPage(healthPage)
 	case trendsList:
-		return m.openHistoryPane(historyPaneTrends)
+		return m.openDashboardPage(trendsPage)
 	case changesList:
-		return m.openHistoryPane(historyPaneChanges)
+		return m.openDashboardPage(changesPage)
 	}
 	return nil
-}
-
-func (m *Model) openHistoryPane(pane int) tea.Cmd {
-	cmd := m.enterChanges()
-	m.switchHistoryPane(pane)
-	return cmd
 }
 
 func (m *Model) handleOverviewKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -277,17 +245,18 @@ func (m *Model) viewOverview(st *contextState) []string {
 	t := m.theme
 	status := dashboardStatus(st)
 	if st.inv == nil {
-		return []string{m.dashboardTabs(), "", t.dim.Render("  " + status + " · r reload")}
+		return []string{m.dashboardPageLine(), "", t.dim.Render("  " + status + " · r reload")}
 	}
-	right := t.dim.Render(m.overviewTimes(st))
+	times, clock := m.overviewTimes(st)
+	rights := []string{t.dim.Render(times), t.dim.Render(clock), ""}
 	if status != "" {
 		// Old numbers have to say how old, wherever there is room.
-		right = t.warn.Render(status)
-		if times := m.overviewTimes(st); times != "" && ansi.StringWidth(m.dashboardTabs())+ansi.StringWidth(status+" · "+times)+2 <= m.width {
-			right += t.dim.Render(" · " + times)
+		rights = []string{t.warn.Render(status)}
+		if times != "" {
+			rights = []string{rights[0] + t.dim.Render(" · "+times), rights[0]}
 		}
 	}
-	lines := []string{joinEnds(m.dashboardTabs(), right, m.width)}
+	lines := []string{m.dashboardPageLine(rights...)}
 	if m.overview.listed {
 		return append(lines, m.viewAlarmList(st, m.bodyHeight()-1)...)
 	}
@@ -364,11 +333,12 @@ func (m *Model) overviewHeading(l overviewList, rows []problem, selected string,
 	return "  " + line + t.accent.Render(tail)
 }
 
-// overviewTimes says when the live figures were read.
-func (m *Model) overviewTimes(st *contextState) string {
+// overviewTimes says when the live figures were read: in full, and as the
+// bare time of the older reading for a line with no room for more.
+func (m *Model) overviewTimes(st *contextState) (full, clock string) {
 	inventory := st.kind(vsphere.KindHost).loadedAt
 	if inventory.IsZero() {
-		return ""
+		return "", ""
 	}
 	stamp := func(at time.Time) string {
 		at = at.Local()
@@ -377,14 +347,17 @@ func (m *Model) overviewTimes(st *contextState) string {
 		}
 		return at.Format("15:04")
 	}
-	out := "inventory " + stamp(inventory)
+	full, clock = "inventory "+stamp(inventory), stamp(inventory)
 	if a := &st.alarms; a.read() {
-		if at := stamp(a.at); a.err != nil || at != stamp(inventory) {
-			return out + " · alarms " + at
+		if a.at.Before(inventory) {
+			clock = stamp(a.at)
 		}
-		return "alarms and " + out
+		if at := stamp(a.at); a.err != nil || at != stamp(inventory) {
+			return full + " · alarms " + at, clock
+		}
+		return "alarms and " + full, clock
 	}
-	return out
+	return full, clock
 }
 
 func (m *Model) alarmHeader(states []*contextState, width int) string {

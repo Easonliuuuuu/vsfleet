@@ -226,8 +226,8 @@ func TestFooterDropsLeastEssentialHintsFirst(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	m.mode, m.historyPane = modeChanges, historyPaneRuns
-	requireFooter(t, m, []string{"e label", "N note", "tab next pane", "n capture", "esc back", "? help"}, []string{"p pin", "q quit", "↑/k up"})
+	requireFooter(t, m, []string{"e label", "N note", "tab page", "n capture", "esc back", "? help"}, []string{"p pin", "q quit", "↑/k up"})
 
 	m.historyPane = historyPaneChanges
-	requireFooter(t, m, []string{"←/→ move", "b/t end", "tab panes", "n capture", "esc back", "? help"}, []string{"1-4 impact", "c clip"})
+	requireFooter(t, m, []string{"←/→ move", "b/t end", "tab page", "n capture", "esc back", "? help"}, []string{"i impact"})
 }

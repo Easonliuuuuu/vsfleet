@@ -16,7 +16,7 @@ const guideTermWidth = 11
 // and columns they use without a caption are explained here instead. Trends
 // has none: its empty states already say why there is nothing to show.
 //
-// The block sits under the hub keys in the help panel's right column, which
+// The block sits under the shared keys in the help panel's right column, which
 // has about 30 columns for an explanation at 80 wide and must not push the
 // panel past a 24 row terminal, so each one is a phrase rather than a
 // sentence; the full account is in docs/tui.md.
@@ -43,10 +43,10 @@ func historyGuide(pane int) []guideEntry {
 			{"VMs", "VM count; · none stored"},
 			{"partial", "not every vCenter reached"},
 			{"infra", "non-VM objects changed"},
-			{"1 " + impactBlocks.String(), "fix before cutover"},
-			{"2 " + impactSizing.String(), "CPU, memory, disk, capacity"},
-			{"3 " + impactGrowth.String(), "new objects"},
-			{"4 " + impactChurn.String(), "renames, moves, snapshots"},
+			{impactBlocks.String(), "fix before cutover"},
+			{impactSizing.String(), "CPU, memory, disk, capacity"},
+			{impactGrowth.String(), "new objects"},
+			{impactChurn.String(), "renames, moves, snapshots"},
 		}
 	}
 	return nil

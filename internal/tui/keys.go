@@ -82,12 +82,9 @@ type keyMap struct {
 	TimelineSource key.Binding
 	TimelineEvents key.Binding
 
-	// PrevPane and NextPane move between the history hub's Changes, Trends,
-	// Runs and Health panes. They exist so the history footer stops borrowing
-	// NextTab and PrevTab, whose "next kind"/"prev kind" labels describe the
-	// browse screen and are wrong here. They are on tab and shift+tab rather
-	// than the arrows because the Changes pane's run axis is what the arrows
-	// move: on that screen ← and → are a scrubber, not a tab strip.
+	// PrevPane and NextPane turn the Dashboard's pages. They are on tab and
+	// shift+tab rather than the arrows because on the Changes page the arrows
+	// move the run axis.
 	PrevPane key.Binding
 	NextPane key.Binding
 
@@ -101,14 +98,12 @@ type keyMap struct {
 	ScrubNext key.Binding
 	PickRun   key.Binding
 	ClipSpan  key.Binding
-	// BaseTarget and NextPaneBrief are display-only footer stand-ins for the
-	// two keys Base/Target and NextPane share a hint slot for. The Changes
-	// key line has to hold nine hints in 80 columns and still end in "esc
-	// back  ? help"; the full names live in the history help section.
-	BaseTarget    key.Binding
-	NextPaneBrief key.Binding
-	// ImpactFilter narrows the change stream to one class of change. "0"
-	// clears it, so the filter never becomes a state you cannot leave.
+	// BaseTarget is the footer's one hint for Base and Target. The Changes
+	// key line has to fit 80 columns and still end in "esc back  ? help"; the
+	// full names live in the page's help.
+	BaseTarget key.Binding
+	// ImpactFilter steps the change stream through the classes of change and
+	// back to all of them. The number row belongs to the tab bar.
 	ImpactFilter key.Binding
 
 	// FindFiles and CopyPath belong to the datastore file browser. Both keys
@@ -235,7 +230,7 @@ func defaultKeys() keyMap {
 		Captures:       key.NewBinding(key.WithKeys("C"), key.WithHelp("C", "captures")),
 		Findings:       key.NewBinding(key.WithKeys("F"), key.WithHelp("F", "findings")),
 		Changes:        key.NewBinding(key.WithKeys("D"), key.WithHelp("D", "changes")),
-		History:        key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "history")),
+		History:        key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "changes")),
 		Capture:        key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "capture")),
 		Base:           key.NewBinding(key.WithKeys("b"), key.WithHelp("b", "baseline")),
 		Target:         key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "target")),
@@ -243,18 +238,17 @@ func defaultKeys() keyMap {
 		TimelineAll:    key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "unchanged")),
 		TimelineSource: key.NewBinding(key.WithKeys("tab", "1", "2", "3"), key.WithHelp("tab", "source")),
 		TimelineEvents: key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "all events")),
-		PrevPane:       key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("⇧tab", "prev pane")),
-		NextPane:       key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next pane")),
+		PrevPane:       key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("⇧tab", "prev page")),
+		NextPane:       key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "page")),
 
 		// Arrows only: "h" and "l" are the timeline and the browse screen's
 		// kind keys, and a scrubber that also fired those would be a trap.
-		ScrubPrev:     key.NewBinding(key.WithKeys("left"), key.WithHelp("←/→", "move")),
-		ScrubNext:     key.NewBinding(key.WithKeys("right"), key.WithHelp("→", "newer run")),
-		PickRun:       key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "pick run")),
-		ClipSpan:      key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "clip")),
-		BaseTarget:    key.NewBinding(key.WithHelp("b/t", "end")),
-		NextPaneBrief: key.NewBinding(key.WithHelp("tab", "panes")),
-		ImpactFilter:  key.NewBinding(key.WithKeys("0", "1", "2", "3", "4"), key.WithHelp("1-4", "impact")),
+		ScrubPrev:    key.NewBinding(key.WithKeys("left"), key.WithHelp("←/→", "move")),
+		ScrubNext:    key.NewBinding(key.WithKeys("right"), key.WithHelp("→", "newer run")),
+		PickRun:      key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "pick run")),
+		ClipSpan:     key.NewBinding(key.WithKeys("v"), key.WithHelp("v", "clip")),
+		BaseTarget:   key.NewBinding(key.WithHelp("b/t", "end")),
+		ImpactFilter: key.NewBinding(key.WithKeys("i"), key.WithHelp("i", "impact")),
 
 		FindFiles: key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "find in datastore")),
 		CopyPath:  key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "copy datastore path")),
@@ -291,7 +285,7 @@ func defaultKeys() keyMap {
 		Confirm:    key.NewBinding(key.WithHelp("y", "delete")),
 		ToggleKeep: key.NewBinding(key.WithHelp("c", "keep password")),
 		EditRun:    key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "label")),
-		// "n" captures a new assessment everywhere in the history hub, so the
+		// "n" captures a new assessment on every page of stored captures, so the
 		// note editor takes "N". The two used to share "n", which did whichever
 		// the focused pane happened to mean.
 		NoteRun: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "note")),
@@ -319,19 +313,19 @@ func (k keyMap) helpSections(demo bool) []helpSection {
 		{"Move", []key.Binding{k.Up, k.Down, k.PageUp, k.PageDown, k.Home, k.End}},
 		{"Resource kinds", []key.Binding{k.Kind, k.NextTab, k.PrevTab, k.Open, k.Back}},
 		{"Scope", []key.Binding{k.Contexts, k.AllScope, k.Filter, k.Search}},
-		// The history hub's own keys are not here: this overlay has to fit the
+		// The stored pages' keys are not here: this overlay has to fit the
 		// minimum supported terminal height, and a second history block pushes
 		// the Connection keys off the bottom of it. They have a help panel of
 		// their own instead (historyHelpSections), which "?" shows in place of
-		// these sections when it is opened from the hub. That includes tab,
-		// which is "search all" on this screen (Scope above) and "next pane"
+		// these sections when it is opened from one. That includes tab,
+		// which is "search all" on this screen (Scope above) and "next page"
 		// there, so it is listed once per screen rather than twice here.
 		//
 		// History sits above Connection so that helpLines, which breaks the two
 		// columns at the section crossing the halfway mark, closes the left
 		// column on it. Below Connection, the left column grows by the
 		// Datastores section's height and "diagnose" falls off a 30 row terminal.
-		{"History", []key.Binding{k.Dashboard, k.History}},
+		{"Dashboard", []key.Binding{k.Dashboard, k.History}},
 		{"Connection", []key.Binding{k.Reload, k.ReloadAll, k.Doctor}},
 		{"Table", []key.Binding{k.SortKeys, k.NetKeys}},
 		// f and y act on a datastore, not on a kind, so they get a section of
@@ -365,10 +359,10 @@ func described(b key.Binding, keys, desc string) key.Binding {
 	return b
 }
 
-// historyHelpSections is the help panel for the history hub. It replaces the
+// historyHelpSections is the help panel for a page of stored captures. It replaces the
 // browse sections instead of adding to them: the overlay has to fit the
 // minimum supported terminal height, and none of the browse-only keys (kinds,
-// scope, contexts, sort) do anything inside the hub. Descriptions stay within
+// scope, contexts, sort) do anything there. Descriptions stay within
 // 22 columns, which is what a help column has after its key.
 //
 // The Changes pane is the one whose bindings are documented nowhere else; the
@@ -378,7 +372,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 	var panes helpSection
 	switch pane {
 	case historyPaneRuns:
-		panes = helpSection{"Captures pane", []key.Binding{
+		panes = helpSection{"Captures", []key.Binding{
 			k.Up, k.Down,
 			described(k.Open, "enter", "changes in this run"),
 			described(k.Base, "b", "compare from this run"),
@@ -388,7 +382,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 			described(k.PinRun, "p", "pin or unpin"),
 		}}
 	case historyPaneTrends:
-		panes = helpSection{"Trends pane", []key.Binding{
+		panes = helpSection{"Trends", []key.Binding{
 			described(k.PerfRange, "</>", "captures range"),
 			described(k.Open, "enter", "resource audit"),
 			described(k.Up, "↑/k", "scroll up"),
@@ -396,7 +390,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 			k.PageUp, k.PageDown, k.Home, k.End,
 		}}
 	case historyPaneHealth:
-		panes = helpSection{"Health pane", []key.Binding{
+		panes = helpSection{"Health", []key.Binding{
 			described(k.Up, "↑/k", "scroll up"),
 			described(k.Down, "↓/j", "scroll down"),
 			k.PageUp, k.PageDown, k.Home, k.End,
@@ -404,28 +398,35 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 			described(k.Filter, "/", "filter findings"), k.Migration,
 		}}
 	default:
-		panes = helpSection{"Changes pane", []key.Binding{
+		panes = helpSection{"Changes", []key.Binding{
 			k.Up, k.Down,
 			described(k.ScrubPrev, "←/→", "move active end"),
 			described(k.Base, "b", "move baseline end"),
 			described(k.Target, "t", "move target end"),
 			described(k.PickRun, "R", "pick from all runs"),
-			described(k.ClipSpan, "c", "clip to same vCenters"),
-			described(k.ImpactFilter, "1-4", "impact · 0 clears"),
+			described(k.ClipSpan, "v", "clip to same vCenters"),
+			described(k.ImpactFilter, "i", "next impact filter"),
 			described(k.Open, "enter", "open inspector"),
 			described(k.PageDown, "pgup/dn", "scroll inspector"),
 			described(k.Timeline, "h", "VM timeline"),
 		}}
 	}
-	hub := []key.Binding{k.PrevPane, k.NextPane}
+	hub := []key.Binding{
+		described(k.Kind, "0-7", "dashboard · kinds"),
+		described(k.Contexts, "c / a", "contexts · all"),
+	}
 	if canCapture {
 		hub = append(hub, k.Capture)
 	}
-	hub = append(hub, described(k.Back, "esc", "back to browse"), k.Help, k.Quit)
+	hub = append(hub, k.Back, k.Help, k.Quit)
 	// The pane's own keys come first: the panel splits into two columns at
 	// the block that crosses the halfway mark, and the long Changes block
 	// has to start the left column for the hub keys to land in the right.
-	return []helpSection{panes, {"History hub", hub}}
+	pages := []key.Binding{
+		described(k.NextPane, "tab", "next page, ⇧tab prev"),
+		k.History, described(k.Findings, "F", "health"), k.Captures,
+	}
+	return []helpSection{panes, {"Dashboard pages", pages}, {"Other", hub}}
 }
 
 // timelineHint is the "h timeline" footer hint for a detail screen. The
@@ -439,7 +440,7 @@ func (k keyMap) timelineHint(m *Model) []key.Binding {
 }
 
 // timelineHelpSections is the help panel for the VM timeline and its detail
-// screen. Like the history hub's it replaces the browse sections, none of
+// screen. Like a stored page's it replaces the browse sections, none of
 // which do anything here.
 func (k keyMap) timelineHelpSections() []helpSection {
 	return []helpSection{
@@ -588,7 +589,12 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 	case modeSearch:
 		return []key.Binding{k.Open, k.Filter, described(k.Sort, "s", "sort: name/status"), k.Reload, k.Back, k.Help, k.Quit}
 	case modeDashboard:
-		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.History, k.Reload}
+		// The page names sit under the tab bar, so one direct key is enough
+		// here: Captures is the page furthest from Tab.
+		hints := []key.Binding{k.Contexts, k.AllScopeBrief, k.Captures, k.Reload}
+		if !m.hasDashboardHistory() {
+			hints = []key.Binding{k.Contexts, k.AllScopeBrief, k.Reload}
+		}
 		if m.showsOverview() {
 			if m.overview.listed {
 				return []key.Binding{described(k.Back, "esc", "overview"), described(k.Down, "↑↓", "select"), described(k.Open, "enter", "show object"), k.Reload, k.Help, k.Quit}
@@ -603,7 +609,8 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 			hints = append([]key.Binding{k.PerfRange}, m.pageHint(hints)...)
 		}
 		if m.allScope {
-			hints = []key.Binding{k.Open, k.Contexts, k.AllScopeBrief, k.History, k.ReloadAll}
+			hints[len(hints)-1] = k.ReloadAll
+			hints = append([]key.Binding{k.Open}, m.pageHint(hints)...)
 		}
 		return append(hints, k.Back, k.Help, k.Quit)
 	case modeChanges:
@@ -649,7 +656,7 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		// and the key line used to cut them off. Every label is the shortest
 		// that still names the action; b, t, s, R, h, enter and q are in the
 		// history help (see historyHelpSections), and ctrl+c still quits.
-		return append(append([]key.Binding{k.ScrubPrev, k.BaseTarget, k.ClipSpan, k.ImpactFilter, k.NextPaneBrief}, capture...), k.Back, k.Help)
+		return append(append([]key.Binding{k.ScrubPrev, k.BaseTarget, k.ClipSpan, k.ImpactFilter, k.NextPane}, capture...), k.Back, k.Help)
 	case modeChangeDetail:
 		return []key.Binding{k.Up, k.Down, described(k.PageDown, "pgup/dn", "scroll"), k.Timeline, k.Back, k.Help, k.Quit}
 	case modeHistoryRuns:

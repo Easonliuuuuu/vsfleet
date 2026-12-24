@@ -92,6 +92,7 @@ const (
 	modeDatastoreFind
 	modeSwitchDetail
 	modeSwitchPGDetail
+	modeCaptureCleanup
 	modeVLANMap
 )
 
@@ -578,7 +579,7 @@ func (m *Model) Observe() Observation {
 		modeHistoryTimelineDetail: "history-timeline-detail", modeHistoryRunEdit: "history-edit",
 		modeDatastoreFiles: "datastore", modeDatastoreEntry: "datastore-entry", modeDatastoreFind: "datastore-find",
 		modeSwitchDetail: "switch-detail", modeSwitchPGDetail: "switch-portgroup-detail",
-		modeVLANMap: "vlan-map",
+		modeVLANMap: "vlan-map", modeCaptureCleanup: "captures-cleanup",
 	}[m.mode]
 	if mode == "" {
 		mode = "unknown"
@@ -679,6 +680,7 @@ type Model struct {
 	inspectorOffset int
 	inspectorCursor int
 	runCursor       int
+	captures        capturesState
 	capturing       bool
 	baseRun         int64
 	targetRun       int64
@@ -1743,6 +1745,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case historyRunsMsg:
 		m.runs, m.historyErr = msg.runs, msg.err
+		m.captures.vcenters, m.captures.size = msg.vcenters, msg.size
 		if m.historyErr == nil {
 			m.loadDefaultHistoryDiff()
 			m.centreScrubWindow()
@@ -1755,6 +1758,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Batch(m.historyDiffCommand(), coverage)
 		}
 		return m, nil
+	case cleanupPlanMsg:
+		m.applyCleanupPlan(msg)
+		return m, nil
+	case cleanupDoneMsg:
+		return m, m.applyCleanupDone(msg)
 	case historyCoverageMsg:
 		// A coverage read that fails is not worth interrupting the pane for:
 		// the matrix collapses to "coverage loading…" and every other band
@@ -2476,7 +2484,7 @@ func (m *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 //
 // The order is the priority of the overlays, after the credential prompt the
 // caller answers first: the filter, the context form and its delete confirmation, the run label
-// editor and the datastore Find prompt.
+// editor, the capture cleanup and the datastore Find prompt.
 func (m *Model) handleInputKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
 	case m.filtering:
@@ -2487,6 +2495,8 @@ func (m *Model) handleInputKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return m.handleConfirmDeleteKey(msg), true
 	case m.mode == modeHistoryRunEdit:
 		return m.handleHistoryRunEditKey(msg), true
+	case m.mode == modeCaptureCleanup:
+		return m.handleCleanupKey(msg), true
 	case m.mode == modeDatastoreFind && m.ds != nil && m.ds.findPrompt:
 		return m.handleDatastoreFindKey(msg), true
 	}

@@ -161,7 +161,14 @@ the newest capture holding a vCenter's readings, however old it is.`), Example: 
 			fmt.Fprintf(a.out(), "  #%d %s %s (%s)\n", c.Run.ID, c.Run.Status, c.Run.StartedAt.Local().Format("2006-01-02 15:04:05"), humanBytes(c.Bytes))
 		}
 		for _, k := range result.Kept {
-			fmt.Fprintf(a.out(), "  kept #%d %s: latest readings for %s\n", k.Run.ID, k.Run.StartedAt.Local().Format("2006-01-02 15:04:05"), strings.Join(k.Contexts, ", "))
+			why := "pinned"
+			switch k.Reason {
+			case assessment.KeepReadings:
+				why = "latest readings for " + strings.Join(k.Contexts, ", ")
+			case assessment.KeepNewest:
+				why = "one of the newest complete captures"
+			}
+			fmt.Fprintf(a.out(), "  kept #%d %s: %s\n", k.Run.ID, k.Run.StartedAt.Local().Format("2006-01-02 15:04:05"), why)
 		}
 		if result.PerfWindows > 0 {
 			fmt.Fprintf(a.out(), "performance windows older than the cutoff: %d (the newest per context is kept)\n", result.PerfWindows)

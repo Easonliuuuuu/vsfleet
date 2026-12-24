@@ -22,7 +22,7 @@ type PruneResult struct {
 	KeepLast   int              `json:"keep_last"`
 	Execute    bool             `json:"execute"`
 	Candidates []PruneCandidate `json:"candidates"`
-	// Kept are captures past the cutoff that hold a vCenter's newest readings.
+	// Kept are captures past the cutoff that pruning leaves, and why.
 	Kept    []KeptCapture `json:"kept,omitempty"`
 	Deleted int           `json:"deleted"`
 	// PerfWindows counts performance collections older than the cutoff.
@@ -33,6 +33,7 @@ type PruneResult struct {
 	// says why it could not shrink; the deletion itself still stands.
 	FreedBytes   int64  `json:"freed_bytes,omitempty"`
 	ReclaimError string `json:"reclaim_error,omitempty"`
+	perfIDs      []int64
 }
 
 // Prune deletes captures and performance collections older than olderThan. It
@@ -42,85 +43,11 @@ func (s *Store) Prune(ctx context.Context, olderThan time.Duration, keepLast int
 	if olderThan <= 0 {
 		return PruneResult{}, fmt.Errorf("prune duration must be greater than zero")
 	}
-	if keepLast < 0 {
-		return PruneResult{}, fmt.Errorf("keep-last cannot be negative")
+	plan, err := s.PlanPrune(ctx, time.Now().UTC().Add(-olderThan), keepLast)
+	if err != nil || !execute {
+		return plan, err
 	}
-	runs, err := s.Runs(ctx)
-	if err != nil {
-		return PruneResult{}, err
-	}
-	cutoff := time.Now().UTC().Add(-olderThan)
-	// Keep the newest completed runs regardless of age. Runs are returned
-	// newest first, making this stable even when timestamps collide.
-	kept := make(map[int64]bool)
-	count := 0
-	for _, run := range runs {
-		if run.Status == RunComplete && count < keepLast {
-			kept[run.ID] = true
-			count++
-		}
-	}
-	latest, err := s.latestReadings(ctx, runs)
-	if err != nil {
-		return PruneResult{}, err
-	}
-	result := PruneResult{Cutoff: cutoff, KeepLast: keepLast, Execute: execute}
-	for _, run := range runs {
-		if run.Status == RunRunning || run.Pinned || run.FinishedAt.IsZero() || !run.FinishedAt.Before(cutoff) || kept[run.ID] {
-			continue
-		}
-		if contexts := latest[run.ID]; len(contexts) > 0 {
-			result.Kept = append(result.Kept, KeptCapture{Run: run, Contexts: contexts})
-			continue
-		}
-		result.Candidates = append(result.Candidates, PruneCandidate{Run: run, Bytes: s.runBytes(ctx, run.ID)})
-	}
-	perfIDs, err := s.prunablePerfWindows(ctx, cutoff)
-	if err != nil {
-		return result, err
-	}
-	result.PerfWindows = len(perfIDs)
-	if !execute || (len(result.Candidates) == 0 && len(perfIDs) == 0) {
-		return result, nil
-	}
-	lease, err := s.AcquireOperationLease(ctx, time.Now().UTC(), "prune")
-	if err != nil {
-		return result, err
-	}
-	defer s.ReleaseCaptureLease(context.Background(), lease)
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return result, err
-	}
-	for _, candidate := range result.Candidates {
-		res, err := tx.ExecContext(ctx, `DELETE FROM runs WHERE id=? AND pinned=0 AND status<>'running'`, candidate.Run.ID)
-		if err != nil {
-			_ = tx.Rollback()
-			return result, err
-		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			result.Deleted++
-		}
-	}
-	for _, id := range perfIDs {
-		res, err := tx.ExecContext(ctx, `DELETE FROM perf_windows WHERE id=?`, id)
-		if err != nil {
-			_ = tx.Rollback()
-			return result, err
-		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			result.PerfDeleted++
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return result, err
-	}
-	// The captures are gone either way, so a database that cannot be
-	// compacted is reported rather than failing the prune.
-	if result.FreedBytes, err = s.reclaim(ctx); err != nil {
-		result.ReclaimError = err.Error()
-	}
-	return result, nil
+	return s.ApplyPrune(ctx, plan)
 }
 
 func (s *Store) runBytes(ctx context.Context, runID int64) int64 {

@@ -171,6 +171,7 @@ type keyMap struct {
 	EditRun    key.Binding
 	NoteRun    key.Binding
 	PinRun     key.Binding
+	CleanUp    key.Binding
 
 	// RunAction and CancelAction are display-only relabels of Open and Back
 	// for the detail pane's action popup — same physical keys as
@@ -290,6 +291,7 @@ func defaultKeys() keyMap {
 		// the focused pane happened to mean.
 		NoteRun: key.NewBinding(key.WithKeys("N"), key.WithHelp("N", "note")),
 		PinRun:  key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "pin")),
+		CleanUp: key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "clean up")),
 
 		RunAction:    key.NewBinding(key.WithHelp("enter", "run")),
 		CancelAction: key.NewBinding(key.WithHelp("esc", "cancel")),
@@ -380,6 +382,7 @@ func (k keyMap) historyHelpSections(pane int, canCapture bool) []helpSection {
 			described(k.EditRun, "e", "edit label"),
 			described(k.NoteRun, "N", "edit note"),
 			described(k.PinRun, "p", "pin or unpin"),
+			described(k.CleanUp, "x", "clean up old captures"),
 		}}
 	case historyPaneTrends:
 		panes = helpSection{"Trends", []key.Binding{
@@ -631,7 +634,7 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 				edits = nil
 			}
 			compare := []key.Binding{k.runChangesHint(), k.runCompareHint()}
-			return append(append(append(append(append([]key.Binding{k.Up, k.Down}, compare...), edits...), k.NextPane), capture...), k.Back, k.Help, k.Quit)
+			return append(append(append(append(append([]key.Binding{k.Up, k.Down}, compare...), edits...), k.CleanUp, k.NextPane), capture...), k.Back, k.Help, k.Quit)
 		}
 		if m.historyPane == historyPaneHealth {
 			if m.healthDetail {
@@ -667,6 +670,8 @@ func (k keyMap) footerHints(m *Model) []key.Binding {
 		// The editor is a text input: "?" and "q" are typed into it, so
 		// neither help nor quit is offered.
 		return []key.Binding{k.SaveRun, k.CancelAction}
+	case modeCaptureCleanup:
+		return m.cleanupHints()
 	case modeHistoryTimeline:
 		if m.timelineSource == timelineSourceChanges {
 			return []key.Binding{k.Up, k.Down, k.Open, k.TimelineSource, k.TimelineAll, k.Back, k.Help, k.Quit}
@@ -721,6 +726,7 @@ func (k keyMap) footerDropOrder() [][]key.Binding {
 		{k.PinRun},
 		{k.runCompareHint()},
 		{k.runChangesHint()},
+		{k.CleanUp},
 		{k.healthOpenHint()},
 		{k.Reload},
 		{k.CopyPath},

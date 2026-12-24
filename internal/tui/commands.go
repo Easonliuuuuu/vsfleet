@@ -85,8 +85,10 @@ type stageMsg struct {
 type refreshTickMsg struct{}
 
 type historyRunsMsg struct {
-	runs []assessment.Run
-	err  error
+	vcenters map[string]assessment.ContextCaptures
+	size     int64
+	runs     []assessment.Run
+	err      error
 }
 
 type historyDiffMsg struct {
@@ -150,7 +152,7 @@ type historyCoverageMsg struct {
 }
 
 func loadHistoryRunsCmd(ctx context.Context, service *assessment.Service) tea.Cmd {
-	return func() tea.Msg { runs, err := service.Runs(ctx); return historyRunsMsg{runs: runs, err: err} }
+	return func() tea.Msg { return readCaptures(ctx, service) }
 }
 
 // coverageRunLimit bounds the history matrix and its default comparison.

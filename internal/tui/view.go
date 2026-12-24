@@ -94,6 +94,8 @@ func (m *Model) View() string {
 		body = strings.Join(m.viewHistoryRuns(), "\n")
 	case m.mode == modeHistoryRunEdit:
 		body = strings.Join(m.viewHistoryRunEdit(), "\n")
+	case m.mode == modeCaptureCleanup:
+		body = strings.Join(m.viewCaptureCleanup(), "\n")
 	case m.mode == modeHistoryTimeline:
 		body = strings.Join(m.viewHistoryTimeline(), "\n")
 	case m.mode == modeDatastoreFiles:
@@ -165,7 +167,7 @@ func (m *Model) viewHeader() string {
 	if m.mode == modeHistoryTimelineDetail {
 		return m.viewHistoryTimelineDetailHeader()
 	}
-	if m.mode == modeChangeDetail || m.mode == modeHistoryRuns || m.mode == modeHistoryRunEdit {
+	if m.mode == modeChangeDetail || m.mode == modeHistoryRuns || m.mode == modeHistoryRunEdit || m.mode == modeCaptureCleanup {
 		return m.viewChangesHeader()
 	}
 	scope := t.accent.Render(m.scopeName())

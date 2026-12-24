@@ -3,6 +3,7 @@ package assessment
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -122,6 +123,126 @@ func TestPruneKeepsLatestReadingsOfEachVCenter(t *testing.T) {
 				t.Errorf("kept = %+v, want only #%d explained", res.Kept, tc.want[0])
 			}
 		})
+	}
+}
+
+// TestApplyPruneDeletesOnlyWhatWasPreviewed checks that nothing outside the
+// preview goes, and that a listed capture stays once a rule protects it.
+func TestApplyPruneDeletesOnlyWhatWasPreviewed(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	// 1 and 2 are pinned and orphaned of a newer capture after the preview; 3
+	// is an ordinary old one, 4 is prod's newest and 5 is dr's.
+	savePruneRun(t, s, 200, 1, "prod")
+	savePruneRun(t, s, 190, 1, "dr")
+	savePruneRun(t, s, 180, 1, "prod")
+	savePruneRun(t, s, 170, 1, "prod")
+	savePruneRun(t, s, 160, 1, "dr")
+	plan, err := s.PlanPrune(ctx, time.Now().AddDate(0, 0, -90), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Candidates) != 3 || len(plan.Kept) != 2 {
+		t.Fatalf("plan = %+v, want captures 1 to 3 to go and 4 and 5 kept", plan)
+	}
+	pinned := true
+	if _, err := s.UpdateRunFields(ctx, "1", nil, nil, &pinned); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteRun(ctx, 5); err != nil {
+		t.Fatal(err)
+	}
+	// Old enough to go, but stored after the preview.
+	savePruneRun(t, s, 195, 1, "prod")
+	res, err := s.ApplyPrune(ctx, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs, err := s.Runs(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := map[int64]bool{}
+	for _, r := range runs {
+		left[r.ID] = true
+	}
+	if res.Deleted != 1 || left[3] || len(left) != 4 {
+		t.Fatalf("deleted %d, left %v; want only #3 gone", res.Deleted, left)
+	}
+}
+
+func TestPlanPruneSaysWhyACaptureStays(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, days := range []int{140, 130, 120, 110} {
+		savePruneRun(t, s, days, 1, "prod")
+	}
+	// Only complete captures count towards keepLast; the helper's are partial.
+	if _, err := s.db.ExecContext(ctx, `UPDATE runs SET status='complete'`); err != nil {
+		t.Fatal(err)
+	}
+	pinned := true
+	if _, err := s.UpdateRunFields(ctx, "1", nil, nil, &pinned); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := s.PlanPrune(ctx, time.Now().AddDate(0, 0, -90), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[int64]KeepReason{}
+	for _, k := range plan.Kept {
+		got[k.Run.ID] = k.Reason
+	}
+	want := map[int64]KeepReason{1: KeepPinned, 3: KeepNewest, 4: KeepReadings}
+	if !maps.Equal(got, want) || len(plan.Candidates) != 1 || plan.Candidates[0].Run.ID != 2 {
+		t.Fatalf("kept %v and candidates %+v, want %v and only #2 to go", got, plan.Candidates, want)
+	}
+}
+
+func TestContextCaptures(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "history.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	savePruneRun(t, s, 3, 1, "prod", "edge", "dr!")
+	savePruneRun(t, s, 2, 1, "prod", "edge!", "dr!")
+	// An old export imported last is not the newest reading of prod.
+	savePruneRun(t, s, 700, 1, "prod")
+	got, err := s.ContextCaptures(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		kept    int
+		daysAgo int // of the last success, 0 for never
+		failed  bool
+	}{
+		{"prod", 3, 2, false},
+		{"edge", 1, 3, true},
+		{"dr", 0, 0, true},
+	} {
+		c := got[tc.name]
+		days := 0
+		if !c.LastSuccess.IsZero() {
+			days = int(time.Since(c.LastSuccess).Hours()/24 + 0.5)
+		}
+		if c.Kept != tc.kept || days != tc.daysAgo || c.LastFailed != tc.failed {
+			t.Errorf("%s = %+v (last success %d days ago), want %+v", tc.name, c, days, tc)
+		}
 	}
 }
 

@@ -225,8 +225,10 @@ current scope in the background.
   Press `i` to step through the migration impact filters and back to the
   whole list.
 - **[Trends](#trends)** shows growth, fill dates and overcommitment.
-- **Captures** lists all vCenters’ captures, newest first. Select a capture
-  to see its status, coverage, duration, source, label, pin and note.
+- **Captures** shows when each vCenter was last captured, then all vCenters’
+  captures, newest first. Select a capture to see its status, coverage,
+  duration, source, label, pin and note. Press `x` to
+  [clean up old captures](assessments.md#retention-and-recovery).
 - **Health** shows operational findings for the selected vCenter,
   worst first. It uses the latest capture that recorded that vCenter and shows
   its start time in UTC. In all-vCenters mode it checks every vCenter in the
@@ -246,10 +248,11 @@ current scope in the background.
 | `h` | Open the VM timeline from a change |
 | `e` / `N` / `p` in Captures | Edit label / note / pin |
 | `Enter` in Captures | Compare with the run before |
+| `x` in Captures | Preview a cleanup of old captures; `<` / `>` changes the age, `y` deletes what is listed |
 
 The coverage line marks each vCenter `●` reached, `✕` not compared, or `·`
 no record; `v` limits the comparison to what both runs covered.
-`vsfleet demo` stores nothing, so it refuses `n`, `e`, `N` and `p`. See
+`vsfleet demo` stores nothing, so it refuses `n`, `e`, `N`, `p` and deleting captures. See
 [assessments](assessments.md) for captures and comparisons.
 
 ### Trends

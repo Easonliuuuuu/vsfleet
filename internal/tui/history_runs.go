@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
+	"github.com/easonliuuuuu/vsfleet/internal/humanize"
 )
 
 // runsDetailMinWidth is the narrowest terminal that shows the selected run's
@@ -25,17 +26,29 @@ const runDetailLabelWidth = 10
 func (m *Model) viewHistoryHubRuns() []string {
 	t := m.theme
 	// The key hints live in the footer with every other pane's bindings; this
-	// line only says how the list is ordered.
-	lines := []string{t.title.Render("Captures") + t.dim.Render(" · all vCenters, newest first")}
+	// line only says how the list is ordered and what it takes.
+	title := t.title.Render("Captures") + t.dim.Render(" · all vCenters, newest first")
 	if len(m.runs) == 0 {
-		lines = append(lines, t.dim.Render("  no assessments stored"))
-		return scrollLines(lines, 0, m.bodyHeight())
+		return scrollLines([]string{title, t.dim.Render("  no assessments stored")}, 0, m.bodyHeight())
 	}
+	stored := fmt.Sprintf("%d stored", len(m.runs))
+	if m.captures.size > 0 {
+		stored += " · " + humanize.Bytes(m.captures.size) + " on disk"
+	}
+	lines := []string{joinEnds(title, t.dim.Render(stored), m.width)}
+	detail := m.runDetail(m.runs[clamp(m.runCursor, 0, len(m.runs)-1)])
+	wide := m.width >= runsDetailMinWidth
+	// The list and the selected run's detail come before the vCenters, which
+	// shrink to one line when there is no room for their table.
+	below := max(min(len(m.runs), 5), len(detail))
+	if !wide {
+		below = min(len(m.runs), 5) + 1 + len(detail)
+	}
+	lines = append(lines, m.captureVCenters(m.bodyHeight()-len(lines)-1-below)...)
 	// Cursor, pin and their gaps, then the same widths as the rows.
 	lines = append(lines, t.header.Render(truncate(fmt.Sprintf("     %-5s %-18s %-9s %s", "RUN", "LABEL", "STATUS", "STARTED"), m.width)))
 	avail := m.bodyHeight() - len(lines)
-	detail := m.runDetail(m.runs[clamp(m.runCursor, 0, len(m.runs)-1)])
-	if m.width >= runsDetailMinWidth {
+	if wide {
 		list := m.runRows(avail)
 		return append(lines, joinSideBySide(t, list, detail, runRowWidth, m.width-runRowWidth-3, avail)...)
 	}

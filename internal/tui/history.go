@@ -450,6 +450,9 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 			return nil
 		}
 		if m.historyPane == historyPaneRuns {
+			if key.Matches(msg, m.keys.CleanUp) {
+				return m.openCaptureCleanup()
+			}
 			if cmd, ok := m.handleRunsPaneKey(msg); ok {
 				return cmd
 			}

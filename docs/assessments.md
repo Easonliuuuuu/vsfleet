@@ -186,6 +186,9 @@ default), and each vCenter's latest readings however old they are, so a site you
 rarely capture keeps its history. `--execute` also returns the freed space to
 the disk, which briefly needs free space for a second copy of the database.
 
+`x` on the TUI's [Captures page](tui.md#history-workspace) does the same. It
+lists what would go, and what stays and why, before you confirm with `y`.
+
 Capture, prune, backup, and restore use a fenced lease that permits one writer
 at a time. Listing, diffing, and the TUI do not take it. Backups are consistent
 SQLite snapshots; restore makes a safety copy before replacing the database.

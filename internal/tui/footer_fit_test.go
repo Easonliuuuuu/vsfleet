@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/vsphere"
 )
@@ -111,6 +112,10 @@ func footerVariants() []footerVariant {
 		}), modal: true},
 		footerVariant{name: "datastore find prompt", build: plain(func(m *Model) {
 			m.mode, m.ds = modeDatastoreFind, &dsWorkspace{findPrompt: true}
+		})},
+		footerVariant{name: "capture cleanup with something to delete", build: plain(func(m *Model) {
+			m.mode = modeCaptureCleanup
+			m.captures.cleanup.plan = &assessment.PruneResult{Candidates: []assessment.PruneCandidate{{}}}
 		})},
 		footerVariant{name: "credential prompt", build: plain(func(m *Model) { m.credPrompt = &credPromptState{} })},
 	)

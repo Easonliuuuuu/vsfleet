@@ -1176,12 +1176,14 @@ var scenarioPortSequence atomic.Int64
 // availablePortBase finds a usable loopback range for the connected fixture.
 // The listeners are only a probe; Start owns the real listeners immediately
 // afterwards. Trying several bases avoids Windows' dynamic excluded-port
-// ranges without weakening the testbed's loopback-only boundary.
+// ranges without weakening the testbed's loopback-only boundary. All of them
+// stay below 32768, where Linux starts handing out ports to outgoing
+// connections, which could take one between the probe and Start.
 func availablePortBase() (int, error) {
 	const (
 		firstPort = 20000
 		stride    = 200
-		attempts  = 120
+		attempts  = 63
 	)
 	for attempt := 0; attempt < attempts; attempt++ {
 		seq := int(scenarioPortSequence.Add(1))

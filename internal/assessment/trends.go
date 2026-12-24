@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -281,6 +282,24 @@ func filterCoverageContexts(issues []CoverageIssue, contexts []string) []Coverag
 	return out
 }
 
+// count adds up VM changes by what happened.
+func (p *ChurnPoint) count(changes []VMChange) {
+	for _, change := range changes {
+		for _, kind := range change.Changes {
+			switch kind {
+			case "appeared":
+				p.Appeared++
+			case "vanished":
+				p.Vanished++
+			case "moved":
+				p.Moved++
+			case "modified":
+				p.Modified++
+			}
+		}
+	}
+}
+
 func (s *Store) ChurnTrend(ctx context.Context, opts TrendOptions) (ChurnTrend, error) {
 	runs, err := s.contributingTrendRuns(ctx, opts)
 	if err != nil {
@@ -306,23 +325,9 @@ func (s *Store) ChurnTrend(ctx context.Context, opts TrendOptions) (ChurnTrend, 
 			if err != nil {
 				return ChurnTrend{}, err
 			}
-			for _, change := range d.VMs {
-				if !trendContextAllowed(change.Context, opts.Contexts) {
-					continue
-				}
-				for _, kind := range change.Changes {
-					switch kind {
-					case "appeared":
-						point.Appeared++
-					case "vanished":
-						point.Vanished++
-					case "moved":
-						point.Moved++
-					case "modified":
-						point.Modified++
-					}
-				}
-			}
+			point.count(slices.DeleteFunc(d.VMs, func(change VMChange) bool {
+				return !trendContextAllowed(change.Context, opts.Contexts)
+			}))
 			trend.Coverage = append(trend.Coverage, filterCoverageContexts(d.Coverage, opts.Contexts)...)
 		}
 		trend.Points = append(trend.Points, point)

@@ -43,12 +43,10 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 		when = when.Add(time.Hour)
 	}
 	service := &assessment.Service{Store: store}
-	var last *Model
 	for _, all := range []bool{false, true} {
 		m := newTestModel(t, twoHealthy(), Options{Current: "prod", AllContexts: all, Assessment: service})
 		m.trends.index = len(trendRanges) - 1
 		press(t, m, "H")
-		last = m
 		m.historyPane = historyPaneHealth
 		healthView := ansi.Strip(strings.Join(m.viewHistoryHealth(), "\n"))
 		if m.historyHealth == nil || strings.Contains(healthView, "not collected: dr-site") != all {
@@ -58,17 +56,11 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 		for _, width := range []int{60, 80, 100, 140} {
 			m.Update(tea.WindowSizeMsg{Width: width, Height: 24})
 			view := ansi.Strip(strings.Join(m.viewHistoryTrends(), "\n"))
-			wants := []string{"All 5 stored assessments are partial.", "Incomplete VM coverage: dr-site", "capture a complete"}
-			if !all {
-				wants = []string{"5 usable runs, 5 partial"}
-				if strings.Contains(view, "dr-site") {
-					t.Fatal("peer leaked into scoped Trends")
-				}
+			if want := "5 usable runs, 5 partial"; !strings.Contains(view, want) {
+				t.Fatalf("all=%v width=%d missing %q:\n%s", all, width, want, view)
 			}
-			for _, want := range wants {
-				if !strings.Contains(view, want) {
-					t.Fatalf("all=%v width=%d missing %q:\n%s", all, width, want, view)
-				}
+			if strings.Contains(view, "dr-site") {
+				t.Fatal("peer leaked into Trends")
 			}
 			for _, line := range strings.Split(view, "\n") {
 				if ansi.StringWidth(line) > width {
@@ -76,38 +68,9 @@ func TestPartialTrendsExplainsStoredCoverage(t *testing.T) {
 				}
 			}
 		}
-		if all && m.historyChurn != nil && len(m.historyChurn.Points) > 0 {
-			t.Fatal("partial runs became complete trend points")
-		}
 	}
-	if lines := readHistoryTrends(ctx, service, []string{"never-recorded"}, time.Time{}, time.Now()).emptyExplanation; len(lines) != 0 {
+	if lines := readScopedTrends(ctx, service, "never-recorded", time.Time{}, time.Now()).emptyExplanation; len(lines) != 0 {
 		t.Fatalf("unrelated partial runs explained an unknown scope: %v", lines)
-	}
-	last.demo = true
-	if view := strings.Join(last.viewHistoryTrends(), "\n"); !strings.Contains(view, "Demo history is fixed") || strings.Contains(view, "press n") {
-		t.Fatalf("demo advertised an unavailable capture: %s", view)
-	}
-	last.demo = false
-	service.Collector = &assessment.Collector{Store: store}
-	if view := strings.Join(last.viewHistoryTrends(), "\n"); !strings.Contains(view, "press n") {
-		t.Fatalf("capture-capable session omitted recovery key: %s", view)
-	}
-	service.Collector = nil
-	// A complete capture makes the pane useful and clears the old empty reason.
-	run, err := store.StartRun(ctx, "synthetic", []*config.Context{{Name: "prod"}}, when)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := store.SaveContext(ctx, run.ID, assessment.ContextResult{Name: "prod", VCenterID: "vc-prod", Status: "success", VMs: []assessment.Observation{scopedVM("prod", "vc-prod", "billing")}, Collections: allKindsCollected()}, when); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.FinishRun(ctx, run.ID, when); err != nil {
-		t.Fatal(err)
-	}
-	m := last
-	drive(t, m, m.loadHistoryTrendsCmd())
-	if len(m.historyTrendsEmpty) > 0 || m.historyChurn == nil || len(m.historyChurn.Points) != 1 {
-		t.Fatal("complete capture did not replace the empty state")
 	}
 }
 
@@ -166,7 +129,7 @@ func TestScopedTrendGapsAndRefresh(t *testing.T) {
 func TestHistoryFillDateMeansZeroFreeSpace(t *testing.T) {
 	t.Parallel()
 	service := &assessment.Service{Store: twoContextStore(t)}
-	result := readHistoryTrends(t.Context(), service, []string{"prod"}, time.Time{}, time.Now())
+	result := readScopedTrends(t.Context(), service, "prod", time.Time{}, time.Now())
 	if result.err != nil || len(result.churn.Points) != 2 {
 		t.Fatalf("missing history: %v", result.err)
 	}

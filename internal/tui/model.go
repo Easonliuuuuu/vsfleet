@@ -1793,7 +1793,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.historySnapshots = &msg.snapshots
 			m.historyCapacity = &msg.capacity
 			m.historyCapacityReport = &msg.capacityReport
-			m.trends.history = msg.history
+			m.trends.history, m.trends.samples, m.trends.sites = msg.history, msg.samples, msg.sites
 		}
 		return m, nil
 	case historyHealthMsg:

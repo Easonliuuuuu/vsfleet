@@ -270,8 +270,16 @@ same range:
   vCPU increases first. Moving a VM changes both clusters' totals.
 - **Datastore growth** ranks increases in used space.
 
-For all vCenters, Trends uses at most the newest 30 complete captures in the
-range and has no allocation or audit. See
+For all vCenters, Trends adds up each configured vCenter's own captures, so
+they can be captured separately and one that is down does not hide the rest.
+Notes under the header name what the totals leave out:
+
+- **Not included**: no usable capture in the range.
+- **Older readings**: added from a capture at least a day older than the newest.
+- **Estate charts start**: the charts begin once every included vCenter has
+  been captured, so that adding one does not look like growth.
+
+This view has no allocation or audit. See
 [stored evidence](assessments.md#scope-stored-evidence) and
 [audit coverage](assessments.md#resource-audit) for which captures count.
 

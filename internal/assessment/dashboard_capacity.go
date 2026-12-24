@@ -79,6 +79,7 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		at             time.Time
 		name           string
 		capacity, free int64
+		identity       []string
 	}
 	series := map[string][]reading{}
 	seen := map[string]bool{}
@@ -108,11 +109,12 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 			continue
 		}
 		var d struct {
-			ID            string `json:"id"`
-			Name          string `json:"name"`
-			Accessible    bool   `json:"accessible"`
-			CapacityBytes int64  `json:"capacity_bytes"`
-			FreeBytes     *int64 `json:"free_bytes"`
+			ID            string                   `json:"id"`
+			Name          string                   `json:"name"`
+			Accessible    bool                     `json:"accessible"`
+			CapacityBytes int64                    `json:"capacity_bytes"`
+			FreeBytes     *int64                   `json:"free_bytes"`
+			Backing       vsphere.DatastoreBacking `json:"backing"`
 		}
 		if err := json.Unmarshal(payload, &d); err != nil {
 			return CapacityHistory{}, fmt.Errorf("decode captured datastore: %w", err)
@@ -124,7 +126,11 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 		if entries := series[d.ID]; len(entries) > 0 && entries[len(entries)-1].id == id {
 			continue
 		}
-		series[d.ID] = append(series[d.ID], reading{id, p.At, d.Name, d.CapacityBytes, *d.FreeBytes})
+		r := reading{id: id, at: p.At, name: d.Name, capacity: d.CapacityBytes, free: *d.FreeBytes}
+		if id == latest {
+			r.identity = DatastoreIdentity(vsphere.Datastore{Backing: d.Backing})
+		}
+		series[d.ID] = append(series[d.ID], r)
 	}
 	if err := rows.Err(); err != nil {
 		return CapacityHistory{}, fmt.Errorf("scan capacity history: %w", err)
@@ -177,7 +183,8 @@ func (s *Service) CapacityHistory(ctx context.Context, name string, since, until
 			points[i].ds.ds = vsphere.Datastore{CapacityBytes: r.capacity, FreeBytes: r.free}
 		}
 		first, last := points[0], points[len(points)-1]
-		d := DatastoreCapacity{Object: Object{Name: readings[len(readings)-1].name, ID: id}, SpanDays: last.run.StartedAt.Sub(first.run.StartedAt).Hours() / 24}
+		d := DatastoreCapacity{Object: Object{Name: readings[len(readings)-1].name, ID: id}, Identity: readings[len(readings)-1].identity, SpanDays: last.run.StartedAt.Sub(first.run.StartedAt).Hours() / 24}
+		d.CapacityBytes, d.FreeBytes = floatPtr(float64(last.ds.ds.CapacityBytes)), floatPtr(float64(last.ds.ds.FreeBytes))
 		d.FreePercent = floatPtr(100 * float64(last.ds.ds.FreeBytes) / float64(last.ds.ds.CapacityBytes))
 		if len(points) > 1 {
 			d.UsedGrowthBytes = floatPtr(float64(last.ds.ds.UsedBytes() - first.ds.ds.UsedBytes()))

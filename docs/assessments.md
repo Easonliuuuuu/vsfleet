@@ -91,7 +91,9 @@ succeeded or were empty, even if another site failed. The header, CPU and
 memory also need host and cluster coverage. Incomplete local captures and
 mismatched vCenter IDs count as skipped. Trends only forecasts accessible
 datastores with usable space readings in the latest qualifying capture.
-Fleet Trends and the CLI default to complete runs.
+For all vCenters, Trends applies the same rule to each one and adds them up,
+counting a datastore that several vCenters mount once. The CLI defaults to
+complete runs.
 
 `--context` scopes reports, diffs, exports, VM history and every
 [`analyze`](commands.md#analyze) command. Without it, an analysis covers every

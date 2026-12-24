@@ -48,8 +48,8 @@ func twoContextStore(t *testing.T) *assessment.Store {
 	ctx := context.Background()
 	prod := &config.Context{Name: "prod", Endpoint: "https://prod", Username: "user"}
 	customer := &config.Context{Name: "customer-a", Endpoint: "https://customer-a", Username: "user"}
-	// Fleet Trends reads complete assessments only, so every persisted kind has to
-	// be recorded for the run to finish as complete rather than partial.
+	// Every persisted kind has to be recorded for the run to finish as complete
+	// rather than partial.
 	collected := allKindsCollected()
 	customerVMs := [][]assessment.Observation{
 		{scopedVM("customer-a", "vc-cust", "cust-keeper"), scopedVM("customer-a", "vc-cust", "cust-doomed")},
@@ -150,10 +150,10 @@ func TestHistoryAllContextsScopePoolsTheEstate(t *testing.T) {
 	if rows := m.scopeRows(); len(rows) != 1 || rows[0].object != "cust-doomed" {
 		t.Fatalf("estate-wide Changes lost the vanished VM: %+v", rows)
 	}
-	if m.historyChurn == nil || len(m.historyChurn.Points) == 0 {
+	if len(m.trends.samples) == 0 {
 		t.Fatal("estate-wide Trends loaded no points")
 	}
-	if got := m.historyChurn.Points[0].VMCount; got != 3 {
+	if got := m.trends.samples[0].VMs; got != 3 {
 		t.Fatalf("estate-wide Trends counted %d VMs, want both vCenters' 3", got)
 	}
 	if label := strings.Join(m.viewHistoryTrends(), "\n"); !strings.Contains(label, "all vCenters") {

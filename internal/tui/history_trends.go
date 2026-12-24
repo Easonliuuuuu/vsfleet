@@ -56,6 +56,11 @@ func (m *Model) viewHistoryTrends() []string {
 		}
 		head = append(head, t.warn.Render(warning))
 	}
+	for _, note := range m.fleetNotes() {
+		for _, line := range wrap(note, m.width-4) {
+			head = append(head, t.warn.Render("  "+line))
+		}
+	}
 	if at := m.trendCoverage.Earlier; !at.IsZero() {
 		return append(append(head, ""), m.emptyRange(at)...)
 	}
@@ -190,6 +195,12 @@ func (m *Model) trendAttentionLines() []string {
 				note = "  Fill forecasts need 3+ readings over at least a day."
 			}
 			return append(out, t.dim.Render(note), "")
+		}
+		if n := m.missingSites(); n > 0 {
+			for _, line := range wrap(fmt.Sprintf("Nothing found in the vCenters read. %s not included.", countWord(n, "vCenter is", "vCenters are")), m.width-4) {
+				out = append(out, t.warn.Render("  "+line))
+			}
+			return append(out, "")
 		}
 		msg := fmt.Sprintf("No datastore fills within %d days, and stale snapshots are not rising.", trendAttentionDays)
 		for i, line := range wrap(msg, m.width-6) {
@@ -514,13 +525,13 @@ func (m *Model) trendEstateSection() *trendSection {
 	}
 	first, last := points[0].Run.StartedAt, points[len(points)-1].Run.StartedAt
 	recent := ""
-	if h := m.trends.history; h != nil && len(h.Samples) > 0 {
+	if samples := m.trends.samples; len(samples) > 0 {
 		// The whole range, where the changes cover only the newest runs.
 		vms = vms[:0]
-		for _, p := range h.Samples {
+		for _, p := range samples {
 			vms = append(vms, float64(p.VMs))
 		}
-		first, last = h.Samples[0].At, h.Samples[len(h.Samples)-1].At
+		first, last = samples[0].At, samples[len(samples)-1].At
 		if len(points) < m.trendCoverage.Runs {
 			recent = fmt.Sprintf("last %d", len(points))
 		}

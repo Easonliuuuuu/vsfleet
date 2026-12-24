@@ -29,6 +29,10 @@ type trendState struct {
 	// history is the selected vCenter's captures across the whole range. It
 	// is nil for all vCenters, which have no single physical capacity.
 	history *assessment.CapacityHistory
+	// samples are the counts charted across the range, and sites what each
+	// vCenter gave them when all vCenters are in view.
+	samples []assessment.CapacitySample
+	sites   []assessment.FleetSite
 	audit   auditState
 }
 

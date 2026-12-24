@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -124,6 +123,8 @@ type historyTrendsMsg struct {
 	capacity         assessment.CapacityTrend
 	capacityReport   assessment.CapacityReport
 	history          *assessment.CapacityHistory
+	samples          []assessment.CapacitySample
+	sites            []assessment.FleetSite
 	runVMs           map[int64]int
 	emptyExplanation []string
 	err              error
@@ -200,11 +201,21 @@ func (m *Model) loadHistoryTrendsCmd() tea.Cmd {
 	m.historyChurn, m.historySnapshots, m.historyCapacity, m.historyCapacityReport = nil, nil, nil, nil
 	m.historyTrendsEmpty, m.historyTrendsErr = nil, nil
 	m.trendCoverage, m.trends.history, m.runVMs = assessment.TrendCoverage{}, nil, nil
+	m.trends.samples, m.trends.sites = nil, nil
 	generation, ctx, service, scope := m.trendsGeneration, m.ctx, m.assessment, m.historyScope()
+	fleet := make([]string, 0, len(m.states))
+	for _, st := range m.states {
+		fleet = append(fleet, st.cc.Name)
+	}
 	now := m.now()
 	since := trendRanges[m.trends.index].since(now)
 	return func() tea.Msg {
-		msg := readHistoryTrends(ctx, service, scope, since, now)
+		var msg historyTrendsMsg
+		if len(scope) == 1 {
+			msg = readScopedTrends(ctx, service, scope[0], since, now)
+		} else {
+			msg = readFleetTrends(ctx, service, fleet, since, now)
+		}
 		msg.runVMs = readRunVMs(ctx, service, scope)
 		msg.generation = generation
 		return msg
@@ -230,45 +241,6 @@ func readRunVMs(ctx context.Context, service *assessment.Service, contexts []str
 
 // churnRuns bounds the reads that load every VM of every capture.
 const churnRuns = 30
-
-func readHistoryTrends(ctx context.Context, service *assessment.Service, contexts []string, since, now time.Time) historyTrendsMsg {
-	if len(contexts) == 1 {
-		return readScopedTrends(ctx, service, contexts[0], since, now)
-	}
-	var msg historyTrendsMsg
-	opts := assessment.TrendOptions{Limit: churnRuns, Contexts: contexts, Since: since}
-	msg.churn, msg.err = service.ChurnTrend(ctx, opts)
-	if msg.err != nil {
-		return msg
-	}
-	if len(msg.churn.Points) == 0 {
-		var runs []assessment.Run
-		if runs, msg.err = service.Runs(ctx); msg.err != nil {
-			return msg
-		}
-		for _, run := range runs {
-			if run.Status == assessment.RunComplete && run.StartedAt.Before(since) && run.StartedAt.After(msg.coverage.Earlier) {
-				msg.coverage.Earlier = run.StartedAt
-			}
-		}
-		if msg.coverage.Earlier.IsZero() {
-			msg.emptyExplanation = trendEmptyExplanation(ctx, service)
-		}
-		return msg
-	}
-	points := msg.churn.Points
-	msg.coverage = assessment.TrendCoverage{Runs: len(points), First: points[0].Run.StartedAt, Last: points[len(points)-1].Run.StartedAt}
-	msg.snapshots, msg.err = service.SnapshotTrend(ctx, opts, 30*24*time.Hour)
-	if msg.err != nil {
-		return msg
-	}
-	msg.capacity, msg.err = service.CapacityTrend(ctx, opts, []string{"host", "cluster", "datastore"})
-	if msg.err != nil {
-		return msg
-	}
-	msg.capacityReport, msg.err = service.CapacityReport(ctx, opts, assessment.CapacityThresholds{})
-	return msg
-}
 
 // readScopedTrends reads one vCenter. Counts, storage and forecasts cover the
 // whole range from one query; only the run-to-run changes stop at churnRuns.
@@ -297,55 +269,18 @@ func readScopedTrends(ctx context.Context, service *assessment.Service, name str
 		return msg
 	}
 	msg.history = &history
-	for _, s := range history.Samples {
-		msg.snapshots.Points = append(msg.snapshots.Points, assessment.SnapshotTrendPoint{Run: assessment.Run{StartedAt: s.At}, Total: s.Snapshots, Stale: s.Stale})
-	}
+	msg.setSamples(history.Samples)
 	msg.capacityReport.Datastores = history.Datastores
 	return msg
 }
 
-// trendEmptyExplanation explains the fleet-wide complete-run rule.
+// trendEmptyExplanation says why stored captures give Trends nothing to add up.
 func trendEmptyExplanation(ctx context.Context, service *assessment.Service) []string {
 	runs, err := service.Runs(ctx)
-	if err != nil {
+	if err != nil || len(runs) == 0 {
 		return nil
 	}
-	partial := 0
-	gaps := map[string]bool{}
-	for _, run := range runs {
-		if run.Status != assessment.RunPartial {
-			continue
-		}
-		contexts, err := service.ContextRuns(ctx, run.ID)
-		if err != nil {
-			return nil
-		}
-		partial++
-		for _, c := range contexts {
-			if !assessment.Successful(c.VMStatus) {
-				gaps[c.Name] = true
-			}
-		}
-	}
-	if partial == 0 {
-		return nil
-	}
-	summary := fmt.Sprintf("%d partial assessments excluded from Trends.", partial)
-	if partial == len(runs) {
-		summary = fmt.Sprintf("All %d stored assessments are partial.", partial)
-	}
-	lines := []string{summary, "Fleet Trends requires complete coverage across the requested vCenters."}
-	var names []string
-	for name := range gaps {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	if len(names) > 0 {
-		lines = append(lines, "Incomplete VM coverage: "+strings.Join(names, ", "))
-	} else {
-		lines = append(lines, "Some inventory collections were incomplete.")
-	}
-	return lines
+	return []string{fmt.Sprintf("No usable captures in %d stored.", len(runs)), "Trends needs VM, snapshot, host, cluster and datastore coverage from at least one vCenter."}
 }
 
 // Resolve the capture and filter its evidence before evaluating any rules.

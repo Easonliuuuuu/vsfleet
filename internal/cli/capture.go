@@ -125,7 +125,8 @@ and the performance collections older than it too, keeping the newest
 collection per context.
 
 Pruning is a dry run unless --execute is passed, so the default output is a
-preview of what would go. Pinned captures are never pruned.`), Example: `  # Preview what a prune would remove (nothing is deleted)
+preview of what would go. Pinned captures are never pruned, and neither is
+the newest capture holding a vCenter's readings, however old it is.`), Example: `  # Preview what a prune would remove (nothing is deleted)
   vsfleet capture prune --older-than 90d
 
   # Actually remove them, keeping the 5 newest complete captures
@@ -159,6 +160,9 @@ preview of what would go. Pinned captures are never pruned.`), Example: `  # Pre
 		for _, c := range result.Candidates {
 			fmt.Fprintf(a.out(), "  #%d %s %s (%s)\n", c.Run.ID, c.Run.Status, c.Run.StartedAt.Local().Format("2006-01-02 15:04:05"), humanBytes(c.Bytes))
 		}
+		for _, k := range result.Kept {
+			fmt.Fprintf(a.out(), "  kept #%d %s: latest readings for %s\n", k.Run.ID, k.Run.StartedAt.Local().Format("2006-01-02 15:04:05"), strings.Join(k.Contexts, ", "))
+		}
 		if result.PerfWindows > 0 {
 			fmt.Fprintf(a.out(), "performance windows older than the cutoff: %d (the newest per context is kept)\n", result.PerfWindows)
 		}
@@ -166,6 +170,12 @@ preview of what would go. Pinned captures are never pruned.`), Example: `  # Pre
 			fmt.Fprintf(a.out(), "deleted: %d\n", result.Deleted)
 			if result.PerfWindows > 0 {
 				fmt.Fprintf(a.out(), "performance windows deleted: %d\n", result.PerfDeleted)
+			}
+			if result.FreedBytes > 0 {
+				fmt.Fprintf(a.out(), "disk space freed: %s\n", humanBytes(result.FreedBytes))
+			}
+			if result.ReclaimError != "" {
+				fmt.Fprintf(a.errOut(), "%s disk space not freed, later captures will reuse it: %s\n", glyphFail, result.ReclaimError)
 			}
 		}
 		return nil

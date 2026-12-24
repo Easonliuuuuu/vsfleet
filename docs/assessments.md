@@ -179,6 +179,11 @@ vsfleet db doctor
 vsfleet capture delete <run> --force
 ```
 
+Prune keeps pinned captures, the newest complete ones (`--keep-last`, two by
+default), and each vCenter's latest readings however old they are, so a site you
+rarely capture keeps its history. `--execute` also returns the freed space to
+the disk, which briefly needs free space for a second copy of the database.
+
 Capture, prune, backup, and restore use a fenced lease that permits one writer
 at a time. Listing, diffing, and the TUI do not take it. Backups are consistent
 SQLite snapshots; restore makes a safety copy before replacing the database.

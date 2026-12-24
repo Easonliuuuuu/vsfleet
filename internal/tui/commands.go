@@ -710,7 +710,7 @@ func (m *Model) sshCmd(address string) tea.Cmd {
 		return func() tea.Msg { return handoffResultMsg{verb: "ssh", err: err} }
 	}
 	diagnostic := &tailBuffer{max: 8 * 1024}
-	process := &sshExecCommand{cmd: cmd, diagnostic: diagnostic, banner: "Connecting: " + sshCommand(address) + " (Ctrl-C to cancel)"}
+	process := &sshExecCommand{cmd: cmd, guard: &m.handoffGuard, diagnostic: diagnostic, banner: "Connecting: " + sshCommand(address) + " (Ctrl-C to cancel)"}
 	return tea.Exec(process, func(err error) tea.Msg {
 		return handoffResultMsg{verb: "ssh session ended", err: sshFailure(err, diagnostic.String())}
 	})
@@ -718,6 +718,7 @@ func (m *Model) sshCmd(address string) tea.Cmd {
 
 type sshExecCommand struct {
 	cmd        *exec.Cmd
+	guard      *handoffGuard
 	stdin      io.Reader
 	stdout     io.Writer
 	stderr     io.Writer
@@ -732,6 +733,10 @@ func (c *sshExecCommand) SetStderr(w io.Writer) {
 }
 
 func (c *sshExecCommand) Run() error {
+	if c.guard != nil {
+		c.guard.begin()
+		defer func() { c.guard.end(time.Now()) }()
+	}
 	if c.stdout != nil && c.banner != "" {
 		_, _ = fmt.Fprintln(c.stdout, c.banner)
 	}

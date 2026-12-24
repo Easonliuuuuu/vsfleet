@@ -59,7 +59,9 @@ func Run(ctx context.Context, b Backend, opts Options) (Snapshot, error) {
 		tea.WithContext(ctx),
 		tea.WithInput(in),
 		tea.WithOutput(out),
+		tea.WithoutSignalHandler(),
 	)
+	defer m.handoffGuard.handleSignals(p.Send)()
 	final, err := p.Run()
 	// Quitting with ctrl+c while the welcome or the upgrade prompt is still up
 	// leaves it as the program's model; the interface underneath is what has

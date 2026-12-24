@@ -878,6 +878,8 @@ type Model struct {
 	// handoff reaches the clipboard, the browser, and a terminal on the
 	// operator's own workstation; see Options.Handoff.
 	handoff Handoff
+	// handoffGuard keeps a Ctrl-C meant for that program from quitting.
+	handoffGuard handoffGuard
 	// out is where a launched process's own I/O and the OSC 52 clipboard
 	// escape are written — the same stream Options.Out gives Bubble Tea.
 	out io.Writer

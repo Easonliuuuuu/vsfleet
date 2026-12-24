@@ -684,6 +684,10 @@ type Model struct {
 	targetRun       int64
 	pickerRole      string
 	historyPane     int
+	// tableFilter is the browse filter, kept while a stored page has its own.
+	// historyLoadedFor is the scope the stored pages were last read for.
+	tableFilter, historyLoadedFor string
+	diffGeneration                int
 	// hubOffset scrolls the Health and Trends panes. It is their own, not
 	// the browse table's offset, so scrolling History never moves the
 	// table the operator returns to. hubScrollMax is the furthest offset
@@ -1775,6 +1779,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.baseRun, m.targetRun = base, target
 		return m, m.historyDiffCommand()
 	case historyDiffMsg:
+		if msg.generation != m.diffGeneration {
+			return m, nil
+		}
 		m.changeDiff, m.historyErr = msg.diff, m.historyScopeError(msg.err, "stored assessments")
 		if msg.err != nil {
 			m.changeDiff = nil
@@ -2368,7 +2375,7 @@ func (m *Model) setMessage(s string, bad bool) {
 	m.messageInventory = false
 }
 
-// canCapture reports whether the History hub can start a new capture. A
+// canCapture reports whether a stored page can start a new capture. A
 // store-only assessment service (the demo's seeded history) can be browsed and
 // diffed but has no collector, so "n" must neither be advertised nor enter the
 // capturing state against it.
@@ -2636,8 +2643,8 @@ func (m *Model) handleFilterKey(msg tea.KeyMsg) tea.Cmd {
 	switch msg.Type {
 	case tea.KeyTab:
 		if m.mode == modeChanges {
-			// History filters its own changes or findings; the inventory
-			// search Tab widens to elsewhere would leave History altogether.
+			// A stored page filters its own changes or findings; the inventory
+			// search Tab widens to elsewhere would leave the page altogether.
 			m.filtering = false
 			m.filter.Blur()
 			return nil
@@ -2825,6 +2832,7 @@ func (m *Model) handleContextsKey(msg tea.KeyMsg) tea.Cmd {
 	switch {
 	case key.Matches(msg, m.keys.Back):
 		m.mode = m.contextsFrom
+		return m.refreshHistoryScope()
 	case key.Matches(msg, m.keys.Up):
 		m.moveContext(-1)
 	case key.Matches(msg, m.keys.Down):
@@ -2840,7 +2848,7 @@ func (m *Model) handleContextsKey(msg tea.KeyMsg) tea.Cmd {
 		m.cursor, m.offset = 0, 0
 		m.setMessage("", false)
 		m.mode = m.contextsFrom
-		return m.enterScope()
+		return tea.Batch(m.enterScope(), m.refreshHistoryScope())
 	case key.Matches(msg, m.keys.Reload):
 		if st := m.contextAt(m.ctxCursor); st != nil {
 			if cmd := m.startLoad(st, true); cmd != nil {
@@ -2920,7 +2928,7 @@ func (m *Model) useContext() tea.Cmd {
 	m.mode = m.contextsFrom
 	// Enter on a context is an explicit request to use it, including permission
 	// to ask for a password when its automatic startup attempt stopped there.
-	return tea.Batch(m.ensureSelectedLoaded(false)...)
+	return tea.Batch(append(m.ensureSelectedLoaded(false), m.refreshHistoryScope())...)
 }
 
 // enterSearch opens the estate-wide results. With nothing typed yet it opens

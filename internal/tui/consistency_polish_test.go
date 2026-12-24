@@ -186,8 +186,8 @@ func TestHelpSectionsAreCoherent(t *testing.T) {
 			}
 		}
 	}
-	if hubTab != "next pane" {
-		t.Errorf("history help lists tab as %q, want next pane", hubTab)
+	if !strings.HasPrefix(hubTab, "next page") {
+		t.Errorf("history help lists tab as %q, want next page", hubTab)
 	}
 }
 

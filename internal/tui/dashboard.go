@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
@@ -81,39 +80,12 @@ func dashboardStatus(st *contextState) string {
 	}
 }
 
-// Keep the page switch directly under its parent, on every page.
-func (m *Model) dashboardTabs() string {
-	t := m.theme
-	out := strings.Repeat(" ", tabIndent) + t.rule.Render("└─ ")
-	names := map[dashboardPage]string{overviewPage: "Overview", performancePage: "Performance"}
-	if m.width < 55 {
-		names[performancePage] = "Perf"
-	}
-	for i, p := range m.dashboardPages() {
-		if i > 0 {
-			out += " "
-		}
-		if p == m.dashboardPage {
-			out += t.title.Render("[" + names[p] + "]")
-		} else {
-			out += t.dim.Render(" " + names[p] + " ")
-		}
-	}
-	hint := "  ⇥ Tab"
-	if m.width < 50 || len(m.dashboardPages()) == 1 {
-		// The chart range beside the tabs matters more than the hint, which
-		// the help also gives.
-		hint = ""
-	}
-	return out + t.accent.Render(hint)
-}
-
 // pageHint puts Tab before the other hints when there is a page to turn to.
 func (m *Model) pageHint(hints []key.Binding) []key.Binding {
 	if len(m.dashboardPages()) == 1 {
 		return hints
 	}
-	return append([]key.Binding{described(m.keys.NextPane, "tab", "page")}, hints...)
+	return append([]key.Binding{m.keys.NextPane}, hints...)
 }
 
 func (m *Model) viewDashboard() []string {
@@ -153,7 +125,7 @@ func (m *Model) dashboardFleet() []string {
 	if m.width < 54 {
 		header = format("VCENTER", "", "", "CPU", "MEM", "DS", "INVENTORY")
 	}
-	lines := []string{t.title.Render("Capacity by vCenter"), "", t.header.Render("  " + header)}
+	lines := []string{m.dashboardPageLine(), t.title.Render("Capacity by vCenter"), t.header.Render("  " + header)}
 	height := m.bodyHeight() - len(lines)
 	problems := m.fleetProblems(height - len(m.states) - 1)
 	height -= len(problems)
@@ -202,15 +174,8 @@ func (m *Model) fleetProblems(height int) []string {
 
 func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 	k := m.keys
-	if !m.allScope && m.current() != nil && m.hasDashboardHistory() {
-		switch {
-		case key.Matches(msg, k.Captures):
-			return m.openHistoryPane(historyPaneRuns)
-		case key.Matches(msg, k.Findings):
-			return m.openHistoryPane(historyPaneHealth)
-		case key.Matches(msg, k.Changes):
-			return m.enterChanges()
-		}
+	if p, ok := m.storedPageFor(msg); ok {
+		return m.openDashboardPage(p)
 	}
 	if m.showsOverview() {
 		if cmd, ok := m.handleOverviewKey(msg); ok {
@@ -218,16 +183,18 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 		}
 	}
 	switch {
-	case !m.allScope && key.Matches(msg, k.NextPane):
-		m.cycleDashboardPage(1)
-	case !m.allScope && key.Matches(msg, k.PrevPane):
-		m.cycleDashboardPage(-1)
+	case key.Matches(msg, k.NextPane):
+		return m.cycleDashboardPage(1)
+	case key.Matches(msg, k.PrevPane):
+		return m.cycleDashboardPage(-1)
 	case m.dashboardCharts() && key.Matches(msg, k.ShorterRange):
 		m.dashboard.index = max(0, m.dashboard.index-1)
 	case m.dashboardCharts() && key.Matches(msg, k.LongerRange):
 		m.dashboard.index = min(len(perfRanges)-1, m.dashboard.index+1)
 	case key.Matches(msg, k.Reload) && m.canReadDashboardPerf(m.performanceState()):
 		return tea.Batch(m.ensureDashboardPerf(true), m.ensureDashboardInsights(true))
+	case key.Matches(msg, k.Dashboard) && m.shownPage() != overviewPage:
+		return m.openDashboardPage(overviewPage)
 	case key.Matches(msg, k.Back), key.Matches(msg, k.Dashboard):
 		m.mode = modeBrowse
 	case key.Matches(msg, k.Kind):
@@ -250,8 +217,6 @@ func (m *Model) handleDashboardKey(msg tea.KeyMsg) tea.Cmd {
 		m.selectKindByNumber("7")
 	case key.Matches(msg, k.Reload), key.Matches(msg, k.ReloadAll):
 		return m.handleBrowseKey(msg)
-	case key.Matches(msg, k.History):
-		return m.openHistoryPane(historyPaneTrends)
 	case m.allScope && key.Matches(msg, k.Up):
 		m.moveContext(-1)
 	case m.allScope && key.Matches(msg, k.Down):

@@ -27,16 +27,16 @@ func TestTrendsRangeAndAudit(t *testing.T) {
 			}
 		}
 	}
-	press(t, m, "0", "H")
+	press(t, m, "0", "tab")
 	expect("default", "[90d]", "No usable captures in this range", "Latest 1 Jan 2026", "> longer range")
 	press(t, m, "enter")
 	if m.trends.audit.open {
 		t.Fatal("opened an audit of an empty range")
 	}
 	// Changes lists the same captures whatever range Trends is on.
-	press(t, m, "shift+tab")
-	expect("changes", "1 VMs in #2")
 	press(t, m, "tab")
+	expect("changes", "1 VMs in #2")
+	press(t, m, "shift+tab")
 	press(t, m, ">")
 	expect("year", "[1y]", "2 complete runs", "last capture ", "ALLOCATED / PHYSICAL", "→ Resource audit", "enter audit")
 	press(t, m, "enter")
@@ -57,10 +57,10 @@ func TestTrendsRangeAndAudit(t *testing.T) {
 	if m.trends.audit.open || len(m.trends.audit.data.Allocations) > 0 {
 		t.Fatal("closed audit accepted a late read")
 	}
-	press(t, m, "esc", "H")
+	press(t, m, "esc", "tab")
 	expect("range survives leaving", "[1y]")
 
-	press(t, m, "esc", "a", "H")
+	press(t, m, "esc", "a", "tab")
 	expect("all vCenters", "all vCenters", "2 complete runs")
 	if strings.Contains(view(), "Resource audit") || strings.Contains(view(), "enter audit") {
 		t.Fatal("offered one vCenter's audit for all of them")
@@ -116,7 +116,7 @@ func TestTrendsBoundsComparedRuns(t *testing.T) {
 	m := newTestModel(t, b.fakeBackend, Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
 	m.backend = b
 	m.width, m.height = 120, 60
-	press(t, m, "0", "H")
+	press(t, m, "0", "tab")
 	if n := len(m.historyChurn.Points); n != churnRuns {
 		t.Fatalf("compared %d runs, want %d", n, churnRuns)
 	}

@@ -86,6 +86,7 @@ func (m *Model) View() string {
 	case m.mode == modeSearch:
 		body = strings.Join(m.viewSearch(), "\n")
 	case m.mode == modeChanges:
+		second = m.viewTabs(m.width) + "\n" + m.dashboardPageLine(m.theme.dim.Render("stored captures"), "")
 		body = strings.Join(m.viewChanges(), "\n")
 	case m.mode == modeChangeDetail:
 		body = strings.Join(m.viewChangeDetail(), "\n")
@@ -125,7 +126,15 @@ func (m *Model) View() string {
 	}, "\n")
 }
 
-func (m *Model) bodyHeight() int { return max(1, m.height-chromeHeight) }
+// bodyHeight leaves out the page names, which a page of stored captures
+// draws above its body rather than in it.
+func (m *Model) bodyHeight() int {
+	h := m.height - chromeHeight
+	if m.mode == modeChanges && m.credPrompt == nil {
+		h--
+	}
+	return max(1, h)
+}
 
 // tableHeight is how many resource rows fit, after the rule, the headings and
 // any lines spent reporting a vCenter or kind that could not be read.
@@ -156,7 +165,7 @@ func (m *Model) viewHeader() string {
 	if m.mode == modeHistoryTimelineDetail {
 		return m.viewHistoryTimelineDetailHeader()
 	}
-	if m.mode == modeChanges || m.mode == modeChangeDetail || m.mode == modeHistoryRuns || m.mode == modeHistoryRunEdit {
+	if m.mode == modeChangeDetail || m.mode == modeHistoryRuns || m.mode == modeHistoryRunEdit {
 		return m.viewChangesHeader()
 	}
 	scope := t.accent.Render(m.scopeName())
@@ -466,11 +475,12 @@ func (m *Model) viewTabs(w int) string {
 		}
 	}
 found:
+	dashboard := m.mode == modeDashboard || m.mode == modeChanges
 	labels := m.tabLabels(density)
 	parts := make([]string, 0, len(labels))
 	for i, label := range labels {
 		style := t.tabOff
-		if m.mode != modeDashboard && vsphere.AllKinds[i] == m.kind {
+		if !dashboard && vsphere.AllKinds[i] == m.kind {
 			style = t.tabOn
 		}
 		if strings.HasSuffix(label, "!") {
@@ -482,7 +492,7 @@ found:
 		parts = append(parts, style.Render(label))
 	}
 	style := t.tabOff
-	if m.mode == modeDashboard {
+	if dashboard {
 		style = t.tabOn
 	}
 	for _, label := range []string{"0 Dashboard", "0 Dash", "0"} {
@@ -1271,6 +1281,7 @@ func (m *Model) helpLines() []string {
 	if m.helpFrom == modeDashboard {
 		k := m.keys
 		title = "Keys · Dashboard"
+		stored := helpSection{"Stored captures", []key.Binding{described(k.History, "H / D", "compare captures"), described(k.Findings, "F", "health findings"), k.Captures}}
 		// Each page's keys under its own name; keys that work on every
 		// page go under Navigation.
 		sections = []helpSection{
@@ -1284,20 +1295,21 @@ func (m *Model) helpLines() []string {
 				described(k.Kind, "4", "compare clusters"),
 				described(k.Reload, "r", "refresh charts"),
 			}},
-			{"Navigation", []key.Binding{described(k.NextPane, "tab", "next page"), k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
-			{"Stored captures", []key.Binding{described(k.Findings, "F", "health findings"), described(k.Changes, "D", "compare captures"), k.Captures}},
+			{"Navigation", []key.Binding{described(k.NextPane, "tab", "next page"), k.Kind, k.Contexts, k.AllScope, k.Back, k.Quit}},
+			stored,
 		}
 		if m.allScope {
 			sections = []helpSection{
 				{"Compare vCenters", []key.Binding{described(k.Down, "↑/↓", "choose vCenter"), described(k.Open, "enter", "open vCenter"), k.ReloadAll}},
-				{"Navigation", []key.Binding{k.Kind, k.Contexts, k.AllScope, k.History, k.Back, k.Quit}},
+				{"Navigation", []key.Binding{described(k.NextPane, "tab", "next page"), k.Kind, k.Contexts, k.AllScope, k.Back, k.Quit}},
+				stored,
 			}
 		}
 	}
 	if m.helpFrom == modeChanges {
-		// Opened from the history hub: show that pane's keys in place of the
+		// Opened from a stored page: show that page's keys in place of the
 		// browse sections, which describe a screen that is not visible.
-		sections, title = m.changesHelpSections(), "Keys · History"
+		sections, title = m.changesHelpSections(), "Keys · Dashboard"
 	}
 	blocks := make([][]string, 0, len(sections))
 	for _, sec := range sections {
@@ -1313,15 +1325,16 @@ func (m *Model) helpLines() []string {
 	twoColumns := m.width >= helpColumnWidth*2+4
 	switch {
 	case m.helpFrom == modeChanges && twoColumns:
-		// The pane's keys on the left; the hub keys and what the pane's
-		// marks mean on the right, where the short hub block leaves room.
-		// pairColumns would balance the blocks by height instead and put
-		// the guide under the pane's keys, below a 24 row terminal.
-		right := blocks[1]
+		// The page's own keys and the ones that turn pages on the left; the
+		// rest and what the page's marks mean on the right. pairColumns
+		// would balance the blocks by height instead and push the guide
+		// below a 24 row terminal.
+		left := append(append(blocks[0], ""), blocks[1]...)
+		right := blocks[2]
 		if guide := m.historyGuideLines(m.historyPane, m.width-2-helpColumnWidth); len(guide) > 0 {
 			right = append(append(right, ""), guide...)
 		}
-		body = joinColumns(blocks[0], right, helpColumnWidth)
+		body = joinColumns(left, right, helpColumnWidth)
 	case twoColumns:
 		body = pairColumns(blocks, helpColumnWidth)
 	default:

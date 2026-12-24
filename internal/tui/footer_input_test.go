@@ -34,12 +34,12 @@ func requireFooter(t *testing.T, m *Model, want, forbid []string) {
 }
 
 // TestFooterWhileTypingAFilterListsOnlyWhatWorks pins the browse filter. The
-// footer used to keep saying "1-7 kind  H history  c contexts" while those
+// footer used to keep saying "1-7 kind  H changes  c contexts" while those
 // keys were being typed into the query.
 func TestFooterWhileTypingAFilterListsOnlyWhatWorks(t *testing.T) {
 	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
-	requireFooter(t, m, []string{"H history", "c contexts"}, nil)
+	requireFooter(t, m, []string{"H changes", "c contexts"}, nil)
 
 	press(t, m, "/")
 	if !m.filtering {
@@ -47,7 +47,7 @@ func TestFooterWhileTypingAFilterListsOnlyWhatWorks(t *testing.T) {
 	}
 	requireFooter(t, m,
 		[]string{"enter apply", "esc clear", "tab search all"},
-		[]string{"1-7 kind", "H history", "contexts", "reload", "help", "quit"})
+		[]string{"1-7 kind", "H changes", "contexts", "reload", "help", "quit"})
 
 	// The advertised keys are the ones that work: "H" is text, not history.
 	press(t, m, "H")
@@ -56,7 +56,7 @@ func TestFooterWhileTypingAFilterListsOnlyWhatWorks(t *testing.T) {
 	}
 
 	press(t, m, "enter")
-	requireFooter(t, m, []string{"H history"}, []string{"enter apply"})
+	requireFooter(t, m, []string{"H changes"}, []string{"enter apply"})
 }
 
 func TestFooterInSearchInputListsOnlyWhatWorks(t *testing.T) {

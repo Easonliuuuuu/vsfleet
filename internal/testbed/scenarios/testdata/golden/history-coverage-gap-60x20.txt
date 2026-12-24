@@ -1,5 +1,6 @@
-vsfleet  DEMO · SAMPLE DATA  history  ·  Changes
-────────────────────────────────────────────────────────────
+vsfleet  DEMO · SAMPLE DATA  ◆ prod-vc  ·  1 connected
+   0 Dashboard 1 VM 2 Tpl 3 Host 4 Clus 5 DS 6 Net 7 vApp
+   └─  Overview  Perf  Trends [Changes] Health  Captures
   RUNS     #1   #2   #3   #4   #5  
   pick                     b    t  
   #4 → #5 · 28d · 2 runs
@@ -7,7 +8,6 @@ vsfleet  DEMO · SAMPLE DATA  history  ·  Changes
   b baseline  pre-migration  #4     08-09 00:00  partial   …
   t target    september-aud… #5     09-06 00:00  partial   …
   prod-vc · 10 vanished   39 appeared   1 moved   1 modifie…
-
  CHANGE  OBJECT                       vCENTER DETAIL        
 ▸removed old-api-22                   prod-vc VM            
 ▎removed old-batch-17                 prod-vc VM            
@@ -17,4 +17,4 @@ vsfleet  DEMO · SAMPLE DATA  history  ·  Changes
 ▎removed old-queue-18                 prod-vc VM            
 ▎removed old-vdi-eng-002              prod-vc VM            
 
-←/→ move  b/t end  c clip  tab panes  esc back  ? help
+←/→ move  b/t end  v clip  tab page  esc back  ? help

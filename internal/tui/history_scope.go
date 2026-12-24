@@ -32,6 +32,7 @@ const (
 	impactSizing
 	impactGrowth
 	impactChurn
+	impactFilterCount
 )
 
 // staleSnapshotAge is when a snapshot stops being an operational detail and
@@ -725,9 +726,9 @@ func (m *Model) coverageHint() string {
 	missingTarget, missingBaseline, _ := coverageGaps(m.changeDiff)
 	switch {
 	case len(missingTarget) > 0:
-		return fmt.Sprintf("! %s not in the target — its objects read as vanished; c clips the span to shared coverage", strings.Join(missingTarget, ", "))
+		return fmt.Sprintf("! %s not in the target — its objects read as vanished; v clips the span to shared coverage", strings.Join(missingTarget, ", "))
 	case len(missingBaseline) > 0:
-		return fmt.Sprintf("! %s not in the baseline — its objects read as appeared; c clips the span to shared coverage", strings.Join(missingBaseline, ", "))
+		return fmt.Sprintf("! %s not in the baseline — its objects read as appeared; v clips the span to shared coverage", strings.Join(missingBaseline, ", "))
 	default:
 		return ""
 	}

@@ -70,7 +70,7 @@ func TestDemoBadgeKeepsHistoryAndSearchLabels(t *testing.T) {
 			setup func()
 			label string
 		}{
-			{func() { m.mode, m.historyPane = modeChanges, historyPaneChanges }, "history  ·  Changes"},
+			{func() { m.mode, m.historyPane = modeChanges, historyPaneChanges }, "prod"},
 			{func() { m.mode = modeSearch; m.filter.SetValue("") }, "search"},
 		} {
 			c.setup()

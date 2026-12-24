@@ -1224,7 +1224,7 @@ func TestMinimumWidthKeepsVAppAndHistoryVisible(t *testing.T) {
 	m.width, m.height = minTermWidth, minTermHeight
 
 	out := m.View()
-	for _, want := range []string{"7 vApp", "H history"} {
+	for _, want := range []string{"7 vApp", "H changes"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%d-column browse screen is missing %q:\n%s", minTermWidth, want, out)
 		}
@@ -1301,7 +1301,7 @@ func TestHelpListsEveryBinding(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "?")
 	out := m.View()
-	for _, want := range []string{"Keys", "contexts", "all vCenters", "diagnose", "1-7", "history"} {
+	for _, want := range []string{"Keys", "contexts", "all vCenters", "diagnose", "1-7", "dashboard", "changes"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("help is missing %q:\n%s", want, out)
 		}

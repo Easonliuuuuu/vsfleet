@@ -460,37 +460,6 @@ func TestChangesNarrowStillOpensFullScreenDetail(t *testing.T) {
 	}
 }
 
-func TestHistoryHeaderNamesTheSelectedPane(t *testing.T) {
-	t.Parallel()
-	m := newTestModel(t, twoHealthy(), Options{})
-	m.runs = []assessment.Run{{ID: 42}}
-	m.targetRun = 42
-	m.mode = modeChanges
-
-	// The run identity itself now lives on the comparison bar beneath the
-	// header (see TestComparisonBarNamesBothRuns), so the header's job here
-	// is only to name which pane is focused.
-	m.historyPane = historyPaneChanges
-	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Changes") {
-		t.Fatalf("changes header does not name the pane: %q", got)
-	}
-	m.historyPane = historyPaneTrends
-	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Trends") || strings.Contains(got, "target #42") {
-		t.Fatalf("trends header was mislabeled: %q", got)
-	}
-	m.historyPane = historyPaneRuns
-	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Captures") || strings.Contains(got, "target #42") {
-		t.Fatalf("runs header was mislabeled: %q", got)
-	}
-	m.historyPane = historyPaneHealth
-	if got := m.viewChangesHeader(); !strings.Contains(got, "history  ·  Health") {
-		t.Fatalf("health header was mislabeled: %q", got)
-	}
-	if got := m.viewHeader(); !strings.Contains(got, "history  ·  Health") {
-		t.Fatalf("viewHeader for health mode was mislabeled: %q", got)
-	}
-}
-
 func TestTimelineHeaderNamesTimelineAndEntity(t *testing.T) {
 	t.Parallel()
 	m := newTestModel(t, twoHealthy(), Options{})
@@ -573,7 +542,7 @@ func TestHistoryHealthPaneLoadsLatestAssessment(t *testing.T) {
 	t.Parallel()
 	store := oneVMDiffStore(t)
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod", Assessment: &assessment.Service{Store: store}})
-	press(t, m, "H", "tab", "tab", "tab")
+	press(t, m, "H", "tab")
 	if m.historyPane != historyPaneHealth || m.historyHealth == nil {
 		t.Fatalf("health pane did not load: pane=%d report=%+v err=%v", m.historyPane, m.historyHealth, m.historyHealthErr)
 	}

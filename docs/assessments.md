@@ -85,7 +85,7 @@ includes partial runs.
 
 ### Scope stored evidence
 
-[History Trends](tui.md#trends) uses a calendar window. For one vCenter it
+[Trends](tui.md#trends) uses a calendar window. For one vCenter it
 includes a capture when that site's VM, snapshot and datastore collections
 succeeded or were empty, even if another site failed. The header, CPU and
 memory also need host and cluster coverage. Incomplete local captures and

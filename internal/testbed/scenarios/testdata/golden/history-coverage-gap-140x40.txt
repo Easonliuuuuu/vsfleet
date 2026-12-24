@@ -1,5 +1,6 @@
-vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+vsfleet  DEMO · SAMPLE DATA  ◆ prod-vc  ·  1 connected
+   0 Dashboard   1 VMs 1000   2 Templates 16   3 Hosts 56   4 Clusters 6   5 Datastores 36   6 Networks 31   7 vApps 24
+   └─  Overview  Performance  Trends [Changes] Health  Captures  ⇥ Tab                                                       stored captures
   RUNS     #1   #2   #3   #4   #5    #4 → #5 · 28d · 2 runs
   VMs       ▁    ▂    ▃    ▆    █    1016 VMs in #5
   pick                     b    t    ←/→ move target · b/t pick end
@@ -35,6 +36,5 @@ vsfleet  DEMO · SAMPLE DATA  history  ·  Changes   tab/⇧tab switch
                                                      │                                                                                      
                                                      │                                                                                      
                                                      │                                                                                      
-                                                     │                                                                                      
 
-←/→ move  b/t end  c clip  1-4 impact  tab panes  esc back  ? help
+←/→ move  b/t end  v clip  i impact  tab page  esc back  ? help

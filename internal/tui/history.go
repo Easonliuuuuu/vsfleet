@@ -13,7 +13,6 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/assessment"
 	"github.com/easonliuuuuu/vsfleet/internal/config"
@@ -24,9 +23,20 @@ func (m *Model) enterChanges() tea.Cmd {
 	m.historyFrom = m.mode
 	m.mode = modeChanges
 	m.historyPane = historyPaneChanges
+	// The table's filter names inventory objects, so it waits outside.
+	m.tableFilter = m.filter.Value()
+	m.filter.SetValue("")
 	m.filter.Placeholder = "filter changes"
 	m.filtering = false
 	m.filter.Blur()
+	return m.loadHistory()
+}
+
+// loadHistory reads every stored page for the scope on screen, from the top.
+func (m *Model) loadHistory() tea.Cmd {
+	m.historyLoadedFor = m.historyScopeKey()
+	m.diffGeneration++
+	m.changeDiff = nil
 	m.changeCursor, m.changeOffset = 0, 0
 	m.closeAudit()
 	m.hubOffset, m.hubScrollMax = 0, 0
@@ -53,14 +63,16 @@ func (m *Model) enterChanges() tea.Cmd {
 	)
 }
 
-// exitHistory returns to the previous screen from anywhere in the History
-// hub, restoring every piece of browse-owned filter state that entering History
+// exitHistory returns to the previous screen from any page of stored
+// captures, restoring every piece of browse-owned filter state that entering it
 // changed. Every History-exit path routes through here so a pane added later
 // cannot forget a field.
 func (m *Model) exitHistory() tea.Cmd {
 	m.mode = m.historyFrom
 	m.historyPane = historyPaneChanges
 	m.filter.Placeholder = filterPlaceholder
+	m.filter.SetValue(m.tableFilter)
+	m.tableFilter = ""
 	return nil
 }
 
@@ -117,7 +129,8 @@ func (m *Model) historyDiffCommand() tea.Cmd {
 	if m.baseRun == 0 || m.targetRun == 0 || m.baseRun == m.targetRun {
 		return nil
 	}
-	return loadHistoryDiffCmd(m.ctx, m.assessment, m.baseRun, m.targetRun, m.historyScope())
+	m.diffGeneration++
+	return loadHistoryDiffCmd(m.ctx, m.assessment, m.baseRun, m.targetRun, m.historyScope(), m.diffGeneration)
 }
 
 // historyRow is one line of the Changes list. kind names what changed — vm,
@@ -126,35 +139,15 @@ func (m *Model) historyDiffCommand() tea.Cmd {
 // "what it happened to".
 type historyRow struct{ label, context, change, detail, kind string }
 
+// viewChangesHeader is the header of a screen opened from a stored page: a
+// change's detail, the run picker or the run editor.
 func (m *Model) viewChangesHeader() string {
 	t := m.theme
-	labels := []string{"Changes", "Trends", "Captures", "Health"}
-	if m.showMigration {
-		labels[historyPaneHealth] = "Migration"
+	page := changesPage
+	if m.historyPane == historyPaneRuns {
+		page = capturesPage
 	}
-	pane := m.historyPane
-	if pane < 0 || pane >= len(labels) {
-		pane = historyPaneChanges
-	}
-	// The run identities themselves now live on the comparison bar beneath
-	// this header, so the header no longer restates "target #N" — a figure
-	// the bar already shows by label, date, and coverage instead of a bare ID.
-	label := "history  ·  " + labels[pane]
-	left := m.headerBrand() + "  " + t.accent.Render(label)
-	// The switch hint is the first thing to go when the badge leaves no room
-	// for it, rather than being cut mid-word.
-	full := left + t.dim.Render("   tab/⇧tab switch")
-	if m.historyFrom == modeDashboard && !m.healthDetail && !m.filtering && m.filter.Value() == "" {
-		back := t.accent.Render("Esc dashboard")
-		if ansi.StringWidth(full)+15 <= m.width {
-			return joinEnds(full, back, m.width)
-		}
-		return joinEnds(left, back, m.width)
-	}
-	if m.width > 0 && ansi.StringWidth(full) > m.width {
-		return truncate(left, m.width)
-	}
-	return full
+	return truncate(m.headerBrand()+"  "+t.accent.Render("dashboard  ·  "+page.String()), m.width)
 }
 
 func (m *Model) viewHistoryTimelineHeader() string {
@@ -424,6 +417,9 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 	// action, so the old answer goes rather than following the operator
 	// through later filters, captures and out of History altogether.
 	m.setMessage("", false)
+	if cmd, ok := m.handleStoredPageKey(msg); ok {
+		return cmd
+	}
 	if m.historyPane != historyPaneChanges {
 		if m.historyPane == historyPaneHealth {
 			if cmd, ok := m.handleHealthKey(msg); ok {
@@ -436,15 +432,9 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 			}
 		}
 		switch {
-		case key.Matches(msg, m.keys.PrevPane):
-			m.switchHistoryPane((m.historyPane + historyPaneCount - 1) % historyPaneCount)
-			return nil
-		case key.Matches(msg, m.keys.NextPane):
-			m.switchHistoryPane((m.historyPane + 1) % historyPaneCount)
-			return nil
 		case key.Matches(msg, m.keys.Capture):
-			// Capture is the hub's primary action, so it answers from every
-			// pane rather than only from Changes.
+			// Capture is the stored pages' primary action, so it answers from
+			// each of them rather than only from Changes.
 			return m.captureCommand()
 		case key.Matches(msg, m.keys.Back):
 			return m.exitHistory()
@@ -488,11 +478,10 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 	}
 	rows := m.scopeRows()
 	switch {
-	case key.Matches(msg, m.keys.PrevPane):
-		m.switchHistoryPane((m.historyPane + historyPaneCount - 1) % historyPaneCount)
-		return nil
-	case key.Matches(msg, m.keys.NextPane):
-		m.switchHistoryPane(historyPaneTrends)
+	case key.Matches(msg, m.keys.Back) && m.filter.Value() != "":
+		// Esc clears a filter before it leaves, as in the browse table.
+		m.filter.SetValue("")
+		m.changeCursor, m.changeOffset = 0, 0
 		return nil
 	case key.Matches(msg, m.keys.History), key.Matches(msg, m.keys.Back):
 		return m.exitHistory()
@@ -514,7 +503,7 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, m.keys.Capture):
 		return m.captureCommand()
 	case key.Matches(msg, m.keys.ImpactFilter):
-		m.setImpactFilter(msg.String())
+		m.nextImpactFilter()
 		return nil
 	case key.Matches(msg, m.keys.ClipSpan):
 		return m.clipSpanToSharedCoverage()
@@ -554,25 +543,11 @@ func (m *Model) handleChangesKey(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
-// setImpactFilter narrows the stream to one class of change, or clears the
-// filter when the same key is pressed again or "0" is. The cursor returns to
-// the top because the row it was on is usually not in the new set.
-func (m *Model) setImpactFilter(key string) {
-	want := impactAll
-	switch key {
-	case "1":
-		want = impactBlocks
-	case "2":
-		want = impactSizing
-	case "3":
-		want = impactGrowth
-	case "4":
-		want = impactChurn
-	}
-	if want == m.impactFilter {
-		want = impactAll
-	}
-	m.impactFilter = want
+// nextImpactFilter narrows the stream to the next class of change, coming
+// back round to all of them. The cursor returns to the top because the row it
+// was on is usually not in the new set.
+func (m *Model) nextImpactFilter() {
+	m.impactFilter = (m.impactFilter + 1) % impactFilterCount
 	m.changeCursor, m.changeOffset = 0, 0
 }
 
@@ -682,7 +657,9 @@ func (m *Model) handleChangeDetailKey(msg tea.KeyMsg) tea.Cmd {
 	rows := m.scopeRows()
 	switch {
 	case key.Matches(msg, m.keys.Back):
+		// The page is a row shorter than this screen.
 		m.mode = modeChanges
+		m.scrollChangesIntoView(len(rows))
 	case key.Matches(msg, m.keys.Up):
 		m.changeCursor = clamp(m.changeCursor-1, 0, max(0, len(rows)-1))
 		m.scrollChangesIntoView(len(rows))
@@ -928,12 +905,12 @@ func (m *Model) viewChanges() []string {
 		return lines
 	}
 	if m.changeDiff == nil {
-		return append(lines, t.dim.Render("  no comparable assessments"))
+		return append(lines, t.dim.Render("  loading changes…"))
 	}
 	rows := m.scopeRows()
 	if len(rows) == 0 {
 		if m.impactFilter != impactAll {
-			return append(lines, t.dim.Render("  nothing in this span "+m.impactFilter.why()+" — 0 clears the filter"))
+			return append(lines, t.dim.Render("  nothing in this span "+m.impactFilter.why()+" — i shows the next filter"))
 		}
 		return append(lines, t.dim.Render("  no changes in the selected assessments"))
 	}

@@ -64,13 +64,10 @@ Wait+Screen /24h/
 Sleep 1800ms
 
 # Stored captures: growth with fill dates, then what changed.
-Type "H"
+Tab
 Wait+Screen /FULL BY/
 Sleep 3000ms
-Escape
-Wait+Screen /Highest/
-Sleep 400ms
-Type "D"
+Tab
 Wait+Screen /baseline/
 Sleep 1200ms
 Down 3

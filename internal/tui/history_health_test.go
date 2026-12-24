@@ -317,7 +317,7 @@ func TestHistorySeparatesOperationalAndMigrationEvidence(t *testing.T) {
 		t.Fatal(view())
 	}
 	press(t, m, "M", "tab")
-	if m.showMigration || m.historyPane != historyPaneChanges {
+	if m.showMigration || m.historyPane != historyPaneRuns {
 		t.Fatal(view())
 	}
 }

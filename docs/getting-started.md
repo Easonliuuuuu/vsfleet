@@ -139,7 +139,7 @@ commands query your configured vCenters.
 The synthetic demo has three vCenter sites: two healthy sites with different
 routes, and a disaster-recovery site whose proxy refuses the connection.
 The main site has about 1,000 VMs across six clusters, 36 datastores and
-24 vApps. History has five dated assessments showing drift, capacity and
+24 vApps. The dashboard has five dated assessments showing drift, capacity and
 snapshot ageing.
 
 The demo reads no configuration, opens no keyring, resolves no credentials,

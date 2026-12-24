@@ -38,7 +38,7 @@ func TestChangesFooterFitsEightyColumnsAndKeepsHelpAndBack(t *testing.T) {
 		if w := ansi.StringWidth(got); w > 80 {
 			t.Errorf("%s: Changes footer is %d columns wide: %q", name, w, got)
 		}
-		for _, want := range []string{"esc back", "? help", "c clip", "1-4 impact"} {
+		for _, want := range []string{"esc back", "? help", "v clip", "i impact", "tab page"} {
 			if !strings.Contains(got, want) {
 				t.Errorf("%s: Changes footer %q is missing %q", name, got, want)
 			}
@@ -67,14 +67,14 @@ func TestHelpFromTheHistoryHubDocumentsTheChangesKeys(t *testing.T) {
 
 	view := ansi.Strip(m.View())
 	for _, want := range []string{
-		"Changes pane", "History hub", "move active end", "baseline", "target", "pick from all runs",
-		"clip to same vCenters", "impact", "VM timeline", "capture", "back to browse",
+		"Dashboard pages", "next page", "F         health", "captures", "move active end", "baseline", "target", "pick from all runs",
+		"clip to same vCenters", "impact", "VM timeline", "capture", "contexts · all", "0-7", "esc",
 	} {
 		if !strings.Contains(view, want) {
 			t.Errorf("history help is missing %q:\n%s", want, view)
 		}
 	}
-	for _, browseOnly := range []string{"Resource kinds", "Contexts screen", "diagnose", "all vCenters"} {
+	for _, browseOnly := range []string{"Resource kinds", "Contexts screen", "diagnose"} {
 		if strings.Contains(view, browseOnly) {
 			t.Errorf("history help still carries the browse section %q:\n%s", browseOnly, view)
 		}
@@ -111,9 +111,9 @@ func TestHelpFromEachHistoryPaneListsThatPanesKeys(t *testing.T) {
 		pane int
 		want []string
 	}{
-		{historyPaneTrends, []string{"Trends pane", "scroll up"}},
-		{historyPaneRuns, []string{"Captures pane", "edit label", "edit note", "pin or unpin"}},
-		{historyPaneHealth, []string{"Health pane", "scroll down"}},
+		{historyPaneTrends, []string{"captures range", "scroll up"}},
+		{historyPaneRuns, []string{"edit label", "edit note", "pin or unpin"}},
+		{historyPaneHealth, []string{"open finding", "scroll down"}},
 	}
 	for _, tc := range cases {
 		m := captureCapableModel(t)
@@ -141,7 +141,7 @@ func TestHelpHidesCaptureWhenItCannotRun(t *testing.T) {
 	m.width, m.height = 80, 24
 	m.mode = modeChanges
 	press(t, m, "?")
-	if view := ansi.Strip(m.View()); strings.Contains(view, "capture") {
+	if view := ansi.Strip(m.View()); strings.Contains(view, "n         capture") {
 		t.Errorf("a store-only session's help advertises capture:\n%s", view)
 	}
 }
@@ -154,7 +154,7 @@ func TestHelpFromBrowseIsUnchangedAndEscReturnsToTheScreen(t *testing.T) {
 	m := newTestModel(t, twoHealthy(), Options{Current: "prod"})
 	press(t, m, "?")
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "Resource kinds") || strings.Contains(view, "Changes pane") {
+	if !strings.Contains(view, "Resource kinds") || strings.Contains(view, "Dashboard pages") {
 		t.Errorf("browse help changed:\n%s", view)
 	}
 	press(t, m, "esc")

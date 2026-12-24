@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/easonliuuuuu/vsfleet/internal/config"
 	"github.com/easonliuuuuu/vsfleet/internal/perf"
@@ -143,12 +142,8 @@ func (m *Model) dashboardPerformance(st *contextState, cluster *vsphere.Cluster)
 	if !m.liveRefresh() {
 		source = strings.TrimPrefix(source, "live · ")
 	}
-	tabs := m.dashboardTabs()
 	window := t.accent.Render(rng.label)
-	if ansi.StringWidth(tabs)+ansi.StringWidth(rng.label+" · "+source)+2 <= m.width {
-		window += " · " + t.dim.Render(source)
-	}
-	lines := []string{joinEnds(tabs, window, m.width)}
+	lines := []string{m.dashboardPageLine(window+" · "+t.dim.Render(source), window)}
 	if cluster != nil {
 		lines = []string{m.clusterPageTabs(clusterTrendsPage), joinEnds(t.title.Render("Trends · "+truncate(cluster.Name, max(8, m.width-36))), rng.label+" · "+source, m.width), t.dim.Render("  " + cluster.Context + " · " + cluster.Path)}
 	}

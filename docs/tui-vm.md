@@ -10,7 +10,7 @@ Long property values wrap beneath their labels. The field cursor selects the
 full value, including wrapped DNS names and inventory paths; copying preserves
 it. Use `PgUp`/`PgDown` to scroll tall values.
 
-Health marks use the same default thresholds as [History Health](tui.md#history-workspace):
+Health marks use the same default thresholds as [dashboard Health](tui.md#history-workspace):
 
 | Field | `✓` | `▲` |
 |---|---|---|

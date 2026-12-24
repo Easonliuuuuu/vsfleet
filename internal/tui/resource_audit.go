@@ -29,7 +29,7 @@ func (m *Model) auditLines(a assessment.ResourceAudit) []string {
 	}
 	last := a.Allocations[n-1]
 	number := func(v int64) string { return fmt.Sprint(v) }
-	lines := []string{t.dim.Render("  All VM power states · templates excluded"), "", t.header.Render("  ALLOCATED / PHYSICAL · last capture")}
+	lines := []string{t.dim.Render("  All VM power states · templates excluded"), t.header.Render("  ALLOCATED / PHYSICAL · last capture")}
 	lines = append(lines, joinEnds("  vCPU / core", auditRatio(last.VCPU, a.Cores, last.MissingCPU, number), w),
 		joinEnds("  Configured / physical memory", auditRatio(last.MemoryMB, a.PhysicalMB, last.MissingMemory, auditMemory), w))
 	if a.Cores == 0 || a.PhysicalMB == 0 {

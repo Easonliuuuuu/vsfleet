@@ -155,8 +155,8 @@ func TestScopeInspectorNamesGroupMembers(t *testing.T) {
 	}
 }
 
-// TestImpactFilterNarrowsAndClears pins the number keys: each one narrows the
-// stream to a class, and the same key — or 0 — lets you back out of it.
+// TestImpactFilterNarrowsAndClears steps "i" through every class of change and
+// back to the whole stream.
 func TestImpactFilterNarrowsAndClears(t *testing.T) {
 	t.Parallel()
 	base := []assessment.Observation{vmObservation("keeper", 2, 4096), vmObservation("doomed", 2, 4096)}
@@ -168,23 +168,19 @@ func TestImpactFilterNarrowsAndClears(t *testing.T) {
 	if got := len(m.scopeRows()); got != 3 {
 		t.Fatalf("unfiltered stream has %d rows, want 3: %+v", got, m.scopeRows())
 	}
-	press(t, m, "1")
+	press(t, m, "i")
 	rows := m.scopeRows()
 	if len(rows) != 1 || rows[0].object != "doomed" {
 		t.Fatalf("blockers filter returned %+v", rows)
 	}
-	press(t, m, "1")
-	if got := len(m.scopeRows()); got != 3 {
-		t.Fatalf("pressing the same filter twice did not clear it: %d rows", got)
-	}
-	press(t, m, "3")
+	press(t, m, "i", "i")
 	rows = m.scopeRows()
 	if len(rows) != 1 || rows[0].object != "newcomer" {
 		t.Fatalf("growth filter returned %+v", rows)
 	}
-	press(t, m, "0")
-	if m.impactFilter != impactAll {
-		t.Fatalf("0 did not clear the filter: %s", m.impactFilter)
+	press(t, m, "i", "i")
+	if got := len(m.scopeRows()); m.impactFilter != impactAll || got != 3 {
+		t.Fatalf("the last step did not clear the filter: %s, %d rows", m.impactFilter, got)
 	}
 }
 
@@ -193,7 +189,7 @@ func TestImpactFilterNarrowsAndClears(t *testing.T) {
 // vCenter one side never collected — so the counts are honest, but the
 // comparison quietly stopped being estate-wide and the old pane said so only
 // in a line of prose. The matrix draws which site was dark in which run, and
-// "c" moves the baseline to the newest run that shares the target's coverage,
+// "v" moves the baseline to the newest run that shares the target's coverage,
 // so the span becomes a like-for-like comparison again.
 func TestCoverageMatrixNamesTheDarkVCenterAndClipFixesIt(t *testing.T) {
 	t.Parallel()
@@ -252,7 +248,7 @@ func TestCoverageMatrixNamesTheDarkVCenterAndClipFixesIt(t *testing.T) {
 		t.Fatal("expected the default span to have quietly excluded edge-vc")
 	}
 
-	press(t, m, "c")
+	press(t, m, "v")
 	if m.changeDiff.Base.ID != 1 {
 		t.Fatalf("clip did not move the baseline to the run sharing the target's coverage: base=%d", m.changeDiff.Base.ID)
 	}

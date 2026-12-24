@@ -22,13 +22,22 @@ type PruneResult struct {
 	KeepLast   int              `json:"keep_last"`
 	Execute    bool             `json:"execute"`
 	Candidates []PruneCandidate `json:"candidates"`
-	Deleted    int              `json:"deleted"`
+	// Kept are captures past the cutoff that hold a vCenter's newest readings.
+	Kept    []KeptCapture `json:"kept,omitempty"`
+	Deleted int           `json:"deleted"`
 	// PerfWindows counts performance collections older than the cutoff.
 	// The newest collection of each context is never counted.
 	PerfWindows int `json:"perf_windows"`
 	PerfDeleted int `json:"perf_deleted"`
+	// FreedBytes is how much smaller the database file became. ReclaimError
+	// says why it could not shrink; the deletion itself still stands.
+	FreedBytes   int64  `json:"freed_bytes,omitempty"`
+	ReclaimError string `json:"reclaim_error,omitempty"`
 }
 
+// Prune deletes captures and performance collections older than olderThan. It
+// never deletes a pinned capture, the keepLast newest complete ones, or one
+// holding a vCenter's newest readings.
 func (s *Store) Prune(ctx context.Context, olderThan time.Duration, keepLast int, execute bool) (PruneResult, error) {
 	if olderThan <= 0 {
 		return PruneResult{}, fmt.Errorf("prune duration must be greater than zero")
@@ -51,9 +60,17 @@ func (s *Store) Prune(ctx context.Context, olderThan time.Duration, keepLast int
 			count++
 		}
 	}
+	latest, err := s.latestReadings(ctx, runs)
+	if err != nil {
+		return PruneResult{}, err
+	}
 	result := PruneResult{Cutoff: cutoff, KeepLast: keepLast, Execute: execute}
 	for _, run := range runs {
 		if run.Status == RunRunning || run.Pinned || run.FinishedAt.IsZero() || !run.FinishedAt.Before(cutoff) || kept[run.ID] {
+			continue
+		}
+		if contexts := latest[run.ID]; len(contexts) > 0 {
+			result.Kept = append(result.Kept, KeptCapture{Run: run, Contexts: contexts})
 			continue
 		}
 		result.Candidates = append(result.Candidates, PruneCandidate{Run: run, Bytes: s.runBytes(ctx, run.ID)})
@@ -97,6 +114,11 @@ func (s *Store) Prune(ctx context.Context, olderThan time.Duration, keepLast int
 	}
 	if err := tx.Commit(); err != nil {
 		return result, err
+	}
+	// The captures are gone either way, so a database that cannot be
+	// compacted is reported rather than failing the prune.
+	if result.FreedBytes, err = s.reclaim(ctx); err != nil {
+		result.ReclaimError = err.Error()
 	}
 	return result, nil
 }

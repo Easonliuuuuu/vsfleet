@@ -231,7 +231,9 @@ func TestPruneCascadesObservations(t *testing.T) {
 	defer s.Close()
 
 	ctx := context.Background()
-	saveTestRun(t, s, time.Now().UTC().Add(-72*time.Hour), testVM("vm-a", "vm-1", "inst-1", "bios-1", "esx-1"))
+	now := time.Now().UTC()
+	saveTestRun(t, s, now.Add(-72*time.Hour), testVM("vm-a", "vm-1", "inst-1", "bios-1", "esx-1"))
+	saveTestRun(t, s, now.Add(-time.Minute), testVM("vm-a", "vm-1", "inst-1", "bios-1", "esx-1"))
 
 	// Occupy the connection Open itself used. Without this the pool hands the
 	// delete back that same connection, which carries foreign_keys=ON however
@@ -246,8 +248,8 @@ func TestPruneCascadesObservations(t *testing.T) {
 	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM vm_observations").Scan(&before); err != nil {
 		t.Fatal(err)
 	}
-	if before == 0 {
-		t.Fatal("expected stored observations before pruning")
+	if before != 2 {
+		t.Fatalf("vm_observations = %d before pruning, want one per capture", before)
 	}
 
 	if _, err := s.Prune(ctx, time.Hour, 0, true); err != nil {
@@ -258,8 +260,8 @@ func TestPruneCascadesObservations(t *testing.T) {
 	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM vm_observations").Scan(&after); err != nil {
 		t.Fatal(err)
 	}
-	if after != 0 {
-		t.Errorf("vm_observations = %d after pruning every run, want 0 (cascade did not fire)", after)
+	if after != 1 {
+		t.Errorf("vm_observations = %d after pruning the older capture, want 1 (cascade did not fire)", after)
 	}
 }
 

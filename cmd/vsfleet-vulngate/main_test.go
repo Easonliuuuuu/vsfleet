@@ -31,6 +31,8 @@ func TestRunExitCodes(t *testing.T) {
 		{"fixable critical fails", []string{"-format", "grype", "-exceptions", noExceptions, fixtures + "/grype-image.json"}, now, 1, "fixable Critical"},
 		{"expired exception fails a clean scan", []string{"-format", "govulncheck", "-exceptions", fixtures + "/exceptions.toml", fixtures + "/govulncheck-binary.json"}, now, 1, "expired on 2030-01-01"},
 		{"default database age applies per scanner", []string{"-format", "grype", "-exceptions", noExceptions, fixtures + "/grype-image.json"}, now.Add(6 * 24 * time.Hour), 1, "limit 120h0m0s"},
+		{"quiet month in the Go database passes", []string{"-format", "govulncheck", "-exceptions", noExceptions, fixtures + "/govulncheck-binary.json"}, now.Add(30 * 24 * time.Hour), 0, "passed"},
+		{"abandoned Go database fails", []string{"-format", "govulncheck", "-exceptions", noExceptions, fixtures + "/govulncheck-binary.json"}, now.Add(60 * 24 * time.Hour), 1, "the limit is 1440h0m0s"},
 		{"database outage is not a clean scan", []string{"-format", "grype", "-exceptions", noExceptions, fixtures + "/grype-invalid-db.json"}, now, 2, "produced no usable report"},
 		{"missing report", []string{"-format", "grype", "-exceptions", noExceptions, filepath.Join(dir, "absent.json")}, now, 2, "produced no usable report"},
 		{"missing exception file", []string{"-format", "govulncheck", "-exceptions", filepath.Join(dir, "absent.toml"), fixtures + "/govulncheck-binary.json"}, now, 2, ""},

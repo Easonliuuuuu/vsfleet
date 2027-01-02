@@ -14,7 +14,8 @@ lists when each scan runs.
 | grype | a High or Critical finding with a fix available | lower severities, or no fix yet |
 
 A scan also fails when it could not run, when its vulnerability database is
-stale, or when an exception is invalid or expired.
+stale, or when an exception is invalid or expired. The limit is 60 days for
+govulncheck, whose database is dated by its newest entry, and 5 days for grype.
 
 If the release scan fails, the tag and release exist but nothing is
 published. Fix the finding on `main`; the next release supersedes it.
